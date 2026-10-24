@@ -1,0 +1,1 @@
+export type WorkflowState = "IN_PROGRESS" | "CONCLUDED";

@@ -1,0 +1,21 @@
+{
+  "name": "agent-runtime",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent Runtime v2 — DDD + Hexagonal Architecture",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/domain/*.test.ts\" \"test/application/*.test.ts\" \"test/adapters/*.test.ts\"",
+    "lint:boundaries": "depcruise --config .dependency-cruiser.cjs src",
+    "ci": "npm run typecheck && npm run lint:boundaries && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "dependency-cruiser": "^18.4.0",
+    "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  }
+}
