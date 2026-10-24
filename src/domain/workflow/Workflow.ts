@@ -1,6 +1,7 @@
 import { WorkflowId } from "./WorkflowId.ts";
 import type { WorkflowState } from "./WorkflowState.ts";
 import type { Phase } from "../phase/Phase.ts";
+import type { PhaseId } from "../phase/PhaseId.ts";
 
 export class Workflow {
   readonly id: WorkflowId;
@@ -27,5 +28,12 @@ export class Workflow {
 
   addPhase(phase: Phase): Workflow {
     return new Workflow(this.id, this.prompt, [...this.phases, phase], this.state);
+  }
+
+  replacePhase(phaseId: PhaseId, newPhase: Phase): Workflow {
+    const updatedPhases = this.phases.map(
+      (phase) => (phase.id.equals(phaseId) ? newPhase : phase),
+    );
+    return new Workflow(this.id, this.prompt, updatedPhases, this.state);
   }
 }
