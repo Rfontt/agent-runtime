@@ -8,17 +8,21 @@ import { Phase } from "../../../src/domain/phase/Phase.ts";
 export const WORKFLOW_ID = new WorkflowId("b2c3d4e5-f6a7-4901-bcde-f12345678901");
 export const IN_PROGRESS_PHASE_ID = new PhaseId("c3d4e5f6-a7b8-4012-cdef-123456789012");
 
-export const aWorkflowWithInProgressPhase = (): Workflow => {
-  const workflow = new Workflow(WORKFLOW_ID, "test prompt", [], "IN_PROGRESS");
-  const phase = new Phase(IN_PROGRESS_PHASE_ID, "GRILLING", "IN_PROGRESS");
-  return workflow.addPhase(phase);
-};
+export const aWorkflowWithInProgressPhase = (): Workflow =>
+  new Workflow(
+    WORKFLOW_ID,
+    "test prompt",
+    [new Phase(IN_PROGRESS_PHASE_ID, "GRILLING", "IN_PROGRESS")],
+    "IN_PROGRESS",
+  );
 
-export const aWorkflowWithApprovedPhase = (): Workflow => {
-  const workflow = new Workflow(WORKFLOW_ID, "test prompt", [], "IN_PROGRESS");
-  const phase = new Phase(IN_PROGRESS_PHASE_ID, "GRILLING", "APPROVED");
-  return workflow.addPhase(phase);
-};
+export const aWorkflowWithApprovedPhase = (): Workflow =>
+  new Workflow(
+    WORKFLOW_ID,
+    "test prompt",
+    [new Phase(IN_PROGRESS_PHASE_ID, "GRILLING", "APPROVED")],
+    "IN_PROGRESS",
+  );
 
 export const anApprovePhaseCommand = (): ApprovePhaseCommand => ({
   workflowId: WORKFLOW_ID,

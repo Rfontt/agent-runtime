@@ -16,16 +16,13 @@ export const cleanupTempPath = (path: string): void => {
   rmSync(path, { recursive: true, force: true });
 };
 
-export const aSavedWorkflow = (): Workflow => {
-  const workflow = new Workflow(
+export const aSavedWorkflow = (): Workflow =>
+  new Workflow(
     new WorkflowId(WORKFLOW_ID),
     "test prompt",
-    [],
+    [new Phase(new PhaseId(PHASE_ID), "GRILLING", "IN_PROGRESS")],
     "IN_PROGRESS",
   );
-  const phase = new Phase(new PhaseId(PHASE_ID), "GRILLING", "IN_PROGRESS");
-  return workflow.addPhase(phase);
-};
 
 export const anUnknownWorkflowId = (): WorkflowId =>
   new WorkflowId("f9e8d7c6-b5a4-3210-fedc-ba9876543210");

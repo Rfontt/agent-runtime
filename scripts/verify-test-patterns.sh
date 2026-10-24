@@ -100,6 +100,13 @@ check \
   "$ROOT/test/domain/capabilities" \
   ''
 
+# 6. No field-by-field assertions — compare full objects from fixtures
+echo "--- Tests: no field-by-field assertions ---"
+check \
+  "Field-by-field assertion detected (!. pattern). Compare full object with toEqual()" \
+  'expect\([a-zA-Z]+!\.[a-zA-Z]+' \
+  "$ROOT/test"
+
 # Summary
 echo "=== Results ==="
 if [[ $FAILURES -eq 0 ]]; then

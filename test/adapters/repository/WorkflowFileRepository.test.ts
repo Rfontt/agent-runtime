@@ -19,18 +19,15 @@ describe("WorkflowFileRepository", () => {
   });
 
   describe("save and findById", () => {
-    it("should persist a workflow and retrieve it with all phases", () => {
+    it("should persist a workflow and retrieve the same aggregate", () => {
       const repository = new WorkflowFileRepository(basePath);
       const workflow = aSavedWorkflow();
 
       repository.save(workflow);
       const loadedWorkflow = repository.findById(workflow.id);
+      const expected = aSavedWorkflow();
 
-      expect(loadedWorkflow).not.toEqual(null);
-      expect(loadedWorkflow!.id.equals(workflow.id)).toEqual(true);
-      expect(loadedWorkflow!.prompt).toEqual("test prompt");
-      expect(loadedWorkflow!.phases).toHaveLength(1);
-      expect(loadedWorkflow!.phases[0].id.equals(workflow.phases[0].id)).toEqual(true);
+      expect(loadedWorkflow).toEqual(expected);
     });
   });
 

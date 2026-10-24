@@ -16,4 +16,9 @@ export const aPhase = (): Phase =>
   new Phase(new PhaseId(PHASE_ID), "GRILLING", "AWAITING_APPROVAL");
 
 export const aWorkflowWithPhase = (): Workflow =>
-  aWorkflowStarted().addPhase(aPhase());
+  new Workflow(
+    new WorkflowId(WORKFLOW_ID),
+    "test prompt",
+    [new Phase(new PhaseId(PHASE_ID), "GRILLING", "AWAITING_APPROVAL")],
+    "IN_PROGRESS",
+  );
