@@ -5,6 +5,7 @@ import {
   aTempBasePath,
   cleanupTempPath,
   aSavedWorkflowWithGrillingPhase,
+  anUpdatedWorkflowWithPlanningPhase,
   anExistingWorkflowId,
   aGrillingPhaseId,
   validPhasesMatchFlag,
@@ -31,7 +32,9 @@ describe("PhaseFileRepository", () => {
       repository.changePhase(phaseId, workflowId, "GRILLING", "PLANNING");
 
       const savedWorkflow = repository.workflowRepository.findById(workflowId);
-      expect(savedWorkflow!.phases[0].type).toEqual("PLANNING");
+      const expected = anUpdatedWorkflowWithPlanningPhase();
+
+      expect(savedWorkflow).toEqual(expected);
     });
   });
 

@@ -30,6 +30,14 @@ export const aSavedWorkflowWithGrillingPhase = (basePath: string): Workflow => {
   return workflow;
 };
 
+export const anUpdatedWorkflowWithPlanningPhase = (): Workflow =>
+  new Workflow(
+    new WorkflowId(WORKFLOW_ID),
+    "test prompt",
+    [new Phase(GRILLING_PHASE_ID, "PLANNING", "IN_PROGRESS")],
+    "IN_PROGRESS",
+  );
+
 export const anExistingWorkflowId = (): WorkflowId =>
   new WorkflowId(WORKFLOW_ID);
 
