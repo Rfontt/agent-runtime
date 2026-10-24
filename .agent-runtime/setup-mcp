@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+AGENT="${1:-}"
+PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+MCP_ENTRYPOINT="$PROJECT_ROOT/src/infra/entrypoints/mcp.ts"
+SERVER_NAME="agent-runtime"
+
+usage() {
+  echo "Usage: .agent-runtime/setup-mcp <agent>"
+  echo "  Agents: codex"
+  exit 1
+}
+
+[[ -n "$AGENT" ]] || usage
+
+case "$AGENT" in
+  codex)
+    echo "Removing old agent-runtime MCP server (if present)..."
+    codex mcp remove "$SERVER_NAME" 2>/dev/null || true
+
+    echo "Registering agent-runtime MCP server with Codex..."
+    codex mcp add "$SERVER_NAME" -- node "$MCP_ENTRYPOINT"
+
+    echo "Done. Codex MCP servers:"
+    codex mcp list
+    ;;
+
+  *)
+    echo "Unknown agent: $AGENT"
+    usage
+    ;;
+esac
