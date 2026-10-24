@@ -16,6 +16,11 @@ tasks:
     cmds:
       - bash ./scripts/verify-test-patterns.sh
 
+  mcp:
+    desc: Start the MCP stdio server
+    cmds:
+      - node src/infra/entrypoints/mcp.ts
+
   typecheck:
     desc: Run TypeScript type checking
     cmds:

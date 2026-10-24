@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Agent Runtime v2 — DDD + Hexagonal Architecture",
   "scripts": {
+    "mcp": "node src/infra/entrypoints/mcp.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
