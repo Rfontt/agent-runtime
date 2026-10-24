@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import fc from "fast-check";
 import { WorkflowId } from "../../../src/domain/workflow/WorkflowId.ts";
 import { Workflow } from "../../../src/domain/workflow/Workflow.ts";
@@ -13,15 +13,21 @@ describe("Workflow", () => {
   const SECOND_UUID = "22222222-2222-4222-2222-222222222222";
 
   describe("start", () => {
-    it("should begin with IN_PROGRESS state", () => {
+    beforeEach(() => {
       vi.spyOn(crypto, "randomUUID").mockReturnValue(FIRST_UUID);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("should begin with IN_PROGRESS state", () => {
       const workflow = Workflow.start("test prompt");
 
       expect(workflow.state).toEqual("IN_PROGRESS");
     });
 
     it("should begin with an empty phase list", () => {
-      vi.spyOn(crypto, "randomUUID").mockReturnValue(FIRST_UUID);
       const workflow = Workflow.start("test prompt");
 
       expect(workflow.phases).toEqual([]);
