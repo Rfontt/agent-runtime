@@ -27,6 +27,10 @@ export class Workflow {
   }
 
   addPhase(phase: Phase): Workflow {
+    const lastPhase = this.phases[this.phases.length - 1];
+    if (lastPhase !== undefined && lastPhase.state !== "COMPLETED" && lastPhase.state !== "APPROVED") {
+      throw new Error("Cannot add phase: last phase is not concluded");
+    }
     return new Workflow(this.id, this.prompt, [...this.phases, phase], this.state);
   }
 

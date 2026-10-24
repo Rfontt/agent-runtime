@@ -61,7 +61,7 @@ describe("Workflow", () => {
         fc.property(fc.array(fc.uuid()), (phaseIds) => {
           const emptyWorkflow = aWorkflowStarted();
           const phases = phaseIds.map(
-            (id) => new Phase(new PhaseId(id), "GRILLING", "AWAITING_APPROVAL"),
+            (id) => new Phase(new PhaseId(id), "GRILLING", "COMPLETED"),
           );
           const workflowWithPhases = phases.reduce(
             (workflow, nextPhase) => workflow.addPhase(nextPhase),
