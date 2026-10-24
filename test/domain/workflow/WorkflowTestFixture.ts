@@ -9,8 +9,13 @@ const PHASE_ID = "550e8400-e29b-41d4-a716-446655440002";
 export const aWorkflowId = (value = WORKFLOW_ID): WorkflowId =>
   new WorkflowId(value);
 
-export const aWorkflowStarted = (prompt = "test prompt"): Workflow =>
-  Workflow.start(prompt);
+export const aWorkflowStarted = (): Workflow =>
+  new Workflow(
+    new WorkflowId(WORKFLOW_ID),
+    "test prompt",
+    [],
+    "IN_PROGRESS",
+  );
 
 export const aPhase = (): Phase =>
   new Phase(new PhaseId(PHASE_ID), "GRILLING", "AWAITING_APPROVAL");

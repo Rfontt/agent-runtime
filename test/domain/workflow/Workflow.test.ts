@@ -1,6 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import fc from "fast-check";
 import { WorkflowId } from "../../../src/domain/workflow/WorkflowId.ts";
+import { Workflow } from "../../../src/domain/workflow/Workflow.ts";
 import { Phase } from "../../../src/domain/phase/Phase.ts";
 import { PhaseId } from "../../../src/domain/phase/PhaseId.ts";
 import { aWorkflowStarted, aPhase } from "./WorkflowTestFixture.ts";
@@ -8,23 +9,30 @@ import { aWorkflowStarted, aPhase } from "./WorkflowTestFixture.ts";
 describe("Workflow", () => {
   const GRILLING_WORKFLOW_ID = new WorkflowId("a1b2c3d4-e5f6-7890-abcd-ef1234567890");
   const PLANNING_WORKFLOW_ID = new WorkflowId("f9e8d7c6-b5a4-3210-fedc-ba9876543210");
+  const FIRST_UUID = "11111111-1111-4111-1111-111111111111";
+  const SECOND_UUID = "22222222-2222-4222-2222-222222222222";
 
   describe("start", () => {
     it("should begin with IN_PROGRESS state", () => {
-      const workflow = aWorkflowStarted();
+      vi.spyOn(crypto, "randomUUID").mockReturnValue(FIRST_UUID);
+      const workflow = Workflow.start("test prompt");
 
       expect(workflow.state).toEqual("IN_PROGRESS");
     });
 
     it("should begin with an empty phase list", () => {
-      const workflow = aWorkflowStarted();
+      vi.spyOn(crypto, "randomUUID").mockReturnValue(FIRST_UUID);
+      const workflow = Workflow.start("test prompt");
 
       expect(workflow.phases).toEqual([]);
     });
 
     it("should assign a unique identifier to each started workflow", () => {
-      const firstWorkflow = aWorkflowStarted();
-      const secondWorkflow = aWorkflowStarted();
+      vi.spyOn(crypto, "randomUUID")
+        .mockReturnValueOnce(FIRST_UUID)
+        .mockReturnValueOnce(SECOND_UUID);
+      const firstWorkflow = Workflow.start("prompt a");
+      const secondWorkflow = Workflow.start("prompt b");
 
       expect(firstWorkflow.id.equals(secondWorkflow.id)).toEqual(false);
     });

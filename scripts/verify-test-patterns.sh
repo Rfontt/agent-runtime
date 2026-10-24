@@ -107,6 +107,16 @@ check \
   'expect\([a-zA-Z]+!\.[a-zA-Z]+' \
   "$ROOT/test"
 
+# 7. No domain method calls in fixture files
+echo "--- Fixtures: no domain method calls ---"
+FIXTURE_MATCHES=$(find "$ROOT/test" -name "*Fixture*" -type f -exec grep -nE '\.(start|addPhase|approveLastPhase|replacePhase|approve)\(' {} + 2>/dev/null || true)
+if [[ -n "$FIXTURE_MATCHES" ]]; then
+  echo "FAIL: Fixture must not call domain methods (.start, .addPhase, .approve, etc.)"
+  echo "$FIXTURE_MATCHES"
+  echo
+  FAILURES=$((FAILURES + 1))
+fi
+
 # Summary
 echo "=== Results ==="
 if [[ $FAILURES -eq 0 ]]; then
