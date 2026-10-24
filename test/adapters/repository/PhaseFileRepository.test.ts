@@ -1,0 +1,61 @@
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { PhaseFileRepository } from "../../../src/adapters/repository/PhaseFileRepository.ts";
+import { WorkflowId } from "../../../src/domain/workflow/WorkflowId.ts";
+import {
+  aTempBasePath,
+  cleanupTempPath,
+  aSavedWorkflowWithGrillingPhase,
+  anExistingWorkflowId,
+  aGrillingPhaseId,
+  validPhasesMatchFlag,
+} from "./PhaseFileRepositoryTestFixture.ts";
+
+describe("PhaseFileRepository", () => {
+  let basePath: string;
+
+  beforeAll(() => {
+    basePath = aTempBasePath();
+    aSavedWorkflowWithGrillingPhase(basePath);
+  });
+
+  afterAll(() => {
+    cleanupTempPath(basePath);
+  });
+
+  describe("changePhase with a valid transition", () => {
+    it("should update the phase type in the persisted workflow", () => {
+      const repository = new PhaseFileRepository(basePath, validPhasesMatchFlag());
+      const workflowId = anExistingWorkflowId();
+      const phaseId = aGrillingPhaseId();
+
+      repository.changePhase(phaseId, workflowId, "GRILLING", "PLANNING");
+
+      const savedWorkflow = repository.workflowRepository.findById(workflowId);
+      expect(savedWorkflow!.phases[0].type).toEqual("PLANNING");
+    });
+  });
+
+  describe("changePhase with an invalid transition", () => {
+    it("should throw INVALID_PHASE_TRANSITION", () => {
+      const repository = new PhaseFileRepository(basePath, validPhasesMatchFlag());
+      const workflowId = anExistingWorkflowId();
+      const phaseId = aGrillingPhaseId();
+
+      expect(() =>
+        repository.changePhase(phaseId, workflowId, "GRILLING", "REVIEWING"),
+      ).toThrow("INVALID_PHASE_TRANSITION");
+    });
+  });
+
+  describe("changePhase when workflow does not exist", () => {
+    it("should throw when the workflow file is not found", () => {
+      const repository = new PhaseFileRepository(basePath, validPhasesMatchFlag());
+      const unknownWorkflowId = new WorkflowId("f9e8d7c6-b5a4-3210-fedc-ba9876543210");
+      const phaseId = aGrillingPhaseId();
+
+      expect(() =>
+        repository.changePhase(phaseId, unknownWorkflowId, "GRILLING", "PLANNING"),
+      ).toThrow();
+    });
+  });
+});
