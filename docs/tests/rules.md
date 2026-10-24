@@ -93,6 +93,35 @@ expect(result).toEqual(expected);
 const expected = anAddPhaseResult({ workflowId: command.workflowId, ... });
 ```
 
+### No Domain Method Calls in Fixtures
+
+Fixture functions MUST NOT call domain methods (`.start()`, `.addPhase()`, `.approve()`, etc.).
+All objects must be constructed directly with fixed values.
+
+```typescript
+// GOOD — direct constructor, all values hardcoded
+export const aWorkflowStarted = (): Workflow =>
+  new Workflow(
+    new WorkflowId("550e8400-e29b-41d4-a716-446655440001"),
+    "test prompt",
+    [],
+    "IN_PROGRESS",
+  );
+
+// BAD — calls domain factory method
+export const aWorkflowStarted = (): Workflow =>
+  Workflow.start("test prompt");
+```
+
+For tests that need random behavior (e.g., unique ID generation), mock
+`crypto.randomUUID()` with `vi.spyOn()` to return fixed values:
+
+```typescript
+vi.spyOn(crypto, "randomUUID")
+  .mockReturnValueOnce(FIRST_UUID)
+  .mockReturnValueOnce(SECOND_UUID);
+```
+
 ### Destructuring Defaults Only
 
 Fixture factories with optional parameters MUST use destructuring defaults.
