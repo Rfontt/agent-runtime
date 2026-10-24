@@ -75,6 +75,38 @@ describe("Workflow", () => {
     });
   });
 
+  describe("approveLastPhase", () => {
+    it("should transition the last phase from IN_PROGRESS to APPROVED", () => {
+      const workflow = aWorkflowStarted();
+      const phase = aPhase();
+      const workflowWithPhase = workflow.addPhase(phase);
+
+      const approvedWorkflow = workflowWithPhase.approveLastPhase();
+
+      expect(approvedWorkflow.phases[0].state).toEqual("APPROVED");
+    });
+
+    it("should return a new workflow instance instead of mutating the original", () => {
+      const workflow = aWorkflowStarted();
+      const phase = aPhase();
+      const workflowWithPhase = workflow.addPhase(phase);
+
+      const approvedWorkflow = workflowWithPhase.approveLastPhase();
+
+      expect(approvedWorkflow).not.toBe(workflowWithPhase);
+    });
+
+    it("should preserve the original workflow unchanged", () => {
+      const workflow = aWorkflowStarted();
+      const phase = aPhase();
+      const workflowWithPhase = workflow.addPhase(phase);
+
+      workflowWithPhase.approveLastPhase();
+
+      expect(workflowWithPhase.phases[0].state).toEqual("AWAITING_APPROVAL");
+    });
+  });
+
   describe("WorkflowId equality", () => {
     it("should consider the same WorkflowId equal to itself", () => {
       fc.assert(

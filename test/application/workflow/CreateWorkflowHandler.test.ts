@@ -1,36 +1,42 @@
-import { describe, it, expect } from "vitest";
-import { aCreateWorkflowCommand, aCreateWorkflowHandler } from "./CreateWorkflowHandlerTestFixture.ts";
+import { describe, it, expect, vi } from "vitest";
+import { CreateWorkflowHandler } from "../../../src/application/workflow/CreateWorkflowHandler.ts";
+import type { WorkflowRepository } from "../../../src/domain/workflow/WorkflowRepository.ts";
+import { aCreateWorkflowCommand, aCreateWorkflowResult } from "./CreateWorkflowHandlerTestFixture.ts";
+
+const WORKFLOW_UUID = "a1b2c3d4-e5f6-4890-abcd-ef1234567890";
+const PHASE_UUID = "b2c3d4e5-f6a7-4901-bcde-f12345678901";
 
 describe("CreateWorkflowHandler", () => {
-  describe("handle", () => {
-    it("should create a workflow and return the result with IN_PROGRESS state", () => {
-      const handler = aCreateWorkflowHandler();
+  describe("when a prompt is provided", () => {
+    it("should start a new workflow with the initial GRILLING phase", () => {
+      vi.spyOn(crypto, "randomUUID")
+        .mockReturnValueOnce(WORKFLOW_UUID)
+        .mockReturnValueOnce(PHASE_UUID);
+      const repository: WorkflowRepository = {
+        save: vi.fn(),
+        findById: vi.fn(),
+      };
+      const handler = new CreateWorkflowHandler(repository);
       const command = aCreateWorkflowCommand();
 
       const result = handler.handle(command);
+      const expected = aCreateWorkflowResult();
 
-      expect(result.phaseType).toEqual("GRILLING");
-      expect(result.state).toEqual("IN_PROGRESS");
+      expect(result).toEqual(expected);
     });
 
-    it("should assign unique identifiers to the workflow and phase", () => {
-      const handler = aCreateWorkflowHandler();
+    it("should save the started workflow", () => {
+      const save = vi.fn();
+      const repository: WorkflowRepository = {
+        save,
+        findById: vi.fn(),
+      };
+      const handler = new CreateWorkflowHandler(repository);
       const command = aCreateWorkflowCommand();
 
-      const result = handler.handle(command);
+      handler.handle(command);
 
-      expect(result.workflowId.equals(result.workflowId)).toEqual(true);
-      expect(result.phaseId.equals(result.phaseId)).toEqual(true);
-    });
-
-    it("should persist the workflow in the repository", () => {
-      const handler = aCreateWorkflowHandler();
-      const command = aCreateWorkflowCommand();
-
-      const result = handler.handle(command);
-      const savedWorkflow = handler.workflowRepository.findById(result.workflowId);
-
-      expect(savedWorkflow).not.toEqual(null);
+      expect(save).toHaveBeenCalledTimes(1);
     });
   });
 });

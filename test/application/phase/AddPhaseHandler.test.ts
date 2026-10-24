@@ -1,34 +1,68 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { AddPhaseHandler } from "../../../src/application/phase/AddPhaseHandler.ts";
+import type { WorkflowRepository } from "../../../src/domain/workflow/WorkflowRepository.ts";
 import {
+  EXISTING_WORKFLOW_ID,
   anAddPhaseCommand,
-  anAddPhaseHandlerWithWorkflow,
-  anAddPhaseHandlerEmpty,
+  anAddPhaseResult,
+  aWorkflowInProgress,
 } from "./AddPhaseHandlerTestFixture.ts";
 
+const PHASE_UUID = "d4e5f6a7-b8c9-4012-defa-234567890123";
+
 describe("AddPhaseHandler", () => {
-  describe("handle", () => {
-    it("should add a new phase to an existing workflow", () => {
-      const handler = anAddPhaseHandlerWithWorkflow();
+  describe("when the workflow exists", () => {
+    it("should add a new phase to the existing workflow", () => {
+      vi.spyOn(crypto, "randomUUID").mockReturnValue(PHASE_UUID);
+      const repository: WorkflowRepository = {
+        findById: () => aWorkflowInProgress(),
+        save: vi.fn(),
+      };
+      const handler = new AddPhaseHandler(repository);
       const command = anAddPhaseCommand();
 
       const result = handler.handle(command);
+      const expected = anAddPhaseResult();
 
-      expect(result.phaseType).toEqual("PLANNING");
-      expect(result.state).toEqual("IN_PROGRESS");
+      expect(result).toEqual(expected);
     });
 
-    it("should persist the updated workflow after adding the phase", () => {
-      const handler = anAddPhaseHandlerWithWorkflow();
+    it("should load the workflow before adding a phase", () => {
+      const findById = vi.fn().mockReturnValue(aWorkflowInProgress());
+      const repository: WorkflowRepository = {
+        findById,
+        save: vi.fn(),
+      };
+      const handler = new AddPhaseHandler(repository);
       const command = anAddPhaseCommand();
 
-      const result = handler.handle(command);
-      const savedWorkflow = handler.workflowRepository.findById(result.workflowId);
+      handler.handle(command);
 
-      expect(savedWorkflow).not.toEqual(null);
+      expect(findById).toHaveBeenCalledWith(command.workflowId);
     });
 
-    it("should throw WORKFLOW_NOT_FOUND when the workflow does not exist", () => {
-      const handler = anAddPhaseHandlerEmpty();
+    it("should save the workflow after adding a phase", () => {
+      const save = vi.fn();
+      const repository: WorkflowRepository = {
+        findById: () => aWorkflowInProgress(),
+        save,
+      };
+      const handler = new AddPhaseHandler(repository);
+      const command = anAddPhaseCommand();
+
+      handler.handle(command);
+
+      expect(save).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("when the workflow does not exist", () => {
+    it("should reject with WORKFLOW_NOT_FOUND", () => {
+      const repository: WorkflowRepository = {
+        findById: () => null,
+        save: vi.fn(),
+      };
+      const handler = new AddPhaseHandler(repository);
       const command = anAddPhaseCommand();
 
       expect(() => handler.handle(command)).toThrow("WORKFLOW_NOT_FOUND");

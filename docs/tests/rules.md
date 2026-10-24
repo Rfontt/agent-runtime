@@ -47,6 +47,52 @@ describe("Workflow", () => {
 });
 ```
 
+### Fully Hardcoded Mock Objects
+
+Fixture functions MUST return fully hardcoded mock objects with zero parameters.
+Parameters are ONLY added when another test reuses the same fixture with a different value.
+
+```typescript
+// GOOD — fully hardcoded, no params
+export const anAddPhaseResult = (): AddPhaseResult => ({
+  workflowId: EXISTING_WORKFLOW_ID,
+  phaseId: new PhaseId(PHASE_UUID),
+  phaseType: "PLANNING",
+  state: "IN_PROGRESS",
+});
+
+// BAD — receives values from the test when they are always the same
+export const anAddPhaseResult = ({
+  workflowId,
+  phaseId,
+  phaseType = "PLANNING",
+  state = "IN_PROGRESS",
+}: { ... }): AddPhaseResult => ({ ... });
+
+// ACCEPTABLE — params used because different tests pass different overrides
+export const aPhaseWithParams = ({
+  id = aPhaseId(),
+  type = "GRILLING" as PhaseType,
+  state = "AWAITING_APPROVAL" as PhaseState,
+}: {
+  id?: PhaseId;
+  type?: PhaseType;
+  state?: PhaseState;
+} = {}): Phase => new Phase(id, type, state);
+```
+
+The expected object in a test MUST NOT derive its values from `command`, `result`, or any other test variable.
+All values come from hardcoded constants or fixtures.
+
+```typescript
+// GOOD — expected is fully hardcoded
+const expected = anAddPhaseResult();
+expect(result).toEqual(expected);
+
+// BAD — expected derives workflowId from command
+const expected = anAddPhaseResult({ workflowId: command.workflowId, ... });
+```
+
 ### Destructuring Defaults Only
 
 Fixture factories with optional parameters MUST use destructuring defaults.

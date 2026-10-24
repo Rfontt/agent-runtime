@@ -4,31 +4,22 @@ import { DecisionResponse } from "../../../src/domain/policy/DecisionResponse.ts
 import {
   anAllowResponse,
   aDenyResponse,
-  aDecisionResponse,
 } from "./DecisionResponseTestFixture.ts";
 
 describe("DecisionResponse", () => {
   describe("construction", () => {
     it("should build an ALLOW response with the expected reason", () => {
-      const allowResponse = anAllowResponse();
+      const result = new DecisionResponse("ALLOW", "allowed by default");
+      const expected = anAllowResponse();
 
-      const expectedAllowResponse = aDecisionResponse({
-        rule: "ALLOW",
-        reason: "allowed by default",
-      });
-
-      expect(allowResponse).toEqual(expectedAllowResponse);
+      expect(result).toEqual(expected);
     });
 
     it("should build a DENY response with the expected reason", () => {
-      const denyResponse = aDenyResponse();
+      const result = new DecisionResponse("DENY", "rule matched");
+      const expected = aDenyResponse();
 
-      const expectedDenyResponse = aDecisionResponse({
-        rule: "DENY",
-        reason: "rule matched",
-      });
-
-      expect(denyResponse).toEqual(expectedDenyResponse);
+      expect(result).toEqual(expected);
     });
 
     it("should preserve any rule and reason combination", () => {

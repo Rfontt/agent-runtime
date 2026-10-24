@@ -16,24 +16,21 @@ export class ApprovePhaseHandler {
       throw new Error("WORKFLOW_NOT_FOUND");
     }
 
-    const currentPhase = workflow.phases.find(
-      (phase) => phase.state === "IN_PROGRESS",
-    );
+    const lastPhase = workflow.phases[workflow.phases.length - 1];
 
-    if (currentPhase === undefined) {
+    if (lastPhase === undefined || lastPhase.state !== "IN_PROGRESS") {
       throw new Error("NO_PHASE_IN_PROGRESS");
     }
 
-    const approvedPhase = currentPhase.approve();
-    const updatedWorkflow = workflow.replacePhase(currentPhase.id, approvedPhase);
+    const updatedWorkflow = workflow.approveLastPhase();
 
     this.workflowRepository.save(updatedWorkflow);
 
     return {
       workflowId: updatedWorkflow.id,
-      phaseId: approvedPhase.id,
-      previousState: currentPhase.state,
-      newState: approvedPhase.state,
+      phaseId: lastPhase.id,
+      previousState: lastPhase.state,
+      newState: "APPROVED",
     };
   }
 }

@@ -1,42 +1,78 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { ApprovePhaseHandler } from "../../../src/application/phase/ApprovePhaseHandler.ts";
+import type { WorkflowRepository } from "../../../src/domain/workflow/WorkflowRepository.ts";
 import {
   anApprovePhaseCommand,
-  anApprovePhaseHandlerWithInProgressPhase,
-  anApprovePhaseHandlerWithApprovedPhase,
-  anApprovePhaseHandlerEmpty,
+  anApprovePhaseResult,
+  aWorkflowWithInProgressPhase,
+  aWorkflowWithApprovedPhase,
 } from "./ApprovePhaseHandlerTestFixture.ts";
 
 describe("ApprovePhaseHandler", () => {
-  describe("handle", () => {
-    it("should approve the IN_PROGRESS phase", () => {
-      const handler = anApprovePhaseHandlerWithInProgressPhase();
+  describe("when the last phase is in progress", () => {
+    it("should approve the current phase", () => {
+      const repository: WorkflowRepository = {
+        findById: () => aWorkflowWithInProgressPhase(),
+        save: vi.fn(),
+      };
+      const handler = new ApprovePhaseHandler(repository);
       const command = anApprovePhaseCommand();
 
       const result = handler.handle(command);
+      const expected = anApprovePhaseResult();
 
-      expect(result.previousState).toEqual("IN_PROGRESS");
-      expect(result.newState).toEqual("APPROVED");
+      expect(result).toEqual(expected);
     });
 
-    it("should persist the workflow with the approved phase", () => {
-      const handler = anApprovePhaseHandlerWithInProgressPhase();
+    it("should load the workflow before approving", () => {
+      const findById = vi.fn().mockReturnValue(aWorkflowWithInProgressPhase());
+      const repository: WorkflowRepository = {
+        findById,
+        save: vi.fn(),
+      };
+      const handler = new ApprovePhaseHandler(repository);
       const command = anApprovePhaseCommand();
 
-      const result = handler.handle(command);
-      const savedWorkflow = handler.workflowRepository.findById(result.workflowId);
+      handler.handle(command);
 
-      expect(savedWorkflow).not.toEqual(null);
+      expect(findById).toHaveBeenCalledWith(command.workflowId);
     });
 
-    it("should throw WORKFLOW_NOT_FOUND when the workflow does not exist", () => {
-      const handler = anApprovePhaseHandlerEmpty();
+    it("should save the workflow after approving", () => {
+      const save = vi.fn();
+      const repository: WorkflowRepository = {
+        findById: () => aWorkflowWithInProgressPhase(),
+        save,
+      };
+      const handler = new ApprovePhaseHandler(repository);
+      const command = anApprovePhaseCommand();
+
+      handler.handle(command);
+
+      expect(save).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("when the workflow does not exist", () => {
+    it("should reject with WORKFLOW_NOT_FOUND", () => {
+      const repository: WorkflowRepository = {
+        findById: () => null,
+        save: vi.fn(),
+      };
+      const handler = new ApprovePhaseHandler(repository);
       const command = anApprovePhaseCommand();
 
       expect(() => handler.handle(command)).toThrow("WORKFLOW_NOT_FOUND");
     });
+  });
 
-    it("should throw NO_PHASE_IN_PROGRESS when no phase is in progress", () => {
-      const handler = anApprovePhaseHandlerWithApprovedPhase();
+  describe("when the last phase is not in progress", () => {
+    it("should reject with NO_PHASE_IN_PROGRESS", () => {
+      const repository: WorkflowRepository = {
+        findById: () => aWorkflowWithApprovedPhase(),
+        save: vi.fn(),
+      };
+      const handler = new ApprovePhaseHandler(repository);
       const command = anApprovePhaseCommand();
 
       expect(() => handler.handle(command)).toThrow("NO_PHASE_IN_PROGRESS");

@@ -11,9 +11,9 @@
 ### Workflow
 
 - `start(prompt)` creates a workflow with state `IN_PROGRESS` and empty phases.
-- Phases are immutable — `addPhase()` and `replacePhase()` return a new `Workflow` instance.
+- Phases are immutable — `addPhase()` and `approveLastPhase()` return a new `Workflow` instance.
 - **Last phase must be concluded**: `addPhase()` throws if the last phase is not `COMPLETED` or `APPROVED` (skip check when phases list is empty).
-- `replacePhase(phaseId, newPhase)` swaps the phase with matching ID; no state validation on the replaced phase.
+- `approveLastPhase()` transitions the last phase from `IN_PROGRESS` to `APPROVED`. Only the last phase can be approved.
 
 ### Phase
 
@@ -45,6 +45,27 @@
 - `save(workflow)` persists the full workflow aggregate.
 - `findById(id)` returns the workflow or `null` if not found.
 
+## Phase Lifecycle
+
+Phases are sequential — only one phase is `IN_PROGRESS` at a time, and it is always the
+**last phase** in the workflow.
+
+```
+1. CreateWorkflow  → adds GRILLING phase (IN_PROGRESS)     [last phase]
+2. Work on it...
+3. ApprovePhase    → last phase becomes APPROVED            [last phase]
+4. AddPhase        → adds next phase (IN_PROGRESS)          [new last phase]
+5. Work on it...
+6. ApprovePhase    → last phase becomes APPROVED            [last phase]
+```
+
+**Rules:**
+
+- Only the last phase can be `IN_PROGRESS`.
+- `addPhase()` requires the last phase to be `COMPLETED` or `APPROVED`.
+- `approve()` transitions `IN_PROGRESS` → `APPROVED`.
+- `ApprovePhaseHandler` always acts on the last phase — it must be `IN_PROGRESS`.
+
 ## Application Rules
 
 ### CreateWorkflow
@@ -70,23 +91,14 @@
 | Rule | Enforcement |
 |------|-------------|
 | Workflow must exist | `findById` returns `null` → throw `WORKFLOW_NOT_FOUND` |
-| At least one phase must be `IN_PROGRESS` | `find()` returns `undefined` → throw `NO_PHASE_IN_PROGRESS` |
-| Phase transitions to `APPROVED` | Domain: `phase.approve()` returns new Phase with state `APPROVED` |
+| Last phase must be `IN_PROGRESS` | `phases[last]` is `undefined` or state !== `IN_PROGRESS` → throw `NO_PHASE_IN_PROGRESS` |
+| Last phase transitions to `APPROVED` | Domain: `phase.approve()` returns new Phase with state `APPROVED` |
 | Workflow is persisted after approval | `workflowRepository.save()` called in handler |
-
-## Phase Lifecycle
-
-```
-AWAITING_APPROVAL → APPROVED
-IN_PROGRESS → COMPLETED
-
-Only COMPLETED or APPROVED phases allow adding a new phase.
-```
 
 ## Error Codes
 
 | Error | Meaning |
 |-------|---------|
 | `WORKFLOW_NOT_FOUND` | Workflow does not exist in repository |
-| `NO_PHASE_IN_PROGRESS` | No phase with `IN_PROGRESS` state found in workflow |
+| `NO_PHASE_IN_PROGRESS` | Last phase is not `IN_PROGRESS` (no phase or already concluded) |
 | `Cannot add phase: last phase is not concluded` | Last phase must be `COMPLETED` or `APPROVED` before adding a new one |
