@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { PhaseFileRepository } from "../../../src/adapters/repository/PhaseFileRepository.ts";
+import { WorkflowFileRepository } from "../../../src/adapters/repository/WorkflowFileRepository.ts";
 import { WorkflowId } from "../../../src/domain/workflow/WorkflowId.ts";
 import {
   aTempBasePath,
   cleanupTempPath,
-  aSavedWorkflowWithGrillingPhase,
+  aWorkflowWithGrillingPhase,
   anUpdatedWorkflowWithPlanningPhase,
   anExistingWorkflowId,
   aGrillingPhaseId,
@@ -16,7 +17,8 @@ describe("PhaseFileRepository", () => {
 
   beforeAll(() => {
     basePath = aTempBasePath();
-    aSavedWorkflowWithGrillingPhase(basePath);
+    const repository = new WorkflowFileRepository(basePath);
+    repository.save(aWorkflowWithGrillingPhase());
   });
 
   afterAll(() => {

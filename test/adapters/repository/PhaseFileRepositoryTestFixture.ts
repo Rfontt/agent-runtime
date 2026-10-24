@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PhaseId } from "../../../src/domain/phase/PhaseId.ts";
 import { WorkflowId } from "../../../src/domain/workflow/WorkflowId.ts";
-import { WorkflowFileRepository } from "../../../src/adapters/repository/WorkflowFileRepository.ts";
 import { Workflow } from "../../../src/domain/workflow/Workflow.ts";
 import { Phase } from "../../../src/domain/phase/Phase.ts";
 
@@ -18,17 +17,13 @@ export const cleanupTempPath = (path: string): void => {
   rmSync(path, { recursive: true, force: true });
 };
 
-export const aSavedWorkflowWithGrillingPhase = (basePath: string): Workflow => {
-  const workflow = new Workflow(
+export const aWorkflowWithGrillingPhase = (): Workflow =>
+  new Workflow(
     new WorkflowId(WORKFLOW_ID),
     "test prompt",
     [new Phase(GRILLING_PHASE_ID, "GRILLING", "IN_PROGRESS")],
     "IN_PROGRESS",
   );
-  const repository = new WorkflowFileRepository(basePath);
-  repository.save(workflow);
-  return workflow;
-};
 
 export const anUpdatedWorkflowWithPlanningPhase = (): Workflow =>
   new Workflow(
