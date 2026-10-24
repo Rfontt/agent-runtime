@@ -2,14 +2,13 @@ import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { PhaseId } from "../../../src/domain/phase/PhaseId.ts";
 import {
+  GRILLING_PHASE_ID,
+  PLANNING_PHASE_ID,
   aPhase,
   aPhaseWithParams,
 } from "./PhaseTestFixture.ts";
 
 describe("Phase", () => {
-  const GRILLING_PHASE_ID = new PhaseId("c3d4e5f6-a7b8-9012-cdef-123456789012");
-  const PLANNING_PHASE_ID = new PhaseId("d4e5f6a7-b8c9-0123-defa-234567890123");
-
   describe("construction", () => {
     it("should assign the given PhaseId", () => {
       const phase = aPhaseWithParams({ id: GRILLING_PHASE_ID });

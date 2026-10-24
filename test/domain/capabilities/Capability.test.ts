@@ -1,12 +1,13 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { CapabilityId } from "../../../src/domain/capabilities/CapabilityId.ts";
-import { aCapabilityWithParams } from "./CapabilityTestFixture.ts";
+import {
+  FILE_WRITE_CAPABILITY_ID,
+  SHELL_EXEC_CAPABILITY_ID,
+  aCapabilityWithParams,
+} from "./CapabilityTestFixture.ts";
 
 describe("Capability", () => {
-  const FILE_WRITE_CAPABILITY_ID = new CapabilityId("f6a7b8c9-d0e1-2345-fabc-456789012345");
-  const SHELL_EXEC_CAPABILITY_ID = new CapabilityId("a7b8c9d0-e1f2-3456-abcd-567890123456");
-
   describe("construction", () => {
     it("should assign the given CapabilityId", () => {
       const capability = aCapabilityWithParams({ id: FILE_WRITE_CAPABILITY_ID });

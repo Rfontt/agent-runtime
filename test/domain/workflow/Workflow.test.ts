@@ -4,14 +4,16 @@ import { WorkflowId } from "../../../src/domain/workflow/WorkflowId.ts";
 import { Workflow } from "../../../src/domain/workflow/Workflow.ts";
 import { Phase } from "../../../src/domain/phase/Phase.ts";
 import { PhaseId } from "../../../src/domain/phase/PhaseId.ts";
-import { aWorkflowStarted, aPhase } from "./WorkflowTestFixture.ts";
+import {
+  GRILLING_WORKFLOW_ID,
+  PLANNING_WORKFLOW_ID,
+  FIRST_UUID,
+  SECOND_UUID,
+  aWorkflowStarted,
+  aPhase,
+} from "./WorkflowTestFixture.ts";
 
 describe("Workflow", () => {
-  const GRILLING_WORKFLOW_ID = new WorkflowId("a1b2c3d4-e5f6-7890-abcd-ef1234567890");
-  const PLANNING_WORKFLOW_ID = new WorkflowId("f9e8d7c6-b5a4-3210-fedc-ba9876543210");
-  const FIRST_UUID = "11111111-1111-4111-1111-111111111111";
-  const SECOND_UUID = "22222222-2222-4222-2222-222222222222";
-
   describe("start", () => {
     beforeEach(() => {
       vi.spyOn(crypto, "randomUUID").mockReturnValue(FIRST_UUID);

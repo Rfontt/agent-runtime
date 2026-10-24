@@ -5,6 +5,9 @@ import type { PhaseState } from "../../../src/domain/phase/PhaseState.ts";
 
 const PHASE_ID = "660e8400-e29b-41d4-a716-446655440001";
 
+export const GRILLING_PHASE_ID = new PhaseId("c3d4e5f6-a7b8-9012-cdef-123456789012");
+export const PLANNING_PHASE_ID = new PhaseId("d4e5f6a7-b8c9-0123-defa-234567890123");
+
 export const aPhaseId = (value = PHASE_ID): PhaseId => new PhaseId(value);
 
 export const aPhase = (): Phase =>
