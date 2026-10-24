@@ -12,4 +12,8 @@ export class Phase {
     this.type = type;
     this.state = state;
   }
+
+  approve(): Phase {
+    return new Phase(this.id, this.type, "APPROVED");
+  }
 }

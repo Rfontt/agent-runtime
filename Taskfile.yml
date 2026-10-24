@@ -1,0 +1,42 @@
+version: '3'
+
+tasks:
+  test:
+    desc: Run all tests
+    cmds:
+      - npx vitest run
+
+  test:watch:
+    desc: Run tests in watch mode
+    cmds:
+      - npx vitest
+
+  test:patterns:
+    desc: Verify test coding patterns
+    cmds:
+      - bash ./scripts/verify-test-patterns.sh
+
+  typecheck:
+    desc: Run TypeScript type checking
+    cmds:
+      - npx tsc --noEmit
+
+  lint:boundaries:
+    desc: Check dependency boundaries
+    cmds:
+      - npx depcruise --config .dependency-cruiser.cjs src
+
+  quality:
+    desc: Run tests, pattern validation, and type checking
+    cmds:
+      - task: test
+      - task: test:patterns
+      - task: typecheck
+
+  ci:
+    desc: Full CI pipeline
+    cmds:
+      - task: typecheck
+      - task: lint:boundaries
+      - task: test:patterns
+      - task: test
