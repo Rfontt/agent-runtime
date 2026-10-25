@@ -1,21 +1,11 @@
 import type { CreateWorkflowHandler } from "../../../../application/workflow/CreateWorkflowHandler.ts";
 import type { CreateWorkflowCommand } from "../../../../application/workflow/CreateWorkflowCommand.ts";
+import { WORKFLOW_CREATE_SCHEMA } from "../schemas/workflowCreateSchema.ts";
 
 export const WORKFLOW_CREATE_TOOL = {
   name: "workflow.create",
   description: "Creates a new workflow with its first GRILLING phase.",
-  inputSchema: {
-    type: "object",
-    properties: {
-      prompt: {
-        type: "string",
-        minLength: 1,
-        description: "Original user request.",
-      },
-    },
-    required: ["prompt"],
-    additionalProperties: false,
-  },
+  inputSchema: WORKFLOW_CREATE_SCHEMA,
 };
 
 export const createWorkflowCall = (

@@ -14,6 +14,10 @@ import {
   aWorkflowNotFoundErrorResponse,
   aPhaseNotConcludedErrorResponse,
   aWorkflowCreateSuccessResponse,
+  anUnknownPhaseSetResultArgs,
+  aPhaseSetResultRequest,
+  aPhaseSetResultSuccessResponse,
+  aPhaseNotFoundErrorResponse,
   makeHandleMessage,
 } from "./mcp-toolsTestFixture.ts";
 
@@ -58,6 +62,26 @@ describe("MCP tools", () => {
       const response = await handleMessage(aPhaseCreateRequest({ id: 3 }));
 
       expect(response).toEqual(aPhaseNotConcludedErrorResponse());
+    });
+  });
+
+  describe("phase.setResult", () => {
+    it("should store the result payload and return the phase state", async () => {
+      new WorkflowFileRepository(basePath).save(aWorkflowWithInProgressPhase());
+
+      const response = await handleMessage(aPhaseSetResultRequest());
+
+      expect(response).toEqual(aPhaseSetResultSuccessResponse());
+    });
+
+    it("should return PHASE_NOT_FOUND when the phase does not exist", async () => {
+      new WorkflowFileRepository(basePath).save(aWorkflowWithInProgressPhase());
+
+      const response = await handleMessage(
+        aPhaseSetResultRequest({ id: 6, args: anUnknownPhaseSetResultArgs() }),
+      );
+
+      expect(response).toEqual(aPhaseNotFoundErrorResponse());
     });
   });
 

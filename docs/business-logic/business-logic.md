@@ -37,8 +37,10 @@
 
 ### PhaseRepository
 
-- `changePhase(id, workflowId, from, to)` transitions a phase type within a workflow.
+- `changePhase({ id, workflowId, from, to })` transitions a phase type within a workflow.
+- `setResult({ phaseId, workflowId, result })` attaches a result payload to a phase and returns a `PhaseResult`.
 - Implementation must validate the transition against allowed phase transitions.
+- Parameters are objects, never positional fields. `ChangePhaseRequest`, `SetPhaseResultRequest` and `PhaseResult` each live in their own file under `src/domain/phase/`.
 
 ### WorkflowRepository
 

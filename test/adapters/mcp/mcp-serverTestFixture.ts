@@ -2,12 +2,18 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AddPhaseHandler } from "../../../src/application/phase/AddPhaseHandler.ts";
+import { SetPhaseResultHandler } from "../../../src/application/phase/SetPhaseResultHandler.ts";
 import { CreateWorkflowHandler } from "../../../src/application/workflow/CreateWorkflowHandler.ts";
 import { WorkflowFileRepository } from "../../../src/adapters/repository/WorkflowFileRepository.ts";
+import { PhaseFileRepository } from "../../../src/adapters/repository/PhaseFileRepository.ts";
 import {
   PHASE_CREATE_TOOL,
   createPhaseCall,
 } from "../../../src/adapters/mcp/tools/phase/create.ts";
+import {
+  PHASE_SET_RESULT_TOOL,
+  setPhaseResultCall,
+} from "../../../src/adapters/mcp/tools/phase/set-result.ts";
 import {
   WORKFLOW_CREATE_TOOL,
   createWorkflowCall,
@@ -38,7 +44,7 @@ export const aToolsListResponse = ({
 }: { id?: number } = {}): Record<string, unknown> => ({
   jsonrpc: "2.0",
   id,
-  result: { tools: [PHASE_CREATE_TOOL, WORKFLOW_CREATE_TOOL] },
+  result: { tools: [PHASE_CREATE_TOOL, PHASE_SET_RESULT_TOOL, WORKFLOW_CREATE_TOOL] },
 });
 
 export const aMethodNotFoundError = ({
@@ -51,7 +57,13 @@ export const aMethodNotFoundError = ({
 
 export const makeHandleMessage = (basePath: string) => {
   const repository = new WorkflowFileRepository(basePath);
+  const phaseRepository = new PhaseFileRepository(basePath, [
+    "GRILLING-PLANNING",
+    "PLANNING-REVIEWING",
+    "REVIEWING-IMPLEMENTING",
+  ]);
   const addPhaseHandler = new AddPhaseHandler(repository);
+  const setPhaseResultHandler = new SetPhaseResultHandler(phaseRepository);
   const createWorkflowHandler = new CreateWorkflowHandler(repository);
   const toolMap: Record<
     string,
@@ -60,6 +72,16 @@ export const makeHandleMessage = (basePath: string) => {
     "phase.create": (args) => {
       try {
         return createPhaseCall(addPhaseHandler, args);
+      } catch (error) {
+        return {
+          text: `ERROR: ${(error as Error).message}`,
+          isError: true,
+        };
+      }
+    },
+    "phase.setResult": (args) => {
+      try {
+        return setPhaseResultCall(setPhaseResultHandler, args);
       } catch (error) {
         return {
           text: `ERROR: ${(error as Error).message}`,
@@ -88,7 +110,7 @@ export const makeHandleMessage = (basePath: string) => {
     return tool(args);
   };
   return buildMessageHandler(
-    [PHASE_CREATE_TOOL, WORKFLOW_CREATE_TOOL],
+    [PHASE_CREATE_TOOL, PHASE_SET_RESULT_TOOL, WORKFLOW_CREATE_TOOL],
     callTool,
   );
 };

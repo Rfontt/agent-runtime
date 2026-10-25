@@ -10,6 +10,10 @@ import {
   anExistingWorkflowId,
   aGrillingPhaseId,
   validPhasesMatchFlag,
+  aSetResultRequest,
+  anUnknownPhaseSetResultRequest,
+  anUpdatedWorkflowWithResultPhase,
+  aPhaseResult,
 } from "./PhaseFileRepositoryTestFixture.ts";
 
 describe("PhaseFileRepository", () => {
@@ -31,7 +35,7 @@ describe("PhaseFileRepository", () => {
       const workflowId = anExistingWorkflowId();
       const phaseId = aGrillingPhaseId();
 
-      repository.changePhase(phaseId, workflowId, "GRILLING", "PLANNING");
+      repository.changePhase({ id: phaseId, workflowId, from: "GRILLING", to: "PLANNING" });
 
       const savedWorkflow = repository.workflowRepository.findById(workflowId);
       const expected = anUpdatedWorkflowWithPlanningPhase();
@@ -47,7 +51,7 @@ describe("PhaseFileRepository", () => {
       const phaseId = aGrillingPhaseId();
 
       expect(() =>
-        repository.changePhase(phaseId, workflowId, "GRILLING", "REVIEWING"),
+        repository.changePhase({ id: phaseId, workflowId, from: "GRILLING", to: "REVIEWING" }),
       ).toThrow("INVALID_PHASE_TRANSITION");
     });
   });
@@ -59,8 +63,49 @@ describe("PhaseFileRepository", () => {
       const phaseId = aGrillingPhaseId();
 
       expect(() =>
-        repository.changePhase(phaseId, unknownWorkflowId, "GRILLING", "PLANNING"),
+        repository.changePhase({
+          id: phaseId,
+          workflowId: unknownWorkflowId,
+          from: "GRILLING",
+          to: "PLANNING",
+        }),
       ).toThrow();
+    });
+  });
+
+  describe("setResult on an existing phase", () => {
+    it("should store the result payload on the addressed phase", () => {
+      const repository = new PhaseFileRepository(basePath, validPhasesMatchFlag());
+      new WorkflowFileRepository(basePath).save(aWorkflowWithGrillingPhase());
+      const request = aSetResultRequest();
+
+      repository.setResult(request);
+
+      const savedWorkflow = repository.workflowRepository.findById(anExistingWorkflowId());
+      const expected = anUpdatedWorkflowWithResultPhase();
+
+      expect(savedWorkflow).toEqual(expected);
+    });
+
+    it("should return the phase, the workflow and its state", () => {
+      const repository = new PhaseFileRepository(basePath, validPhasesMatchFlag());
+      new WorkflowFileRepository(basePath).save(aWorkflowWithGrillingPhase());
+      const request = aSetResultRequest();
+
+      const result = repository.setResult(request);
+      const expected = aPhaseResult();
+
+      expect(result).toEqual(expected);
+    });
+  });
+
+  describe("setResult when the phase does not exist", () => {
+    it("should throw PHASE_NOT_FOUND", () => {
+      const repository = new PhaseFileRepository(basePath, validPhasesMatchFlag());
+      new WorkflowFileRepository(basePath).save(aWorkflowWithGrillingPhase());
+      const request = anUnknownPhaseSetResultRequest();
+
+      expect(() => repository.setResult(request)).toThrow("PHASE_NOT_FOUND");
     });
   });
 });

@@ -1,15 +1,10 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import type { PhaseRepository, PhaseResult } from "../../domain/phase/PhaseRepository.ts";
-import type { PhaseId } from "../../domain/phase/PhaseId.ts";
-import type { WorkflowId } from "../../domain/workflow/WorkflowId.ts";
-import type { PhaseType } from "../../domain/phase/PhaseType.ts";
+import type { PhaseRepository } from "../../domain/phase/PhaseRepository.ts";
+import type { PhaseResult } from "../../domain/phase/PhaseResult.ts";
+import type { ChangePhaseRequest } from "../../domain/phase/ChangePhaseRequest.ts";
+import type { SetPhaseResultRequest } from "../../domain/phase/SetPhaseResultRequest.ts";
 import { Phase } from "../../domain/phase/Phase.ts";
-import { Workflow } from "../../domain/workflow/Workflow.ts";
-import { fromJSON } from "./serialization.ts";
 import { WorkflowFileRepository } from "./WorkflowFileRepository.ts";
-
-const WORKFLOWS_DIR = ".agent-runtime/workflows";
+import { readWorkflow, replacePhase, requirePhaseIndex } from "./workflowFile.ts";
 
 export class PhaseFileRepository implements PhaseRepository {
   readonly basePath: string;
@@ -22,80 +17,26 @@ export class PhaseFileRepository implements PhaseRepository {
     this.workflowRepository = new WorkflowFileRepository(basePath);
   }
 
-  changePhase(
-    id: PhaseId,
-    workflowId: WorkflowId,
-    from: PhaseType,
-    to: PhaseType,
-  ): void {
-    const transition = `${from}-${to}`;
+  changePhase(request: ChangePhaseRequest): void {
+    const transition = `${request.from}-${request.to}`;
 
     if (!this.phasesMatchFlag.includes(transition)) {
       throw new Error(`INVALID_PHASE_TRANSITION: ${transition}`);
     }
 
-    const filePath = join(this.basePath, WORKFLOWS_DIR, `${workflowId.value}.json`);
-    const content = readFileSync(filePath, "utf-8");
-    const json = JSON.parse(content);
-    const workflow = fromJSON(json);
+    const workflow = readWorkflow(this.basePath, request.workflowId);
+    const phaseIndex = requirePhaseIndex(workflow, request.id);
+    const updatedPhase = new Phase(request.id, request.to, "IN_PROGRESS");
 
-    const phaseIndex = workflow.phases.findIndex(
-      (phase) => phase.id.equals(id),
-    );
-
-    if (phaseIndex === -1) {
-      throw new Error("PHASE_NOT_FOUND");
-    }
-
-    const updatedPhases = workflow.phases.map((phase, index) =>
-      index === phaseIndex
-        ? new Phase(phase.id, to, "IN_PROGRESS")
-        : phase,
-    );
-
-    const updatedWorkflow = new Workflow(
-      workflow.id,
-      workflow.prompt,
-      updatedPhases,
-      workflow.state,
-    );
-
-    this.workflowRepository.save(updatedWorkflow);
+    this.workflowRepository.save(replacePhase(workflow, phaseIndex, updatedPhase));
   }
 
-  setResult(
-    phaseId: PhaseId,
-    workflowId: WorkflowId,
-    result: Record<string, unknown>,
-  ): PhaseResult {
-    const filePath = join(this.basePath, WORKFLOWS_DIR, `${workflowId.value}.json`);
-    const content = readFileSync(filePath, "utf-8");
-    const json = JSON.parse(content);
-    const workflow = fromJSON(json);
+  setResult(request: SetPhaseResultRequest): PhaseResult {
+    const workflow = readWorkflow(this.basePath, request.workflowId);
+    const phaseIndex = requirePhaseIndex(workflow, request.phaseId);
+    const updatedPhase = workflow.phases[phaseIndex].withResult(request.result);
 
-    const phaseIndex = workflow.phases.findIndex(
-      (phase) => phase.id.equals(phaseId),
-    );
-
-    if (phaseIndex === -1) {
-      throw new Error("PHASE_NOT_FOUND");
-    }
-
-    const phase = workflow.phases[phaseIndex];
-    const updatedPhase = phase.withResult(result);
-
-    const updatedPhases = workflow.phases.map((p, index) =>
-      index === phaseIndex ? updatedPhase : p,
-    );
-
-    const updatedWorkflow = new Workflow(
-      workflow.id,
-      workflow.prompt,
-      updatedPhases,
-      workflow.state,
-    );
-
-    this.workflowRepository.save(updatedWorkflow);
+    this.workflowRepository.save(replacePhase(workflow, phaseIndex, updatedPhase));
 
     return {
       phaseId: updatedPhase.id,

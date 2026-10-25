@@ -1,24 +1,9 @@
-import type { PhaseId } from "./PhaseId.ts";
-import type { WorkflowId } from "../workflow/WorkflowId.ts";
-import type { PhaseType } from "./PhaseType.ts";
-
-export type PhaseResult = {
-  phaseId: PhaseId;
-  workflowId: WorkflowId;
-  state: string;
-};
+import type { ChangePhaseRequest } from "./ChangePhaseRequest.ts";
+import type { PhaseResult } from "./PhaseResult.ts";
+import type { SetPhaseResultRequest } from "./SetPhaseResultRequest.ts";
 
 export interface PhaseRepository {
-  changePhase(
-    id: PhaseId,
-    workflowId: WorkflowId,
-    from: PhaseType,
-    to: PhaseType,
-  ): void;
+  changePhase(request: ChangePhaseRequest): void;
 
-  setResult(
-    phaseId: PhaseId,
-    workflowId: WorkflowId,
-    result: Record<string, unknown>,
-  ): PhaseResult;
+  setResult(request: SetPhaseResultRequest): PhaseResult;
 }

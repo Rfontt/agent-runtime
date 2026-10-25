@@ -2,27 +2,12 @@ import type { AddPhaseHandler } from "../../../../application/phase/AddPhaseHand
 import type { AddPhaseCommand } from "../../../../application/phase/AddPhaseCommand.ts";
 import { WorkflowId } from "../../../../domain/workflow/WorkflowId.ts";
 import type { PhaseType } from "../../../../domain/phase/PhaseType.ts";
+import { PHASE_CREATE_SCHEMA } from "../schemas/phaseCreateSchema.ts";
 
 export const PHASE_CREATE_TOOL = {
   name: "phase.create",
   description: "Adds a phase to an existing workflow.",
-  inputSchema: {
-    type: "object",
-    properties: {
-      workflowId: {
-        type: "string",
-        minLength: 1,
-        description: "Existing workflow identifier.",
-      },
-      phaseType: {
-        type: "string",
-        enum: ["GRILLING", "PLANNING", "REVIEWING", "IMPLEMENTING"],
-        description: "Type of phase to create.",
-      },
-    },
-    required: ["workflowId", "phaseType"],
-    additionalProperties: false,
-  },
+  inputSchema: PHASE_CREATE_SCHEMA,
 };
 
 export const createPhaseCall = (

@@ -14,6 +14,7 @@ const EXISTING_WORKFLOW_ID = "a1b2c3d4-e5f6-4890-abcd-ef1234567890";
 const COMPLETED_PHASE_ID = "b2c3d4e5-f6a7-4901-bcde-f12345678901";
 const IN_PROGRESS_PHASE_ID = "c3d4e5f6-a7b8-4012-cdef-345678901234";
 const UNKNOWN_WORKFLOW_ID = "f9e8d7c6-b5a4-3210-fedc-ba9876543210";
+const UNKNOWN_PHASE_ID = "e5f6a7b8-c9d0-4321-fabc-567890123456";
 
 export const EXISTING_WORKFLOW_UUID = EXISTING_WORKFLOW_ID;
 
@@ -150,4 +151,71 @@ export const aWorkflowCreateRequest = ({
   id,
   method: "tools/call",
   params: { name: "workflow.create", arguments: args },
+});
+
+export const aGrillMeResult = (): Record<string, unknown> => ({
+  schemaVersion: 1,
+  answers: [
+    {
+      questionId: "is_new",
+      question: "Is this a new workflow?",
+      answer: "new",
+    },
+  ],
+});
+
+export const aValidPhaseSetResultArgs = (): Record<string, unknown> => ({
+  phaseId: IN_PROGRESS_PHASE_ID,
+  workflowId: EXISTING_WORKFLOW_ID,
+  result: aGrillMeResult(),
+});
+
+export const anUnknownPhaseSetResultArgs = (): Record<string, unknown> => ({
+  phaseId: UNKNOWN_PHASE_ID,
+  workflowId: EXISTING_WORKFLOW_ID,
+  result: aGrillMeResult(),
+});
+
+export const aPhaseSetResultSuccessResponse = ({
+  id = 5,
+}: { id?: number } = {}): Record<string, unknown> => ({
+  jsonrpc: "2.0",
+  id,
+  result: {
+    content: [
+      {
+        type: "text",
+        text: JSON.stringify({
+          phaseId: IN_PROGRESS_PHASE_ID,
+          workflowId: EXISTING_WORKFLOW_ID,
+          state: "IN_PROGRESS",
+        }),
+      },
+    ],
+    isError: false,
+  },
+});
+
+export const aPhaseNotFoundErrorResponse = ({
+  id = 6,
+}: { id?: number } = {}): Record<string, unknown> => ({
+  jsonrpc: "2.0",
+  id,
+  result: {
+    content: [{ type: "text", text: "ERROR: PHASE_NOT_FOUND" }],
+    isError: true,
+  },
+});
+
+export const aPhaseSetResultRequest = ({
+  id = 5,
+  args = aValidPhaseSetResultArgs(),
+}: {
+  id?: number;
+  args?: Record<string, unknown>;
+} = {}): JsonRpcRequest => ({
+  jsonrpc: "2.0",
+  id,
+  method: "tools/call",
+  params: { name: "phase.setResult", arguments: args },
 });

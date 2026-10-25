@@ -1,32 +1,13 @@
 import type { SetPhaseResultHandler } from "../../../../application/phase/SetPhaseResultHandler.ts";
-import type { SetPhaseResultCommand } from "../../../../application/phase/SetPhaseResultHandler.ts";
+import type { SetPhaseResultCommand } from "../../../../application/phase/SetPhaseResultCommand.ts";
 import { WorkflowId } from "../../../../domain/workflow/WorkflowId.ts";
 import { PhaseId } from "../../../../domain/phase/PhaseId.ts";
+import { PHASE_SET_RESULT_SCHEMA } from "../schemas/phaseSetResultSchema.ts";
 
 export const PHASE_SET_RESULT_TOOL = {
   name: "phase.setResult",
   description: "Sets the result payload on a phase.",
-  inputSchema: {
-    type: "object",
-    properties: {
-      phaseId: {
-        type: "string",
-        minLength: 1,
-        description: "Phase identifier.",
-      },
-      workflowId: {
-        type: "string",
-        minLength: 1,
-        description: "Workflow identifier.",
-      },
-      result: {
-        type: "object",
-        description: "Result payload to attach to the phase.",
-      },
-    },
-    required: ["phaseId", "workflowId", "result"],
-    additionalProperties: false,
-  },
+  inputSchema: PHASE_SET_RESULT_SCHEMA,
 };
 
 export const setPhaseResultCall = (

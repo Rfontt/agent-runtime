@@ -1,95 +1,67 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { PhaseId } from "../../../src/domain/phase/PhaseId.ts";
+import { Phase } from "../../../src/domain/phase/Phase.ts";
 import {
   GRILLING_PHASE_ID,
   PLANNING_PHASE_ID,
+  aGrillMeResult,
   aPhase,
-  aPhaseWithParams,
+  aPhaseWithResult,
+  anInProgressPhase,
+  anInProgressPhaseWithResult,
+  anApprovedPhaseWithResult,
 } from "./PhaseTestFixture.ts";
 
 describe("Phase", () => {
   describe("construction", () => {
-    it("should assign the given PhaseId", () => {
-      const phase = aPhaseWithParams({ id: GRILLING_PHASE_ID });
+    it("should assign the given values", () => {
+      const phase = new Phase(
+        GRILLING_PHASE_ID,
+        "GRILLING",
+        "AWAITING_APPROVAL",
+        aGrillMeResult(),
+      );
 
-      expect(phase.id).toBe(GRILLING_PHASE_ID);
+      expect(phase).toEqual(aPhaseWithResult());
     });
 
-    it("should assign the given PhaseType", () => {
-      const planningPhase = aPhaseWithParams({ type: "PLANNING" });
+    it("should leave the result undefined when none is given", () => {
+      const phase = new Phase(GRILLING_PHASE_ID, "GRILLING", "AWAITING_APPROVAL");
 
-      expect(planningPhase.type).toEqual("PLANNING");
-    });
-
-    it("should assign the given PhaseState", () => {
-      const inProgressPhase = aPhaseWithParams({ state: "IN_PROGRESS" });
-
-      expect(inProgressPhase.state).toEqual("IN_PROGRESS");
-    });
-
-    it("should assign the given result", () => {
-      const grillResult = { answers: [{ question_id: "is_new", question: "...", answer: "new" }] };
-      const phase = aPhaseWithParams({ result: grillResult });
-
-      expect(phase.result).toEqual(grillResult);
-    });
-
-    it("should default to GRILLING type, AWAITING_APPROVAL state, and undefined result", () => {
-      const defaultPhase = aPhase();
-
-      const expectedPhase = aPhaseWithParams({
-        type: "GRILLING",
-        state: "AWAITING_APPROVAL",
-        result: undefined,
-      });
-
-      expect(defaultPhase.type).toEqual(expectedPhase.type);
-      expect(defaultPhase.state).toEqual(expectedPhase.state);
-      expect(defaultPhase.result).toBeUndefined();
+      expect(phase).toEqual(aPhase());
     });
   });
 
   describe("withResult", () => {
     it("should return a new Phase with the given result", () => {
       const phase = aPhase();
-      const grillResult = { schemaVersion: 1, answers: [] };
 
-      const updated = phase.withResult(grillResult);
-
-      expect(updated.result).toEqual(grillResult);
+      expect(phase.withResult(aGrillMeResult())).toEqual(aPhaseWithResult());
     });
 
     it("should preserve the original id, type, and state", () => {
-      const phase = aPhaseWithParams({ id: GRILLING_PHASE_ID, type: "GRILLING", state: "IN_PROGRESS" });
-      const grillResult = { schemaVersion: 1 };
+      const phase = anInProgressPhase();
 
-      const updated = phase.withResult(grillResult);
-
-      expect(updated.id).toBe(GRILLING_PHASE_ID);
-      expect(updated.type).toEqual("GRILLING");
-      expect(updated.state).toEqual("IN_PROGRESS");
+      expect(phase.withResult(aGrillMeResult())).toEqual(
+        anInProgressPhaseWithResult(),
+      );
     });
 
     it("should not mutate the original Phase", () => {
       const phase = aPhase();
-      const grillResult = { schemaVersion: 1 };
 
-      phase.withResult(grillResult);
+      phase.withResult(aGrillMeResult());
 
-      expect(phase.result).toBeUndefined();
+      expect(phase).toEqual(aPhase());
     });
   });
 
-  describe("approve preserves result", () => {
+  describe("approve", () => {
     it("should carry the result field through approval", () => {
-      const grillResult = { schemaVersion: 1, answers: [] };
-      const phase = aPhaseWithParams({ result: grillResult });
+      const phase = aPhaseWithResult();
 
-      const approved = phase.approve();
-
-      expect(approved.state).toEqual("APPROVED");
-      expect(approved.result).toEqual(grillResult);
+      expect(phase.approve()).toEqual(anApprovedPhaseWithResult());
     });
   });
 
