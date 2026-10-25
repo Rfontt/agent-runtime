@@ -28,16 +28,68 @@ describe("Phase", () => {
       expect(inProgressPhase.state).toEqual("IN_PROGRESS");
     });
 
-    it("should default to GRILLING type and AWAITING_APPROVAL state", () => {
+    it("should assign the given result", () => {
+      const grillResult = { answers: [{ question_id: "is_new", question: "...", answer: "new" }] };
+      const phase = aPhaseWithParams({ result: grillResult });
+
+      expect(phase.result).toEqual(grillResult);
+    });
+
+    it("should default to GRILLING type, AWAITING_APPROVAL state, and undefined result", () => {
       const defaultPhase = aPhase();
 
       const expectedPhase = aPhaseWithParams({
         type: "GRILLING",
         state: "AWAITING_APPROVAL",
+        result: undefined,
       });
 
       expect(defaultPhase.type).toEqual(expectedPhase.type);
       expect(defaultPhase.state).toEqual(expectedPhase.state);
+      expect(defaultPhase.result).toBeUndefined();
+    });
+  });
+
+  describe("withResult", () => {
+    it("should return a new Phase with the given result", () => {
+      const phase = aPhase();
+      const grillResult = { schemaVersion: 1, answers: [] };
+
+      const updated = phase.withResult(grillResult);
+
+      expect(updated.result).toEqual(grillResult);
+    });
+
+    it("should preserve the original id, type, and state", () => {
+      const phase = aPhaseWithParams({ id: GRILLING_PHASE_ID, type: "GRILLING", state: "IN_PROGRESS" });
+      const grillResult = { schemaVersion: 1 };
+
+      const updated = phase.withResult(grillResult);
+
+      expect(updated.id).toBe(GRILLING_PHASE_ID);
+      expect(updated.type).toEqual("GRILLING");
+      expect(updated.state).toEqual("IN_PROGRESS");
+    });
+
+    it("should not mutate the original Phase", () => {
+      const phase = aPhase();
+      const grillResult = { schemaVersion: 1 };
+
+      phase.withResult(grillResult);
+
+      expect(phase.result).toBeUndefined();
+    });
+  });
+
+  describe("approve preserves result", () => {
+    it("should carry the result field through approval", () => {
+      const grillResult = { schemaVersion: 1, answers: [] };
+      const phase = aPhaseWithParams({ result: grillResult });
+
+      const approved = phase.approve();
+
+      expect(approved.state).toEqual("APPROVED");
+      expect(approved.result).toEqual(grillResult);
     });
   });
 

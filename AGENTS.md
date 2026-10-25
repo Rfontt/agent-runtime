@@ -32,3 +32,7 @@ test/             Vitest — fixtures, layer isolation, no logic in tests
 |-------|------|
 | Domain invariants, phase lifecycle, error codes | `docs/business-logic/business-logic.md` |
 | Testing conventions (fixtures, fast-check, layer isolation) | `docs/tests/rules.md` |
+| Go domain tests (aggregates, value objects, policies) | `src/adapters/skills/test-domain/SKILL.md` |
+| Go application tests (command, query, event handlers, sagas) | `src/adapters/skills/test-application/SKILL.md` |
+| Go adapter tests (repositories, HTTP, MCP, consumers, clients) | `src/adapters/skills/test-adapter/SKILL.md` |
+| Go fuzz, benchmarks, examples, coverage | `src/adapters/skills/test-go-advanced/SKILL.md` |

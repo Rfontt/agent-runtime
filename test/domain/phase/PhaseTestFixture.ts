@@ -17,8 +17,10 @@ export const aPhaseWithParams = ({
   id = aPhaseId(),
   type = "GRILLING" as PhaseType,
   state = "AWAITING_APPROVAL" as PhaseState,
+  result = undefined as Record<string, unknown> | undefined,
 }: {
   id?: PhaseId;
   type?: PhaseType;
   state?: PhaseState;
-} = {}): Phase => new Phase(id, type, state);
+  result?: Record<string, unknown>;
+} = {}): Phase => new Phase(id, type, state, result);

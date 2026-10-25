@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PhaseRepository } from "../../domain/phase/PhaseRepository.ts";
+import type { PhaseRepository, PhaseResult } from "../../domain/phase/PhaseRepository.ts";
 import type { PhaseId } from "../../domain/phase/PhaseId.ts";
 import type { WorkflowId } from "../../domain/workflow/WorkflowId.ts";
 import type { PhaseType } from "../../domain/phase/PhaseType.ts";
@@ -61,5 +61,46 @@ export class PhaseFileRepository implements PhaseRepository {
     );
 
     this.workflowRepository.save(updatedWorkflow);
+  }
+
+  setResult(
+    phaseId: PhaseId,
+    workflowId: WorkflowId,
+    result: Record<string, unknown>,
+  ): PhaseResult {
+    const filePath = join(this.basePath, WORKFLOWS_DIR, `${workflowId.value}.json`);
+    const content = readFileSync(filePath, "utf-8");
+    const json = JSON.parse(content);
+    const workflow = fromJSON(json);
+
+    const phaseIndex = workflow.phases.findIndex(
+      (phase) => phase.id.equals(phaseId),
+    );
+
+    if (phaseIndex === -1) {
+      throw new Error("PHASE_NOT_FOUND");
+    }
+
+    const phase = workflow.phases[phaseIndex];
+    const updatedPhase = phase.withResult(result);
+
+    const updatedPhases = workflow.phases.map((p, index) =>
+      index === phaseIndex ? updatedPhase : p,
+    );
+
+    const updatedWorkflow = new Workflow(
+      workflow.id,
+      workflow.prompt,
+      updatedPhases,
+      workflow.state,
+    );
+
+    this.workflowRepository.save(updatedWorkflow);
+
+    return {
+      phaseId: updatedPhase.id,
+      workflowId: workflow.id,
+      state: updatedPhase.state,
+    };
   }
 }
