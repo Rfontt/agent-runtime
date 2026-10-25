@@ -1,0 +1,37 @@
+package handler
+
+import (
+	"net/http"
+
+	"project/internal/adapters/http/request"
+	"project/internal/adapters/http/response"
+	"project/internal/application/{name}/command"
+
+	"github.com/gin-gonic/gin"
+)
+
+type {Name}HTTPHandler struct {
+	{action}{Name} command.{Action}{Name}UseCase
+}
+
+func New{Name}HTTPHandler({action}{Name} command.{Action}{Name}UseCase) *{Name}HTTPHandler {
+	return &{Name}HTTPHandler{{action}{Name}: {action}{Name}}
+}
+
+func (h *{Name}HTTPHandler) {Action}(ctx *gin.Context) {
+	var req request.{Action}{Name}Request
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
+		return
+	}
+
+	result, err := h.{action}{Name}.Handle(ctx.Request.Context(), command.{Action}{Name}Command{
+		{command_mapping}
+	})
+	if err != nil {
+		writeError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusCreated, response.New{Action}{Name}Response(result))
+}

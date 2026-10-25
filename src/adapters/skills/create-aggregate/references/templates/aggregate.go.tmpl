@@ -1,0 +1,31 @@
+package {name}
+
+import (
+	"strings"
+
+	"project/internal/domain"
+)
+
+type ID domain.AggregateID
+
+type {Name} struct {
+	ID ID
+{fields}
+}
+
+func New{Name}(id ID{constructor_params}) (*{Name}, error) {
+	e := &{Name}{
+		ID: id,{constructor_assigns}
+	}
+	if err := e.validate(); err != nil {
+		return nil, err
+	}
+	return e, nil
+}
+
+func (e *{Name}) validate() error {
+{validations}
+	return nil
+}
+
+{methods}

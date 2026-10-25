@@ -1,0 +1,22 @@
+package {name}
+
+import "fmt"
+
+type {Name}AlreadyExistsError struct {
+	Field string
+}
+
+func (e *{Name}AlreadyExistsError) Error() string {
+	if e.Field != "" {
+		return fmt.Sprintf("{name} with %s already exists", e.Field)
+	}
+	return "{name} already exists"
+}
+
+type {Name}NotFoundError struct {
+	ID string
+}
+
+func (e *{Name}NotFoundError) Error() string {
+	return fmt.Sprintf("{name} %s not found", e.ID)
+}
