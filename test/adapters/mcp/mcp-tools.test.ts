@@ -1,33 +1,33 @@
-import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from "vitest";
-import { WorkflowFileRepository } from "../../../src/adapters/repository/WorkflowFileRepository.ts";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { buildMessageHandler } from "../../../src/adapters/mcp/mcp-server.ts";
+import { MCP_TOOLS } from "../../../src/adapters/mcp/McpTools.ts";
+import { createToolDispatch } from "../../../src/adapters/mcp/tools/ToolDispatch.ts";
 import {
-  aTempBasePath,
-  cleanupTempPath,
-  aWorkflowWithCompletedPhase,
-  aWorkflowWithInProgressPhase,
-  anUnknownWorkflowArgs,
-  PHASE_UUID,
-  WORKFLOW_UUID,
+  aToolHandlers,
+  aValidPhaseCreateArgs,
   aPhaseCreateRequest,
-  aWorkflowCreateRequest,
   aPhaseCreateSuccessResponse,
+  anAddPhaseCommand,
   aWorkflowNotFoundErrorResponse,
   aPhaseNotConcludedErrorResponse,
+  aPhaseSetResultRequest,
+  aPhaseSetResultSuccessResponse,
+  aSetPhaseResultCommand,
+  aPhaseNotFoundErrorResponse,
+  aWorkflowCreateRequest,
   aWorkflowCreateSuccessResponse,
-  makeHandleMessage,
+  aCreateWorkflowCommand,
+  anUnknownToolResult,
 } from "./mcp-toolsTestFixture.ts";
+import type { MockedToolHandlers } from "./mcp-toolsTestFixture.ts";
 
 describe("MCP tools", () => {
-  let basePath: string;
-  let handleMessage: ReturnType<typeof makeHandleMessage>;
+  let handlers: MockedToolHandlers;
+  let handleMessage: ReturnType<typeof buildMessageHandler>;
 
-  beforeAll(() => {
-    basePath = aTempBasePath();
-    handleMessage = makeHandleMessage(basePath);
-  });
-
-  afterAll(() => {
-    cleanupTempPath(basePath);
+  beforeEach(() => {
+    handlers = aToolHandlers();
+    handleMessage = buildMessageHandler(MCP_TOOLS, createToolDispatch(handlers));
   });
 
   afterEach(() => {
@@ -35,25 +35,32 @@ describe("MCP tools", () => {
   });
 
   describe("phase.create", () => {
-    it("should add the phase and return the result when the workflow exists and the last phase is concluded", async () => {
-      vi.spyOn(crypto, "randomUUID").mockReturnValue(PHASE_UUID);
-      new WorkflowFileRepository(basePath).save(aWorkflowWithCompletedPhase());
-
+    it("should return the created phase", async () => {
       const response = await handleMessage(aPhaseCreateRequest());
 
       expect(response).toEqual(aPhaseCreateSuccessResponse());
     });
 
+    it("should hand the workflow and the phase type to the handler", async () => {
+      await handleMessage(aPhaseCreateRequest());
+
+      expect(handlers.addPhase.handle).toHaveBeenCalledWith(anAddPhaseCommand());
+    });
+
     it("should return WORKFLOW_NOT_FOUND when the workflow does not exist", async () => {
-      const response = await handleMessage(
-        aPhaseCreateRequest({ id: 2, args: anUnknownWorkflowArgs() }),
-      );
+      handlers.addPhase.handle.mockImplementation(() => {
+        throw new Error("WORKFLOW_NOT_FOUND");
+      });
+
+      const response = await handleMessage(aPhaseCreateRequest({ id: 2 }));
 
       expect(response).toEqual(aWorkflowNotFoundErrorResponse());
     });
 
     it("should return an error when the last phase is not concluded", async () => {
-      new WorkflowFileRepository(basePath).save(aWorkflowWithInProgressPhase());
+      handlers.addPhase.handle.mockImplementation(() => {
+        throw new Error("Cannot add phase: last phase is not concluded");
+      });
 
       const response = await handleMessage(aPhaseCreateRequest({ id: 3 }));
 
@@ -61,15 +68,55 @@ describe("MCP tools", () => {
     });
   });
 
-  describe("workflow.create", () => {
-    it("should create a new workflow with a GRILLING phase when a valid prompt is provided", async () => {
-      vi.spyOn(crypto, "randomUUID")
-        .mockReturnValueOnce(WORKFLOW_UUID)
-        .mockReturnValueOnce(PHASE_UUID);
+  describe("phase.setResult", () => {
+    it("should return the phase and its state", async () => {
+      const response = await handleMessage(aPhaseSetResultRequest());
 
+      expect(response).toEqual(aPhaseSetResultSuccessResponse());
+    });
+
+    it("should hand the phase, the workflow and the payload to the handler", async () => {
+      await handleMessage(aPhaseSetResultRequest());
+
+      expect(handlers.setPhaseResult.handle).toHaveBeenCalledWith(
+        aSetPhaseResultCommand(),
+      );
+    });
+
+    it("should return PHASE_NOT_FOUND when the phase does not exist", async () => {
+      handlers.setPhaseResult.handle.mockImplementation(() => {
+        throw new Error("PHASE_NOT_FOUND");
+      });
+
+      const response = await handleMessage(aPhaseSetResultRequest({ id: 6 }));
+
+      expect(response).toEqual(aPhaseNotFoundErrorResponse());
+    });
+  });
+
+  describe("workflow.create", () => {
+    it("should return the created workflow with its GRILLING phase", async () => {
       const response = await handleMessage(aWorkflowCreateRequest());
 
       expect(response).toEqual(aWorkflowCreateSuccessResponse());
+    });
+
+    it("should hand the prompt to the handler", async () => {
+      await handleMessage(aWorkflowCreateRequest());
+
+      expect(handlers.createWorkflow.handle).toHaveBeenCalledWith(
+        aCreateWorkflowCommand(),
+      );
+    });
+  });
+
+  describe("tool routing", () => {
+    it("should return an error result for an unknown tool", () => {
+      const callTool = createToolDispatch(aToolHandlers());
+
+      expect(callTool("phase.unknown", aValidPhaseCreateArgs())).toEqual(
+        anUnknownToolResult(),
+      );
     });
   });
 });

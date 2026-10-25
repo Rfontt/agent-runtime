@@ -1,43 +1,67 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { PhaseId } from "../../../src/domain/phase/PhaseId.ts";
+import { Phase } from "../../../src/domain/phase/Phase.ts";
 import {
   GRILLING_PHASE_ID,
   PLANNING_PHASE_ID,
+  aGrillMeResult,
   aPhase,
-  aPhaseWithParams,
+  aPhaseWithResult,
+  anInProgressPhase,
+  anInProgressPhaseWithResult,
+  anApprovedPhaseWithResult,
 } from "./PhaseTestFixture.ts";
 
 describe("Phase", () => {
   describe("construction", () => {
-    it("should assign the given PhaseId", () => {
-      const phase = aPhaseWithParams({ id: GRILLING_PHASE_ID });
+    it("should assign the given values", () => {
+      const phase = new Phase(
+        GRILLING_PHASE_ID,
+        "GRILLING",
+        "AWAITING_APPROVAL",
+        aGrillMeResult(),
+      );
 
-      expect(phase.id).toBe(GRILLING_PHASE_ID);
+      expect(phase).toEqual(aPhaseWithResult());
     });
 
-    it("should assign the given PhaseType", () => {
-      const planningPhase = aPhaseWithParams({ type: "PLANNING" });
+    it("should leave the result undefined when none is given", () => {
+      const phase = new Phase(GRILLING_PHASE_ID, "GRILLING", "AWAITING_APPROVAL");
 
-      expect(planningPhase.type).toEqual("PLANNING");
+      expect(phase).toEqual(aPhase());
+    });
+  });
+
+  describe("withResult", () => {
+    it("should return a new Phase with the given result", () => {
+      const phase = aPhase();
+
+      expect(phase.withResult(aGrillMeResult())).toEqual(aPhaseWithResult());
     });
 
-    it("should assign the given PhaseState", () => {
-      const inProgressPhase = aPhaseWithParams({ state: "IN_PROGRESS" });
+    it("should preserve the original id, type, and state", () => {
+      const phase = anInProgressPhase();
 
-      expect(inProgressPhase.state).toEqual("IN_PROGRESS");
+      expect(phase.withResult(aGrillMeResult())).toEqual(
+        anInProgressPhaseWithResult(),
+      );
     });
 
-    it("should default to GRILLING type and AWAITING_APPROVAL state", () => {
-      const defaultPhase = aPhase();
+    it("should not mutate the original Phase", () => {
+      const phase = aPhase();
 
-      const expectedPhase = aPhaseWithParams({
-        type: "GRILLING",
-        state: "AWAITING_APPROVAL",
-      });
+      phase.withResult(aGrillMeResult());
 
-      expect(defaultPhase.type).toEqual(expectedPhase.type);
-      expect(defaultPhase.state).toEqual(expectedPhase.state);
+      expect(phase).toEqual(aPhase());
+    });
+  });
+
+  describe("approve", () => {
+    it("should carry the result field through approval", () => {
+      const phase = aPhaseWithResult();
+
+      expect(phase.approve()).toEqual(anApprovedPhaseWithResult());
     });
   });
 

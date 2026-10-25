@@ -69,16 +69,12 @@ export const anAddPhaseResult = ({
   state = "IN_PROGRESS",
 }: { ... }): AddPhaseResult => ({ ... });
 
-// ACCEPTABLE — params used because different tests pass different overrides
-export const aPhaseWithParams = ({
-  id = aPhaseId(),
-  type = "GRILLING" as PhaseType,
-  state = "AWAITING_APPROVAL" as PhaseState,
-}: {
-  id?: PhaseId;
-  type?: PhaseType;
-  state?: PhaseState;
-} = {}): Phase => new Phase(id, type, state);
+// GOOD — a different scenario gets its own factory, still zero params
+export const aPhase = (): Phase =>
+  new Phase(GRILLING_PHASE_ID, "GRILLING", "AWAITING_APPROVAL");
+
+export const anInProgressPhase = (): Phase =>
+  new Phase(GRILLING_PHASE_ID, "GRILLING", "IN_PROGRESS");
 ```
 
 The expected object in a test MUST NOT derive its values from `command`, `result`, or any other test variable.
@@ -124,25 +120,24 @@ vi.spyOn(crypto, "randomUUID")
 
 ### Destructuring Defaults Only
 
-Fixture factories with optional parameters MUST use destructuring defaults.
-No `??`, `if`, or ternary operators:
+A fixture MAY take parameters only when several tests reuse it with different values.
+When it does, it MUST use destructuring defaults — no `??`, `if`, or ternary operators:
 
 ```typescript
 // GOOD — destructuring defaults (no logic)
-export const aPhaseWithParams = ({
-  id = aPhaseId(),
-  type = "GRILLING" as PhaseType,
-  state = "AWAITING_APPROVAL" as PhaseState,
+export const aWorkflowWithPrompt = ({
+  prompt = "test prompt",
 }: {
-  id?: PhaseId;
-  type?: PhaseType;
-  state?: PhaseState;
-} = {}): Phase => new Phase(id, type, state);
+  prompt?: string;
+} = {}): Workflow =>
+  new Workflow(new WorkflowId(WORKFLOW_ID), prompt, [], "IN_PROGRESS");
 
 // BAD — nullish coalescing is logic
-export const aPhaseWithParams = (params) =>
-  new Phase(params.id ?? aPhaseId(), ...);
+export const aWorkflowWithPrompt = (params) =>
+  new Workflow(new WorkflowId(WORKFLOW_ID), params.prompt ?? "test prompt", [], "IN_PROGRESS");
 ```
+
+Preferred default: no parameters at all — add a dedicated factory per scenario instead.
 
 ### Aggregate IDs are UUIDs
 
@@ -179,7 +174,7 @@ Each architectural layer has its own test directory with its own fixtures:
 
 - `test/domain/` — Domain layer: real domain objects, rules, invariants. No infrastructure mocks.
 - `test/application/` — Application layer: use cases with fakes/mocks for dependencies.
-- `test/adapters/` — Adapter layer: integration tests with real dependencies (e.g., database in container).
+- `test/adapters/` — Adapter layer: the real adapter under test, with its collaborators replaced. Repositories run against a real temp filesystem (`aTempBasePath`); MCP protocol and tool tests mock the use cases and never touch the filesystem.
 
 Fixtures from one layer MUST NOT be imported into another layer's tests.
 
@@ -210,3 +205,33 @@ describe("WorkflowId", () => {
 - Interfaces (repositories, services) are NOT tested here — they are tested in the application layer
 - Value Objects: test equality (reflexive, symmetric), immutability
 - Aggregates: test factory methods, mutations return new instances, invariants
+
+## Adapter Layer Specifics
+
+Tests are black box: they go through the adapter's public entry point and never reach into its internals.
+
+- **Mock the collaborators.** MCP tests inject `vi.fn()` use cases into `createToolDispatch` and `vi.fn()` as `callTool` into `buildMessageHandler`. They never construct handlers or repositories.
+- **Composition belongs to production code, not to fixtures.** A fixture holds request factories, response factories and mock factories only — no tool map, no `try/catch`, no repository construction, no temp paths.
+- **Filesystem only where the adapter owns it.** Repository tests use a real temp path (`aTempBasePath`) and delete it in `afterAll`.
+- **`vi.spyOn` only on an instance you already own** (`crypto.randomUUID`, a repository handed to a handler). To replace a whole collaborator, use `vi.fn()`.
+- **Fresh mocks per test** — build them in `beforeEach` (or inside the `it`) so state does not leak.
+
+```typescript
+// GOOD — real adapter, mocked use cases, no filesystem
+const handlers = aToolHandlers();
+const handleMessage = buildMessageHandler(MCP_TOOLS, createToolDispatch(handlers));
+
+const response = await handleMessage(aPhaseSetResultRequest());
+
+expect(response).toEqual(aPhaseSetResultSuccessResponse());
+expect(handlers.setPhaseResult.handle).toHaveBeenCalledWith(aSetPhaseResultCommand());
+
+// BAD — the fixture rebuilds the composition root and hits the filesystem
+export const makeHandleMessage = (basePath: string) => {
+  const repository = new WorkflowFileRepository(basePath);
+  const toolMap = {
+    "phase.create": (args) => createPhaseCall(new AddPhaseHandler(repository), args),
+  };
+  return buildMessageHandler([PHASE_CREATE_TOOL], (name, args) => toolMap[name](args));
+};
+```
