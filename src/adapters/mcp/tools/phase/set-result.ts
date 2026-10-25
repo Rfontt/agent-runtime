@@ -11,7 +11,7 @@ export const PHASE_SET_RESULT_TOOL = {
 };
 
 export const setPhaseResultCall = (
-  handler: SetPhaseResultHandler,
+  handler: Pick<SetPhaseResultHandler, "handle">,
   args: Record<string, unknown>,
 ): { text: string; isError: boolean } => {
   const command: SetPhaseResultCommand = {

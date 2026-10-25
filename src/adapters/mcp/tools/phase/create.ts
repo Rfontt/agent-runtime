@@ -11,7 +11,7 @@ export const PHASE_CREATE_TOOL = {
 };
 
 export const createPhaseCall = (
-  handler: AddPhaseHandler,
+  handler: Pick<AddPhaseHandler, "handle">,
   args: Record<string, unknown>,
 ): { text: string; isError: boolean } => {
   const command: AddPhaseCommand = {

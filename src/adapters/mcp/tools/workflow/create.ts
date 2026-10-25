@@ -9,7 +9,7 @@ export const WORKFLOW_CREATE_TOOL = {
 };
 
 export const createWorkflowCall = (
-  handler: CreateWorkflowHandler,
+  handler: Pick<CreateWorkflowHandler, "handle">,
   args: Record<string, unknown>,
 ): { text: string; isError: boolean } => {
   const command: CreateWorkflowCommand = {
