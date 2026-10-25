@@ -1,4 +1,6 @@
 import readline from "node:readline";
+import type { Tool } from "./tools/Tool.ts";
+import type { ToolDispatch } from "./tools/ToolDispatch.ts";
 
 type JsonRpcRequest = {
   jsonrpc: "2.0";
@@ -9,20 +11,11 @@ type JsonRpcRequest = {
 
 export type { JsonRpcRequest };
 
-export type ToolCallHandler = (
-  name: string,
-  args: Record<string, unknown>,
-) => { text: string; isError: boolean };
-
 const PROTOCOL_VERSION = "2025-06-18";
 
 export const buildMessageHandler = (
-  tools: Array<{
-    name: string;
-    description: string;
-    inputSchema: unknown;
-  }>,
-  callTool: ToolCallHandler,
+  tools: Tool[],
+  callTool: ToolDispatch,
 ) =>
   async (message: JsonRpcRequest): Promise<unknown | null> => {
     if (message.id === undefined) {

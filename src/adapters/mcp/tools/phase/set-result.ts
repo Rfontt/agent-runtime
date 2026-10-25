@@ -3,6 +3,7 @@ import type { SetPhaseResultCommand } from "../../../../application/phase/SetPha
 import { WorkflowId } from "../../../../domain/workflow/WorkflowId.ts";
 import { PhaseId } from "../../../../domain/phase/PhaseId.ts";
 import { PHASE_SET_RESULT_SCHEMA } from "../schemas/phaseSetResultSchema.ts";
+import type { ToolResult } from "../ToolResult.ts";
 
 export const PHASE_SET_RESULT_TOOL = {
   name: "phase.setResult",
@@ -13,7 +14,7 @@ export const PHASE_SET_RESULT_TOOL = {
 export const setPhaseResultCall = (
   handler: Pick<SetPhaseResultHandler, "handle">,
   args: Record<string, unknown>,
-): { text: string; isError: boolean } => {
+): ToolResult => {
   const command: SetPhaseResultCommand = {
     phaseId: new PhaseId(args.phaseId as string),
     workflowId: new WorkflowId(args.workflowId as string),

@@ -1,7 +1,7 @@
 import { vi } from "vitest";
 import type { Mock } from "vitest";
 import type { JsonRpcRequest } from "../../../src/adapters/mcp/mcp-server.ts";
-import type { ToolResult } from "../../../src/adapters/mcp/toolRouter.ts";
+import type { ToolResult } from "../../../src/adapters/mcp/tools/ToolResult.ts";
 import type { AddPhaseCommand } from "../../../src/application/phase/AddPhaseCommand.ts";
 import type { AddPhaseResult } from "../../../src/application/phase/AddPhaseResult.ts";
 import type { SetPhaseResultCommand } from "../../../src/application/phase/SetPhaseResultCommand.ts";

@@ -1,5 +1,5 @@
 import type { JsonRpcRequest } from "../../../src/adapters/mcp/mcp-server.ts";
-import type { ToolResult } from "../../../src/adapters/mcp/toolRouter.ts";
+import type { ToolResult } from "../../../src/adapters/mcp/tools/ToolResult.ts";
 import { PHASE_CREATE_TOOL } from "../../../src/adapters/mcp/tools/phase/create.ts";
 import { PHASE_SET_RESULT_TOOL } from "../../../src/adapters/mcp/tools/phase/set-result.ts";
 import { WORKFLOW_CREATE_TOOL } from "../../../src/adapters/mcp/tools/workflow/create.ts";

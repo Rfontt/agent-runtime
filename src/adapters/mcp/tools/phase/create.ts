@@ -3,6 +3,7 @@ import type { AddPhaseCommand } from "../../../../application/phase/AddPhaseComm
 import { WorkflowId } from "../../../../domain/workflow/WorkflowId.ts";
 import type { PhaseType } from "../../../../domain/phase/PhaseType.ts";
 import { PHASE_CREATE_SCHEMA } from "../schemas/phaseCreateSchema.ts";
+import type { ToolResult } from "../ToolResult.ts";
 
 export const PHASE_CREATE_TOOL = {
   name: "phase.create",
@@ -13,7 +14,7 @@ export const PHASE_CREATE_TOOL = {
 export const createPhaseCall = (
   handler: Pick<AddPhaseHandler, "handle">,
   args: Record<string, unknown>,
-): { text: string; isError: boolean } => {
+): ToolResult => {
   const command: AddPhaseCommand = {
     workflowId: new WorkflowId(args.workflowId as string),
     phaseType: args.phaseType as PhaseType,

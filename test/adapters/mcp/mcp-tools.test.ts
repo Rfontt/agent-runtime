@@ -1,9 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { buildMessageHandler } from "../../../src/adapters/mcp/mcp-server.ts";
-import {
-  MCP_TOOLS,
-  createToolRouter,
-} from "../../../src/adapters/mcp/toolRouter.ts";
+import { MCP_TOOLS } from "../../../src/adapters/mcp/McpTools.ts";
+import { createToolDispatch } from "../../../src/adapters/mcp/tools/ToolDispatch.ts";
 import {
   aToolHandlers,
   aValidPhaseCreateArgs,
@@ -29,7 +27,7 @@ describe("MCP tools", () => {
 
   beforeEach(() => {
     handlers = aToolHandlers();
-    handleMessage = buildMessageHandler(MCP_TOOLS, createToolRouter(handlers));
+    handleMessage = buildMessageHandler(MCP_TOOLS, createToolDispatch(handlers));
   });
 
   afterEach(() => {
@@ -114,7 +112,7 @@ describe("MCP tools", () => {
 
   describe("tool routing", () => {
     it("should return an error result for an unknown tool", () => {
-      const callTool = createToolRouter(aToolHandlers());
+      const callTool = createToolDispatch(aToolHandlers());
 
       expect(callTool("phase.unknown", aValidPhaseCreateArgs())).toEqual(
         anUnknownToolResult(),

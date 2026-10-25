@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { buildMessageHandler } from "../../../src/adapters/mcp/mcp-server.ts";
-import { MCP_TOOLS } from "../../../src/adapters/mcp/toolRouter.ts";
+import { MCP_TOOLS } from "../../../src/adapters/mcp/McpTools.ts";
 import {
   anInitializeRequest,
   anInitializeResponse,
