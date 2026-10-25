@@ -18,7 +18,10 @@
 ### Phase
 
 - Immutable aggregate — `approve()` returns a new `Phase` with state `APPROVED`.
-- All fields (id, type, state) are readonly.
+- `withResult(result)` returns a new `Phase` with the given payload; the original instance stays untouched.
+- `approve()` preserves `result` through the state transition.
+- `result` is optional (`undefined` until a payload is set) and readonly.
+- All fields (id, type, state, result) are readonly.
 
 ### Policy
 
@@ -97,10 +100,22 @@ Phases are sequential — only one phase is `IN_PROGRESS` at a time, and it is a
 | Last phase transitions to `APPROVED` | Domain: `phase.approve()` returns new Phase with state `APPROVED` |
 | Workflow is persisted after approval | `workflowRepository.save()` called in handler |
 
+### SetPhaseResult
+
+| Rule | Enforcement |
+|------|-------------|
+| Workflow must exist | Repository read fails → throw, surfaced as an error result by the MCP adapter |
+| Phase must exist inside the workflow | `requirePhaseIndex` → throw `PHASE_NOT_FOUND` |
+| Result payload does not change type or state | Domain: `phase.withResult(result)` keeps both |
+| Workflow is persisted after setting the result | Repository saves the rebuilt workflow aggregate |
+| Returns the phase, its workflow and its state | Repository returns `PhaseResult` |
+
 ## Error Codes
 
 | Error | Meaning |
 |-------|---------|
 | `WORKFLOW_NOT_FOUND` | Workflow does not exist in repository |
+| `PHASE_NOT_FOUND` | Phase does not exist inside the workflow |
+| `INVALID_PHASE_TRANSITION: <from>-<to>` | Transition not allowed by the repository configuration |
 | `NO_PHASE_IN_PROGRESS` | Last phase is not `IN_PROGRESS` (no phase or already concluded) |
 | `Cannot add phase: last phase is not concluded` | Last phase must be `COMPLETED` or `APPROVED` before adding a new one |
