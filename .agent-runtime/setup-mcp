@@ -24,6 +24,10 @@ case "$AGENT" in
 
     echo "Done. Codex MCP servers:"
     codex mcp list
+
+    echo ""
+    echo "Setting up skills..."
+    "$PROJECT_ROOT/.agent-runtime/setup-skills" "."
     ;;
 
   *)
