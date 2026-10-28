@@ -19,6 +19,10 @@ No step of the decision path is left to the model.
   `.agent-runtime/setup-skills`; the sources live in `src/adapters/skills/grill-me`).
 - The MCP entrypoint is `src/infra/entrypoints/mcp.ts`, relative to the repository root.
   Override it with `AGENT_RUNTIME_MCP_ENTRYPOINT` when the skill runs outside the repo.
+- Workflows are written under `$AGENT_RUNTIME_WORKSPACE/.agent-runtime/workflows/`, and the
+  variable defaults to the directory the script is run from. Run the scripts from the
+  governed project, or export `AGENT_RUNTIME_WORKSPACE=<project root>` explicitly, so the
+  workflow lands in the project being grilled instead of in this repository.
 
 ## Steps
 

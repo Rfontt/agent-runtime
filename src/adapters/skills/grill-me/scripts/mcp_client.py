@@ -52,9 +52,13 @@ def call_tool(name: str, arguments: dict, timeout: float = 30.0) -> dict:
     ]
     stdin = "\n".join(json.dumps(request) for request in requests) + "\n"
 
+    environment = os.environ.copy()
+    environment.setdefault("AGENT_RUNTIME_WORKSPACE", os.getcwd())
+
     process = subprocess.Popen(
         ["node", str(path)],
         cwd=str(REPO_ROOT),
+        env=environment,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
