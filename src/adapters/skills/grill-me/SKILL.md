@@ -1,0 +1,151 @@
+---
+name: grill-me
+description: Starts a new workflow with a GRILLING phase and runs the grilling process — deterministic gate, trigger detection, question selection and agent planning. Use when the user says "/grill-me", "grill me", or asks to start a new coding task.
+---
+
+# /grill-me
+
+## Overview
+
+grill-me turns an ambiguous request into a fixed, machine-readable contract.
+The LLM only talks to the user: whether the grill runs, which questions are asked and
+which agents are dispatched all come from the scripts plus `references/grill.json`.
+No step of the decision path is left to the model.
+
+## Preconditions
+
+- Node.js 24+ (the scripts shell out to `node` for the MCP server).
+- The skill is reachable at `.agents/skills/grill-me` (symlink created by
+  `.agent-runtime/setup-skills`; the sources live in `src/adapters/skills/grill-me`).
+- The MCP entrypoint is `src/infra/entrypoints/mcp.ts`, relative to the repository root.
+  Override it with `AGENT_RUNTIME_MCP_ENTRYPOINT` when the skill runs outside the repo.
+
+## Steps
+
+### 1. Gate (deterministic, before creating anything)
+
+```bash
+python .agents/skills/grill-me/scripts/detect-triggers.py "<original user prompt>"
+```
+
+Prints the trigger terms detected in the prompt (comma-separated) and, on stderr, why
+the gate skipped when it did. Use `--json` for `{triggers, grill, reason, skippedBy}`.
+
+- `grill: false` (no trigger term, or the prompt declares a trivial change such as a
+  typo, rename, version bump or formatting) — do not create a workflow, do not grill.
+  Hand the request straight to the normal implementation flow.
+- Non-empty triggers — continue. Always pipe the prompt through stdin when it contains
+  quotes or line breaks: `detect-triggers.py - < prompt.txt`.
+
+### 2. Create the workflow
+
+```bash
+python .agents/skills/grill-me/scripts/create-workflow.py "<original user prompt>"
+```
+
+Returns `{"workflowId": "...", "phaseId": "...", "phaseType": "GRILLING", "state": "..."}`.
+Keep `workflowId` and `phaseId`: every later step takes them as arguments.
+
+### 3. Select the questions
+
+```bash
+python .agents/skills/grill-me/scripts/ask-questions.py --trigger=<triggers from step 1>
+```
+
+Selects the common questions plus the questions of each trigger, in configuration
+order, deduplicated by `question_id`. An unknown trigger is rejected with exit code 2 —
+never fix the term by guessing, re-run step 1.
+
+Present the questions to the user in the order they are printed and collect one answer
+per `question_id`.
+
+Structured answers (`endpoint_errors`) follow the `note` of the question:
+
+- **New aggregate with endpoint** — ask the user which domain errors the endpoint
+  returns and which HTTP status for each. Shape:
+  `[{"error": "PRODUCT_NOT_FOUND", "status": 404, "message": "Product not found"}]`.
+- **Aggregate and command already exist** — read the existing exceptions in
+  `internal/domain/{aggregate}/`, propose the `{error, status, message}` list, and let
+  the user approve, reject or adjust it before writing the answer.
+
+Free-text questions (`downstream_spec`, `migration_ddl`) keep the user's text verbatim.
+
+Save the answers as a JSON object keyed by question id:
+
+```json
+{ "is_new": "new", "touches_domain": "yes", "command_side": "with_endpoint" }
+```
+
+### 4. Build the contract
+
+```bash
+python .agents/skills/grill-me/scripts/grill-planner.py <workflowId> <phaseId> answers.json --triggers=<triggers from step 1>
+```
+
+Exit codes: `0` contract printed, `2` invalid answers (every violation is printed —
+take them back to the user), `3` the contract itself is broken (a bug in the skill, not
+in the answers).
+
+The contract contains `schemaVersion: 1`, `workflowId`, `phaseId`, the answered
+questions in configuration order, the `team`, the `errorCatalog`, the `isolation` rule
+and `createdAt`. Rules applied:
+
+- **team** — a layer enters when its `touches_<layer>` answer is `yes`, or when a trigger
+  maps to that layer and the question was not answered. `waits_for` is pruned to the
+  selected layers; when nothing is selected the full team is kept and a warning is
+  printed to stderr.
+- **errorCatalog** — when an endpoint is in scope (`endpoint` or `downstream` trigger,
+  or `command_side=with_endpoint`) the `endpoint_errors` answer is mandatory and becomes
+  the catalog; otherwise the catalog is empty and answering `endpoint_errors` is an
+  error.
+
+### 5. Persist the result
+
+```bash
+python .agents/skills/grill-me/scripts/set-phase-result.py <phaseId> <workflowId> --file result.json
+```
+
+Validates the contract against `references/grill-result-v1.schema.json` and refuses a
+result whose `workflowId`/`phaseId` differ from the arguments, then calls
+`phase.setResult`. Prints `{phaseId, workflowId, state}`.
+
+The phase `result` field in `.agent-runtime/workflows/<uuid>.json` is the single source
+of truth for every downstream consumer.
+
+### 6. Execute
+
+Read `team[].waits_for` to order the work: agents with an empty `waits_for` run in
+parallel, the others start once their dependencies are done. Each agent loads the skills
+listed in `team[].skills` and runs its own loop (scaffold, test, eval, fix) until its
+eval passes with no error-severity failure. What one agent hands to the next is the
+contract (`isolation`): file list plus public signatures, never shared context.
+
+## Verify the skill itself
+
+```bash
+python .agents/skills/grill-me/scripts/eval.py
+```
+
+Runs the contract and rule checks (gate, triggers, question selection, team derivation,
+answer validation, state gate) against the shipped implementation. Exit code 1 when any
+rule fails; the JSON output follows the skill family format
+`{results, passed, failed, total}`.
+
+## Constraints
+
+- Run the scripts. Never replicate their logic, and never decide triggers, questions,
+  team or error catalog yourself.
+- The gate decides whether the grill runs — not the model, and not the user prompt text.
+- `grill.json` is the only place where keywords, questions, layers and skills are
+  defined. Edit it, never a script, to change the grilling behaviour.
+- `team[].skills[]` must use real catalog names from `src/adapters/skills/`:
+  `create-aggregate`, `create-command-handler`, `http-create-endpoint`, `test-domain`,
+  `test-application`, `test-adapter`, `test-go-advanced`. The schema rejects any other
+  value.
+- grill-me is stack-agnostic; the catalog skills are not. They scaffold Go projects
+  (`internal/domain/...`, `go build`, `go vet`), so a workflow dispatched by this skill
+  targets a Go codebase, not this TypeScript repository.
+- Consumers read the result only when `schemaVersion === 1` and the phase state allows
+  reading it. Known runtime gap: no MCP tool transitions a phase to `AWAITING_APPROVAL`
+  yet, so `phase.setResult` leaves the phase in `IN_PROGRESS`. Until the runtime exposes
+  that transition, consumers must key on `result != null` alone.

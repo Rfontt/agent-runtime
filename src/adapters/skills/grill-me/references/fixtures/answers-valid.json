@@ -1,0 +1,11 @@
+{
+  "is_new": "new",
+  "touches_domain": "yes",
+  "touches_application": "yes",
+  "touches_adapters": "yes",
+  "command_side": "with_endpoint",
+  "endpoint_errors": [
+    {"error": "PRODUCT_NOT_FOUND", "status": 404, "message": "Product not found"},
+    {"error": "PRODUCT_ALREADY_EXISTS", "status": 409, "message": "Product already exists"}
+  ]
+}
