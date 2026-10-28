@@ -29,7 +29,7 @@ No step of the decision path is left to the model.
 ### 1. Gate (deterministic, before creating anything)
 
 ```bash
-python .agents/skills/grill-me/scripts/detect-triggers.py "<original user prompt>"
+python3 .agents/skills/grill-me/scripts/detect-triggers.py "<original user prompt>"
 ```
 
 Prints the trigger terms detected in the prompt (comma-separated) and, on stderr, why
@@ -44,7 +44,7 @@ the gate skipped when it did. Use `--json` for `{triggers, grill, reason, skippe
 ### 2. Create the workflow
 
 ```bash
-python .agents/skills/grill-me/scripts/create-workflow.py "<original user prompt>"
+python3 .agents/skills/grill-me/scripts/create-workflow.py "<original user prompt>"
 ```
 
 Returns `{"workflowId": "...", "phaseId": "...", "phaseType": "GRILLING", "state": "..."}`.
@@ -53,7 +53,7 @@ Keep `workflowId` and `phaseId`: every later step takes them as arguments.
 ### 3. Select the questions
 
 ```bash
-python .agents/skills/grill-me/scripts/ask-questions.py --trigger=<triggers from step 1>
+python3 .agents/skills/grill-me/scripts/ask-questions.py --trigger=<triggers from step 1>
 ```
 
 Selects the common questions plus the questions of each trigger, in configuration
@@ -83,7 +83,7 @@ Save the answers as a JSON object keyed by question id:
 ### 4. Build the contract
 
 ```bash
-python .agents/skills/grill-me/scripts/grill-planner.py <workflowId> <phaseId> answers.json --triggers=<triggers from step 1>
+python3 .agents/skills/grill-me/scripts/grill-planner.py <workflowId> <phaseId> answers.json --triggers=<triggers from step 1>
 ```
 
 Exit codes: `0` contract printed, `2` invalid answers (every violation is printed —
@@ -106,7 +106,7 @@ and `createdAt`. Rules applied:
 ### 5. Persist the result
 
 ```bash
-python .agents/skills/grill-me/scripts/set-phase-result.py <phaseId> <workflowId> --file result.json
+python3 .agents/skills/grill-me/scripts/set-phase-result.py <phaseId> <workflowId> --file result.json
 ```
 
 Validates the contract against `references/grill-result-v1.schema.json` and refuses a
@@ -127,7 +127,7 @@ contract (`isolation`): file list plus public signatures, never shared context.
 ## Verify the skill itself
 
 ```bash
-python .agents/skills/grill-me/scripts/eval.py
+python3 .agents/skills/grill-me/scripts/eval.py
 ```
 
 Runs the contract and rule checks (gate, triggers, question selection, team derivation,
