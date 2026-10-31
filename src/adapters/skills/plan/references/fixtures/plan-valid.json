@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "11111111-1111-4111-8111-111111111111",
+  "phaseId": "33333333-3333-4333-8333-333333333333",
+  "sourcePhaseId": "22222222-2222-4222-8222-222222222222",
+  "target": {
+    "root": "/tmp/plan-skill-fixture",
+    "baseCommit": "0000000000000000000000000000000000000000"
+  },
+  "corrections": [],
+  "steps": [
+    {
+      "order": 1,
+      "layer": "domain",
+      "agent": "domain",
+      "artifact": "Product",
+      "goal": "Create the Product aggregate root with its constructor and rename rule",
+      "new_folders": [],
+      "new_files": [
+        {
+          "path": "internal/domain/product/product.go",
+          "kind": "aggregate",
+          "purpose": "Product aggregate root"
+        },
+        {
+          "path": "internal/domain/product/product_test.go",
+          "kind": "test",
+          "purpose": "Aggregate behaviour tests"
+        }
+      ],
+      "updates": [],
+      "acceptance": [
+        "go build ./... passes",
+        "go test ./internal/domain/product passes"
+      ]
+    },
+    {
+      "order": 2,
+      "layer": "domain",
+      "agent": "domain",
+      "artifact": "ProductRepository",
+      "goal": "Extend the repository port with Save and keep the in-memory adapter guarded",
+      "new_folders": [],
+      "new_files": [
+        {
+          "path": "internal/domain/product/repository_test.go",
+          "kind": "test",
+          "purpose": "Port contract tests"
+        }
+      ],
+      "updates": [
+        {
+          "path": "internal/domain/product/repository.go",
+          "scope": "package product",
+          "anchor": "package product",
+          "line_hint": 1,
+          "op": "add_import",
+          "payload": {
+            "path": "errors"
+          }
+        },
+        {
+          "path": "internal/domain/product/repository.go",
+          "scope": "type ProductRepository interface",
+          "anchor": "type ProductRepository interface",
+          "line_hint": 12,
+          "op": "add_interface_method",
+          "payload": {
+            "signature": "Save(ctx context.Context, product Product) error"
+          }
+        },
+        {
+          "path": "internal/domain/product/repository.go",
+          "scope": "type MemoryProductRepository struct",
+          "anchor": "type MemoryProductRepository struct",
+          "line_hint": 18,
+          "op": "add_struct_field",
+          "payload": {
+            "name": "limit",
+            "type": "int"
+          }
+        },
+        {
+          "path": "internal/domain/product/repository.go",
+          "scope": "func (p Product) Rename(name string) (Product, error)",
+          "anchor": "func (p Product) Rename(name string) (Product, error)",
+          "line_hint": 9,
+          "op": "replace_symbol_body",
+          "payload": {
+            "body": "if name == \"\" {\n\treturn p, errors.New(\"name is required\")\n}\np.Name = name\nreturn p, nil"
+          }
+        }
+      ],
+      "acceptance": [
+        "go build ./... passes",
+        "the port exposes Save"
+      ]
+    },
+    {
+      "order": 3,
+      "layer": "application",
+      "agent": "application",
+      "artifact": "CreateProduct",
+      "goal": "Create the CreateProduct command handler on the repository port",
+      "new_folders": [
+        "internal/application",
+        "internal/application/product",
+        "internal/application/product/command"
+      ],
+      "new_files": [
+        {
+          "path": "internal/application/product/command/create_product_handler.go",
+          "kind": "command",
+          "purpose": "Command handler for product creation"
+        },
+        {
+          "path": "internal/application/product/command/create_product_handler_test.go",
+          "kind": "test",
+          "purpose": "Handler tests with a fake repository"
+        }
+      ],
+      "updates": [],
+      "acceptance": [
+        "go build ./... passes"
+      ]
+    },
+    {
+      "order": 4,
+      "layer": "adapters",
+      "agent": "adapters",
+      "artifact": "CreateProductEndpoint",
+      "goal": "Expose POST /products on the router and map the error catalog",
+      "new_folders": [],
+      "new_files": [
+        {
+          "path": "internal/adapters/http/product_handler.go",
+          "kind": "endpoint",
+          "purpose": "HTTP handler for the product endpoint"
+        },
+        {
+          "path": "internal/adapters/http/product_handler_test.go",
+          "kind": "test",
+          "purpose": "Handler tests for the status mapping"
+        }
+      ],
+      "updates": [
+        {
+          "path": "internal/adapters/http/router.go",
+          "scope": "func Register(",
+          "anchor": "func Register(",
+          "line_hint": 13,
+          "op": "add_route",
+          "payload": {
+            "statement": "mux.HandleFunc(\"POST /products\", h.Create)"
+          }
+        }
+      ],
+      "acceptance": [
+        "go build ./... passes",
+        "the router registers POST /products"
+      ]
+    },
+    {
+      "order": 5,
+      "layer": "adapters",
+      "agent": "adapters",
+      "artifact": "Container",
+      "goal": "Wire the product repository into the container",
+      "new_folders": [],
+      "new_files": [],
+      "updates": [
+        {
+          "path": "internal/infra/container.go",
+          "scope": "func NewContainer()",
+          "anchor": "func NewContainer()",
+          "line_hint": 14,
+          "op": "add_di_registration",
+          "payload": {
+            "statement": "container.Products = product.NewMemoryProductRepository()"
+          }
+        }
+      ],
+      "acceptance": [
+        "go build ./... passes"
+      ]
+    }
+  ],
+  "team": [
+    {
+      "agent": "domain",
+      "layer": "domain",
+      "skills": [
+        "create-aggregate",
+        "test-domain"
+      ],
+      "waits_for": []
+    },
+    {
+      "agent": "application",
+      "layer": "application",
+      "skills": [
+        "create-command-handler",
+        "test-application"
+      ],
+      "waits_for": [
+        "domain"
+      ]
+    },
+    {
+      "agent": "adapters",
+      "layer": "adapters",
+      "skills": [
+        "http-create-endpoint",
+        "test-adapter",
+        "test-go-advanced"
+      ],
+      "waits_for": [
+        "domain"
+      ]
+    }
+  ],
+  "errorCatalog": [
+    {
+      "error": "PRODUCT_NOT_FOUND",
+      "status": 404,
+      "message": "Product not found"
+    },
+    {
+      "error": "PRODUCT_ALREADY_EXISTS",
+      "status": 409,
+      "message": "Product already exists"
+    }
+  ],
+  "isolation": "Each agent runs as an ISOLATED subagent; the only context handed to a later phase is the CONTRACT (file list + public signatures of the previous phase), never shared context or full codebase.",
+  "createdAt": "2026-10-31T12:30:00Z"
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "11111111-1111-4111-8111-111111111111",
+  "phaseId": "22222222-2222-4222-8222-222222222222",
+  "answers": [
+    {
+      "question_id": "is_new",
+      "question": "Does the change create something NEW or modify something that exists?",
+      "answer": "new"
+    }
+  ],
+  "team": [
+    {
+      "agent": "domain",
+      "layer": "domain",
+      "skills": ["create-aggregate", "test-domain"],
+      "waits_for": []
+    }
+  ],
+  "errorCatalog": [
+    {"error": "PRODUCT_NOT_FOUND", "status": 404, "message": "Product not found"}
+  ],
+  "isolation": "Each agent runs as an ISOLATED subagent; the only context handed to a later phase is the CONTRACT.",
+  "createdAt": "2026-10-25T15:30:00Z"
+}

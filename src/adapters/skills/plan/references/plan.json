@@ -1,0 +1,173 @@
+{
+  "meta": {
+    "version": "0.1",
+    "contractVersion": 1
+  },
+  "layers": [
+    "domain",
+    "application",
+    "adapters"
+  ],
+  "layer_skills": {
+    "domain": {
+      "role": "domain specialist - aggregate roots, domain events, value objects, repository ports",
+      "skills": [
+        "create-aggregate",
+        "test-domain"
+      ],
+      "waits_for": []
+    },
+    "application": {
+      "role": "application specialist - command/query/event handlers",
+      "skills": [
+        "create-command-handler",
+        "test-application"
+      ],
+      "waits_for": [
+        "domain"
+      ]
+    },
+    "adapters": {
+      "role": "adapter specialist - HTTP endpoints, downstream clients",
+      "skills": [
+        "http-create-endpoint",
+        "test-adapter",
+        "test-go-advanced"
+      ],
+      "waits_for": [
+        "domain"
+      ]
+    }
+  },
+  "paths": [
+    {
+      "layer": "domain",
+      "kind": "aggregate",
+      "path": "internal/domain/{slug}/{slug}.go",
+      "test_path": "internal/domain/{slug}/{slug}_test.go"
+    },
+    {
+      "layer": "domain",
+      "kind": "repository",
+      "path": "internal/domain/{slug}/repository.go",
+      "test_path": "internal/domain/{slug}/repository_test.go"
+    },
+    {
+      "layer": "domain",
+      "kind": "event",
+      "path": "internal/domain/{slug}/events.go",
+      "test_path": "internal/domain/{slug}/events_test.go"
+    },
+    {
+      "layer": "domain",
+      "kind": "value_object",
+      "path": "internal/domain/{slug}/{name_snake}.go",
+      "test_path": "internal/domain/{slug}/{name_snake}_test.go"
+    },
+    {
+      "layer": "application",
+      "kind": "command",
+      "path": "internal/application/{slug}/command/{name_snake}_handler.go",
+      "test_path": "internal/application/{slug}/command/{name_snake}_handler_test.go"
+    },
+    {
+      "layer": "application",
+      "kind": "query",
+      "path": "internal/application/{slug}/query/{name_snake}_handler.go",
+      "test_path": "internal/application/{slug}/query/{name_snake}_handler_test.go"
+    },
+    {
+      "layer": "application",
+      "kind": "projection",
+      "path": "internal/application/{slug}/projection/{name_snake}.go",
+      "test_path": "internal/application/{slug}/projection/{name_snake}_test.go"
+    },
+    {
+      "layer": "adapters",
+      "kind": "endpoint",
+      "path": "internal/adapters/http/{slug}_handler.go",
+      "test_path": "internal/adapters/http/{slug}_handler_test.go"
+    },
+    {
+      "layer": "adapters",
+      "kind": "endpoint",
+      "path": "internal/adapters/http/router.go"
+    },
+    {
+      "layer": "adapters",
+      "kind": "client",
+      "path": "internal/adapters/client/{slug}_client.go",
+      "test_path": "internal/adapters/client/{slug}_client_test.go"
+    },
+    {
+      "layer": "adapters",
+      "kind": "di",
+      "path": "internal/infra/container.go"
+    },
+    {
+      "layer": "adapters",
+      "kind": "migration",
+      "path": "migrations/{name_snake}.sql"
+    }
+  ],
+  "anchors": [
+    {
+      "layer": "domain",
+      "kind": "repository",
+      "scope": "type {name_pascal} interface",
+      "anchor": "type {name_pascal} interface",
+      "op": "add_interface_method"
+    },
+    {
+      "layer": "domain",
+      "kind": "aggregate",
+      "scope": "type {name_pascal} struct",
+      "anchor": "type {name_pascal} struct",
+      "op": "add_struct_field"
+    },
+    {
+      "layer": "application",
+      "kind": "command",
+      "scope": "func (h *{name_pascal}Handler) Handle",
+      "anchor": "func (h *{name_pascal}Handler) Handle",
+      "op": "replace_symbol_body"
+    },
+    {
+      "layer": "adapters",
+      "kind": "endpoint",
+      "path_suffix": "router.go",
+      "scope": "func Register(",
+      "anchor": "func Register(",
+      "op": "add_route"
+    },
+    {
+      "layer": "adapters",
+      "kind": "di",
+      "scope": "func NewContainer()",
+      "anchor": "func NewContainer()",
+      "op": "add_di_registration"
+    }
+  ],
+  "mirror": {
+    "skip": [
+      ".git",
+      "node_modules",
+      "vendor",
+      "bin",
+      "dist",
+      "tmp"
+    ]
+  },
+  "verification": {
+    "format": [
+      "gofmt",
+      "-l"
+    ],
+    "build": [
+      "go",
+      "build",
+      "./..."
+    ],
+    "module_file": "go.mod"
+  }
+}

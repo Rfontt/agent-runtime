@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 2,
+  "workflowId": "11111111-1111-4111-8111-111111111111",
+  "phaseId": "22222222-2222-4222-8222-222222222222",
+  "answers": [
+    {
+      "question_id": "is_new",
+      "question": "Does the change create something NEW or modify something that exists?",
+      "answer": "new"
+    },
+    {
+      "question_id": "touches_domain",
+      "question": "Does it touch the domain (aggregate, event, value object)?",
+      "answer": "yes"
+    },
+    {
+      "question_id": "touches_application",
+      "question": "Does it touch the application layer (command/query/event handler)?",
+      "answer": "yes"
+    },
+    {
+      "question_id": "touches_adapters",
+      "question": "Does it touch the adapters (HTTP endpoint, downstream client)?",
+      "answer": "yes"
+    },
+    {
+      "question_id": "command_side",
+      "question": "Is it write-side only (command handler), or does it also expose an HTTP endpoint?",
+      "answer": "with_endpoint"
+    },
+    {
+      "question_id": "endpoint_errors",
+      "question": "Which domain errors can this endpoint return, and which HTTP status for each?",
+      "answer": [
+        {"error": "PRODUCT_NOT_FOUND", "status": 404, "message": "Product not found"},
+        {"error": "PRODUCT_ALREADY_EXISTS", "status": 409, "message": "Product already exists"}
+      ]
+    }
+  ],
+  "artifacts": [
+    {"kind": "aggregate", "name": "Product", "slug": "product"},
+    {"kind": "repository", "name": "ProductRepository", "slug": "product"},
+    {"kind": "command", "name": "CreateProduct", "slug": "product"},
+    {
+      "kind": "endpoint",
+      "name": "CreateProductEndpoint",
+      "slug": "product",
+      "route": "/products",
+      "method": "POST"
+    },
+    {"kind": "di", "name": "Container", "slug": "container"}
+  ],
+  "errorCatalog": [
+    {"error": "PRODUCT_NOT_FOUND", "status": 404, "message": "Product not found"},
+    {"error": "PRODUCT_ALREADY_EXISTS", "status": 409, "message": "Product already exists"}
+  ],
+  "isolation": "Each agent runs as an ISOLATED subagent; the only context handed to a later phase is the CONTRACT (file list + public signatures of the previous phase), never shared context or full codebase.",
+  "createdAt": "2026-10-31T12:00:00Z",
+  "revision": 1
+}

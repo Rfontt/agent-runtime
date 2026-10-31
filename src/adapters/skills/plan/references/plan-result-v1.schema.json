@@ -1,0 +1,320 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Plan Result v1",
+  "description": "Machine-readable output contract of the plan skill. Consumers gate on schemaVersion first and on the phase state (AWAITING_APPROVAL with a non-null result) before reading anything else. Every name in steps[].artifact comes from the source grill result; corrections is the only legal way to deviate from it.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "workflowId",
+    "phaseId",
+    "sourcePhaseId",
+    "target",
+    "steps",
+    "team",
+    "errorCatalog",
+    "isolation",
+    "createdAt"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1,
+      "description": "Schema version; consumers check before parsing."
+    },
+    "workflowId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUID of the workflow this plan belongs to."
+    },
+    "phaseId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUID of the PLANNING phase."
+    },
+    "sourcePhaseId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUID of the approved GRILLING phase the plan was derived from."
+    },
+    "target": {
+      "type": "object",
+      "required": ["root", "baseCommit"],
+      "additionalProperties": false,
+      "description": "The governed project every path in the plan is relative to.",
+      "properties": {
+        "root": {
+          "type": "string",
+          "pattern": "^/",
+          "minLength": 1,
+          "description": "Absolute path of the project root."
+        },
+        "baseCommit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$",
+          "description": "Git commit the plan was planned against."
+        }
+      }
+    },
+    "corrections": {
+      "type": "array",
+      "default": [],
+      "description": "The only legal way the plan may deviate from the source result: one entry per corrected field.",
+      "items": {
+        "type": "object",
+        "required": ["field", "from", "to", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Source result field that was corrected."
+          },
+          "from": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Value the source result carries."
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Value the plan uses instead."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Why the correction is needed."
+          }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Ordered work units; every step names an artifact of the source result.",
+      "items": {
+        "type": "object",
+        "required": [
+          "order",
+          "layer",
+          "agent",
+          "artifact",
+          "goal",
+          "new_folders",
+          "new_files",
+          "updates",
+          "acceptance"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "order": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Execution order; 1 runs first."
+          },
+          "layer": {
+            "type": "string",
+            "enum": ["domain", "application", "adapters"],
+            "description": "Architectural layer this step builds."
+          },
+          "agent": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Agent that executes the step; must be present in team."
+          },
+          "artifact": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the source artifact this step delivers."
+          },
+          "goal": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the step delivers, in one sentence."
+          },
+          "new_folders": {
+            "type": "array",
+            "uniqueItems": true,
+            "description": "Folders the step creates, relative to target.root.",
+            "items": {
+              "type": "string",
+              "pattern": "^(?!/)(?!.*\\.\\.).+$"
+            }
+          },
+          "new_files": {
+            "type": "array",
+            "uniqueItems": true,
+            "description": "Files the step creates; none of them may exist yet.",
+            "items": {
+              "type": "object",
+              "required": ["path", "kind", "purpose"],
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?!/)(?!.*\\.\\.).+$",
+                  "description": "Path relative to target.root."
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Kind of file (aggregate, test, handler, ...)."
+                },
+                "purpose": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "What the file is for."
+                }
+              }
+            }
+          },
+          "updates": {
+            "type": "array",
+            "description": "Edits applied to existing files through the op vocabulary.",
+            "items": {
+              "type": "object",
+              "required": ["path", "scope", "anchor", "line_hint", "op", "payload"],
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?!/)(?!.*\\.\\.).+$",
+                  "description": "Existing file, relative to target.root."
+                },
+                "scope": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Declaration that owns the edit."
+                },
+                "anchor": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Literal text that resolves to exactly one location."
+                },
+                "line_hint": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Line of the anchor; refreshed by validate-plan."
+                },
+                "op": {
+                  "type": "string",
+                  "enum": [
+                    "add_interface_method",
+                    "add_struct_field",
+                    "add_route",
+                    "add_di_registration",
+                    "add_import",
+                    "replace_symbol_body"
+                  ],
+                  "description": "Operation to apply inside the resolved symbol range."
+                },
+                "payload": {
+                  "type": "object",
+                  "description": "Op-specific arguments; documented in references/edit-ops.md."
+                }
+              }
+            }
+          },
+          "acceptance": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Checks that prove the step is done.",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "team": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "description": "Agents to dispatch, with their skills and dependencies.",
+      "items": {
+        "type": "object",
+        "required": ["agent", "layer", "skills", "waits_for"],
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "type": "string",
+            "enum": ["domain", "application", "adapters"],
+            "description": "Agent identifier."
+          },
+          "layer": {
+            "type": "string",
+            "enum": ["domain", "application", "adapters"],
+            "description": "Architectural layer this agent operates on."
+          },
+          "skills": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "create-aggregate",
+                "create-command-handler",
+                "http-create-endpoint",
+                "test-domain",
+                "test-application",
+                "test-adapter",
+                "test-go-advanced"
+              ]
+            },
+            "description": "Real catalog skill names to load."
+          },
+          "waits_for": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": ["domain", "application", "adapters"]
+            },
+            "description": "Agent IDs this agent depends on; every entry is also present in team."
+          }
+        }
+      }
+    },
+    "errorCatalog": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Domain errors mapped to HTTP statuses, copied from the source result. Empty when no endpoint is in scope.",
+      "items": {
+        "type": "object",
+        "required": ["error", "status", "message"],
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Error code (e.g. PRODUCT_NOT_FOUND)."
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599,
+            "description": "HTTP status code."
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Human-readable error message."
+          }
+        }
+      }
+    },
+    "isolation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Subagent isolation rules, copied from the source result."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of when the plan was written."
+    }
+  }
+}
