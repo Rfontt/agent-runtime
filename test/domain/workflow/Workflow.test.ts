@@ -12,6 +12,8 @@ import {
   aWorkflowStarted,
   aWorkflowWithApprovedGrilling,
   aWorkflowWithApprovedImplementing,
+  aReprovedGrillingPhase,
+  aWorkflowWithReprovedPhase,
   aPhase,
   aPlanningPhase,
   aReviewingPhase,
@@ -200,6 +202,59 @@ describe("Workflow", () => {
 
       expect(() => workflow.rejectLastPhase("missing 404")).toThrow(
         "Cannot reject phase: no phase exists",
+      );
+    });
+  });
+
+  describe("reworkLastPhase", () => {
+    it("should flip the last reproved phase to IN_PROGRESS", () => {
+      const workflow = aWorkflowWithReprovedPhase();
+
+      const reworkedWorkflow = workflow.reworkLastPhase();
+
+      expect(reworkedWorkflow.phases[0].state).toEqual("IN_PROGRESS");
+    });
+
+    it("should keep the result and the feedback on the reworked phase", () => {
+      const workflow = aWorkflowWithReprovedPhase();
+
+      const reworkedWorkflow = workflow.reworkLastPhase();
+
+      expect(reworkedWorkflow.phases[0].result).toEqual({ schemaVersion: 1 });
+      expect(reworkedWorkflow.phases[0].feedback).toEqual("missing 404");
+    });
+
+    it("should preserve the original workflow unchanged", () => {
+      const workflow = aWorkflowWithReprovedPhase();
+
+      workflow.reworkLastPhase();
+
+      expect(workflow.phases[0].state).toEqual("REPROVED");
+    });
+
+    it("should leave the earlier phases identical", () => {
+      const workflow = aWorkflowWithReprovedPhase();
+
+      const reworkedWorkflow = workflow.reworkLastPhase();
+
+      expect(reworkedWorkflow.phases[0].id).toEqual(workflow.phases[0].id);
+      expect(reworkedWorkflow.phases[0].type).toEqual(workflow.phases[0].type);
+    });
+
+    it("should reject a workflow without phases", () => {
+      const workflow = aWorkflowStarted();
+
+      expect(() => workflow.reworkLastPhase()).toThrow(
+        "Cannot rework phase: no phase exists",
+      );
+    });
+
+    it("should throw when the last phase is not reproved", () => {
+      const workflow = aWorkflowStarted();
+      const workflowWithPhase = workflow.addPhase(aPhase());
+
+      expect(() => workflowWithPhase.reworkLastPhase()).toThrow(
+        "Cannot rework phase: phase is not reproved",
       );
     });
   });

@@ -4,6 +4,7 @@ import { PHASE_APPROVE_TOOL } from "../../../src/adapters/mcp/tools/phase/approv
 import { PHASE_CREATE_TOOL } from "../../../src/adapters/mcp/tools/phase/create.ts";
 import { PHASE_FIND_TOOL } from "../../../src/adapters/mcp/tools/phase/find.ts";
 import { PHASE_REJECT_TOOL } from "../../../src/adapters/mcp/tools/phase/reject.ts";
+import { PHASE_REWORK_TOOL } from "../../../src/adapters/mcp/tools/phase/rework.ts";
 import { PHASE_SET_RESULT_TOOL } from "../../../src/adapters/mcp/tools/phase/set-result.ts";
 import { WORKFLOW_START_TOOL } from "../../../src/adapters/mcp/tools/workflow/start.ts";
 import { WORKFLOW_FIND_TOOL } from "../../../src/adapters/mcp/tools/workflow/find.ts";
@@ -42,6 +43,7 @@ export const aToolsListResponse = (): Record<string, unknown> => ({
       PHASE_CREATE_TOOL,
       PHASE_FIND_TOOL,
       PHASE_REJECT_TOOL,
+      PHASE_REWORK_TOOL,
       PHASE_SET_RESULT_TOOL,
       WORKFLOW_START_TOOL,
       WORKFLOW_FIND_TOOL,

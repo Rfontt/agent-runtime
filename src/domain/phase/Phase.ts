@@ -55,6 +55,14 @@ export class Phase {
     return new Phase(this.id, this.type, "REPROVED", this.result, feedback);
   }
 
+  rework(): Phase {
+    if (this.state !== "REPROVED") {
+      throw new Error("Cannot rework phase: phase is not reproved");
+    }
+
+    return new Phase(this.id, this.type, "IN_PROGRESS", this.result, this.feedback);
+  }
+
   withResult(result: Record<string, unknown>): Phase {
     if (this.state !== "IN_PROGRESS") {
       throw new Error("Cannot set result: phase is not in progress");
