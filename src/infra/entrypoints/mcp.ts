@@ -1,6 +1,8 @@
 import { AddPhaseHandler } from "../../application/phase/AddPhaseHandler.ts";
+import { GetPhaseHandler } from "../../application/phase/GetPhaseHandler.ts";
 import { SetPhaseResultHandler } from "../../application/phase/SetPhaseResultHandler.ts";
 import { CreateWorkflowHandler } from "../../application/workflow/CreateWorkflowHandler.ts";
+import { GetWorkflowHandler } from "../../application/workflow/GetWorkflowHandler.ts";
 import { WorkflowFileRepository } from "../../adapters/repository/WorkflowFileRepository.ts";
 import { PhaseFileRepository } from "../../adapters/repository/PhaseFileRepository.ts";
 import { MCP_TOOLS } from "../../adapters/mcp/McpTools.ts";
@@ -17,8 +19,10 @@ const phaseRepository = new PhaseFileRepository(BASE_PATH, [
 
 const callTool = createToolDispatch({
   addPhase: new AddPhaseHandler(repository),
+  getPhase: new GetPhaseHandler(repository),
   setPhaseResult: new SetPhaseResultHandler(phaseRepository),
   createWorkflow: new CreateWorkflowHandler(repository),
+  getWorkflow: new GetWorkflowHandler(repository),
 });
 
 run(buildMessageHandler(MCP_TOOLS, callTool));

@@ -4,10 +4,14 @@ import type { JsonRpcRequest } from "../../../src/adapters/mcp/mcp-server.ts";
 import type { ToolResult } from "../../../src/adapters/mcp/tools/ToolResult.ts";
 import type { AddPhaseCommand } from "../../../src/application/phase/AddPhaseCommand.ts";
 import type { AddPhaseResult } from "../../../src/application/phase/AddPhaseResult.ts";
+import type { GetPhaseQuery } from "../../../src/application/phase/GetPhaseQuery.ts";
+import type { GetPhaseResult } from "../../../src/application/phase/GetPhaseResult.ts";
 import type { SetPhaseResultCommand } from "../../../src/application/phase/SetPhaseResultCommand.ts";
 import type { SetPhaseResultResult } from "../../../src/application/phase/SetPhaseResultResult.ts";
 import type { CreateWorkflowCommand } from "../../../src/application/workflow/CreateWorkflowCommand.ts";
 import type { CreateWorkflowResult } from "../../../src/application/workflow/CreateWorkflowResult.ts";
+import type { GetWorkflowQuery } from "../../../src/application/workflow/GetWorkflowQuery.ts";
+import type { GetWorkflowResult } from "../../../src/application/workflow/GetWorkflowResult.ts";
 import { WorkflowId } from "../../../src/domain/workflow/WorkflowId.ts";
 import { PhaseId } from "../../../src/domain/phase/PhaseId.ts";
 
@@ -77,14 +81,18 @@ export const aCreateWorkflowResult = (): CreateWorkflowResult => ({
 
 export type MockedToolHandlers = {
   addPhase: { handle: Mock };
+  getPhase: { handle: Mock };
   setPhaseResult: { handle: Mock };
   createWorkflow: { handle: Mock };
+  getWorkflow: { handle: Mock };
 };
 
 export const aToolHandlers = (): MockedToolHandlers => ({
   addPhase: { handle: vi.fn().mockReturnValue(anAddPhaseResult()) },
+  getPhase: { handle: vi.fn().mockReturnValue(aGetPhaseResult()) },
   setPhaseResult: { handle: vi.fn().mockReturnValue(aSetPhaseResultResult()) },
   createWorkflow: { handle: vi.fn().mockReturnValue(aCreateWorkflowResult()) },
+  getWorkflow: { handle: vi.fn().mockReturnValue(aGetWorkflowResult()) },
 });
 
 export const aPhaseCreateRequest = ({
@@ -206,6 +214,116 @@ export const aWorkflowCreateSuccessResponse = ({
           workflowId: WORKFLOW_UUID,
           phaseId: PHASE_UUID,
           phaseType: "GRILLING",
+          state: "IN_PROGRESS",
+        }),
+      },
+    ],
+    isError: false,
+  },
+});
+
+export const READS_PHASE_TYPE = "GRILLING";
+
+export const aValidWorkflowGetArgs = (): Record<string, unknown> => ({
+  workflowId: WORKFLOW_UUID,
+});
+
+export const aValidPhaseGetArgs = (): Record<string, unknown> => ({
+  workflowId: WORKFLOW_UUID,
+  phaseId: PHASE_UUID,
+});
+
+export const aGetWorkflowQuery = (): GetWorkflowQuery => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+});
+
+export const aGetWorkflowResult = (): GetWorkflowResult => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+  prompt: "Create a Marketplace aggregate",
+  state: "IN_PROGRESS",
+  phases: [
+    {
+      phaseId: new PhaseId(PHASE_UUID),
+      phaseType: READS_PHASE_TYPE,
+      state: "IN_PROGRESS",
+      result: undefined,
+    },
+  ],
+});
+
+export const aGetPhaseQuery = (): GetPhaseQuery => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+  phaseId: new PhaseId(PHASE_UUID),
+});
+
+export const aGetPhaseResult = (): GetPhaseResult => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+  phase: {
+    phaseId: new PhaseId(PHASE_UUID),
+    phaseType: READS_PHASE_TYPE,
+    state: "IN_PROGRESS",
+    result: undefined,
+  },
+});
+
+export const aWorkflowGetRequest = ({
+  id = 10,
+}: { id?: number } = {}): JsonRpcRequest => ({
+  jsonrpc: "2.0",
+  id,
+  method: "tools/call",
+  params: { name: "workflow.get", arguments: aValidWorkflowGetArgs() },
+});
+
+export const aWorkflowGetSuccessResponse = ({
+  id = 10,
+}: { id?: number } = {}): Record<string, unknown> => ({
+  jsonrpc: "2.0",
+  id,
+  result: {
+    content: [
+      {
+        type: "text",
+        text: JSON.stringify({
+          workflowId: WORKFLOW_UUID,
+          prompt: "Create a Marketplace aggregate",
+          state: "IN_PROGRESS",
+          phases: [
+            {
+              phaseId: PHASE_UUID,
+              phaseType: READS_PHASE_TYPE,
+              state: "IN_PROGRESS",
+            },
+          ],
+        }),
+      },
+    ],
+    isError: false,
+  },
+});
+
+export const aPhaseGetRequest = ({
+  id = 11,
+}: { id?: number } = {}): JsonRpcRequest => ({
+  jsonrpc: "2.0",
+  id,
+  method: "tools/call",
+  params: { name: "phase.get", arguments: aValidPhaseGetArgs() },
+});
+
+export const aPhaseGetSuccessResponse = ({
+  id = 11,
+}: { id?: number } = {}): Record<string, unknown> => ({
+  jsonrpc: "2.0",
+  id,
+  result: {
+    content: [
+      {
+        type: "text",
+        text: JSON.stringify({
+          workflowId: WORKFLOW_UUID,
+          phaseId: PHASE_UUID,
+          phaseType: READS_PHASE_TYPE,
           state: "IN_PROGRESS",
         }),
       },

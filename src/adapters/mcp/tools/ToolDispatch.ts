@@ -2,8 +2,10 @@ import type { ToolCall } from "./ToolCall.ts";
 import type { ToolHandlers } from "./ToolHandlers.ts";
 import type { ToolResult } from "./ToolResult.ts";
 import { createPhaseCall } from "./phase/create.ts";
+import { getPhaseCall } from "./phase/get.ts";
 import { setPhaseResultCall } from "./phase/set-result.ts";
 import { createWorkflowCall } from "./workflow/create.ts";
+import { getWorkflowCall } from "./workflow/get.ts";
 
 export type ToolDispatch = (
   name: string,
@@ -13,8 +15,10 @@ export type ToolDispatch = (
 export const createToolDispatch = (handlers: ToolHandlers): ToolDispatch => {
   const toolMap: Record<string, ToolCall> = {
     "phase.create": (args) => createPhaseCall(handlers.addPhase, args),
+    "phase.get": (args) => getPhaseCall(handlers.getPhase, args),
     "phase.setResult": (args) => setPhaseResultCall(handlers.setPhaseResult, args),
     "workflow.create": (args) => createWorkflowCall(handlers.createWorkflow, args),
+    "workflow.get": (args) => getWorkflowCall(handlers.getWorkflow, args),
   };
 
   const unknownTool = (name: string): ToolCall => (_args) => ({

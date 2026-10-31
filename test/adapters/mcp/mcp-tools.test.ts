@@ -17,6 +17,12 @@ import {
   aWorkflowCreateRequest,
   aWorkflowCreateSuccessResponse,
   aCreateWorkflowCommand,
+  aWorkflowGetRequest,
+  aWorkflowGetSuccessResponse,
+  aPhaseGetRequest,
+  aPhaseGetSuccessResponse,
+  aGetWorkflowQuery,
+  aGetPhaseQuery,
   anUnknownToolResult,
 } from "./mcp-toolsTestFixture.ts";
 import type { MockedToolHandlers } from "./mcp-toolsTestFixture.ts";
@@ -68,6 +74,20 @@ describe("MCP tools", () => {
     });
   });
 
+  describe("phase.get", () => {
+    it("should return the phase with its state", async () => {
+      const response = await handleMessage(aPhaseGetRequest());
+
+      expect(response).toEqual(aPhaseGetSuccessResponse());
+    });
+
+    it("should hand the workflow and the phase to the handler", async () => {
+      await handleMessage(aPhaseGetRequest());
+
+      expect(handlers.getPhase.handle).toHaveBeenCalledWith(aGetPhaseQuery());
+    });
+  });
+
   describe("phase.setResult", () => {
     it("should return the phase and its state", async () => {
       const response = await handleMessage(aPhaseSetResultRequest());
@@ -107,6 +127,20 @@ describe("MCP tools", () => {
       expect(handlers.createWorkflow.handle).toHaveBeenCalledWith(
         aCreateWorkflowCommand(),
       );
+    });
+  });
+
+  describe("workflow.get", () => {
+    it("should return the workflow with its phases", async () => {
+      const response = await handleMessage(aWorkflowGetRequest());
+
+      expect(response).toEqual(aWorkflowGetSuccessResponse());
+    });
+
+    it("should hand the workflow to the handler", async () => {
+      await handleMessage(aWorkflowGetRequest());
+
+      expect(handlers.getWorkflow.handle).toHaveBeenCalledWith(aGetWorkflowQuery());
     });
   });
 
