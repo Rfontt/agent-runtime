@@ -1,5 +1,6 @@
 import type { JsonRpcRequest } from "../../../src/adapters/mcp/mcp-server.ts";
 import type { ToolResult } from "../../../src/adapters/mcp/tools/ToolResult.ts";
+import { PHASE_ADVANCE_TOOL } from "../../../src/adapters/mcp/tools/phase/advance.ts";
 import { PHASE_APPROVE_TOOL } from "../../../src/adapters/mcp/tools/phase/approve.ts";
 import { PHASE_CREATE_TOOL } from "../../../src/adapters/mcp/tools/phase/create.ts";
 import { PHASE_FIND_TOOL } from "../../../src/adapters/mcp/tools/phase/find.ts";
@@ -38,6 +39,7 @@ export const aToolsListResponse = (): Record<string, unknown> => ({
   id: 2,
   result: {
     tools: [
+      PHASE_ADVANCE_TOOL,
       PHASE_APPROVE_TOOL,
       PHASE_CREATE_TOOL,
       PHASE_FIND_TOOL,

@@ -5,6 +5,7 @@ import type { RejectPhaseHandler } from "../../../application/phase/command/Reje
 import type { SetPhaseResultHandler } from "../../../application/phase/command/SetPhaseResultHandler.ts";
 import type { StartWorkflowHandler } from "../../../application/workflow/command/StartWorkflowHandler.ts";
 import type { FindWorkflowQueryHandler } from "../../../application/workflow/query/FindWorkflowQueryHandler.ts";
+import type { AdvancePhaseHandler } from "../../../application/phase/command/AdvancePhaseHandler.ts";
 
 export type ToolHandlers = {
   addPhase: Pick<AddPhaseHandler, "handle">;
@@ -14,4 +15,5 @@ export type ToolHandlers = {
   setPhaseResult: Pick<SetPhaseResultHandler, "handle">;
   startWorkflow: Pick<StartWorkflowHandler, "handle">;
   findWorkflow: Pick<FindWorkflowQueryHandler, "handle">;
+  advancePhase: Pick<AdvancePhaseHandler, "handle">;
 };

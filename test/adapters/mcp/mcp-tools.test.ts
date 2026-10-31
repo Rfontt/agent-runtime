@@ -28,6 +28,9 @@ import {
   aWorkflowFindSuccessResponse,
   aPhaseFindRequest,
   aPhaseFindSuccessResponse,
+  aPhaseAdvanceRequest,
+  aPhaseAdvanceSuccessResponse,
+  anAdvancePhaseCommand,
   aFindWorkflowQuery,
   aFindPhaseQuery,
   anUnknownToolResult,
@@ -190,6 +193,22 @@ describe("MCP tools", () => {
       await handleMessage(aWorkflowFindRequest());
 
       expect(handlers.findWorkflow.handle).toHaveBeenCalledWith(aFindWorkflowQuery());
+    });
+  });
+
+  describe("phase.advance", () => {
+    it("should return the next phase derived from the flow", async () => {
+      const response = await handleMessage(aPhaseAdvanceRequest());
+
+      expect(response).toEqual(aPhaseAdvanceSuccessResponse());
+    });
+
+    it("should hand the workflow to the handler", async () => {
+      await handleMessage(aPhaseAdvanceRequest());
+
+      expect(handlers.advancePhase.handle).toHaveBeenCalledWith(
+        anAdvancePhaseCommand(),
+      );
     });
   });
 
