@@ -24,12 +24,12 @@ import {
   aWorkflowCreateRequest,
   aWorkflowCreateSuccessResponse,
   aCreateWorkflowCommand,
-  aWorkflowGetRequest,
-  aWorkflowGetSuccessResponse,
-  aPhaseGetRequest,
-  aPhaseGetSuccessResponse,
-  aGetWorkflowQuery,
-  aGetPhaseQuery,
+  aWorkflowFindRequest,
+  aWorkflowFindSuccessResponse,
+  aPhaseFindRequest,
+  aPhaseFindSuccessResponse,
+  aFindWorkflowQuery,
+  aFindPhaseQuery,
   anUnknownToolResult,
 } from "./mcp-toolsTestFixture.ts";
 import type { MockedToolHandlers } from "./mcp-toolsTestFixture.ts";
@@ -81,17 +81,17 @@ describe("MCP tools", () => {
     });
   });
 
-  describe("phase.get", () => {
+  describe("phase.find", () => {
     it("should return the phase with its state", async () => {
-      const response = await handleMessage(aPhaseGetRequest());
+      const response = await handleMessage(aPhaseFindRequest());
 
-      expect(response).toEqual(aPhaseGetSuccessResponse());
+      expect(response).toEqual(aPhaseFindSuccessResponse());
     });
 
     it("should hand the workflow and the phase to the handler", async () => {
-      await handleMessage(aPhaseGetRequest());
+      await handleMessage(aPhaseFindRequest());
 
-      expect(handlers.getPhase.handle).toHaveBeenCalledWith(aGetPhaseQuery());
+      expect(handlers.findPhase.handle).toHaveBeenCalledWith(aFindPhaseQuery());
     });
   });
 
@@ -179,17 +179,17 @@ describe("MCP tools", () => {
     });
   });
 
-  describe("workflow.get", () => {
+  describe("workflow.find", () => {
     it("should return the workflow with its phases", async () => {
-      const response = await handleMessage(aWorkflowGetRequest());
+      const response = await handleMessage(aWorkflowFindRequest());
 
-      expect(response).toEqual(aWorkflowGetSuccessResponse());
+      expect(response).toEqual(aWorkflowFindSuccessResponse());
     });
 
     it("should hand the workflow to the handler", async () => {
-      await handleMessage(aWorkflowGetRequest());
+      await handleMessage(aWorkflowFindRequest());
 
-      expect(handlers.getWorkflow.handle).toHaveBeenCalledWith(aGetWorkflowQuery());
+      expect(handlers.findWorkflow.handle).toHaveBeenCalledWith(aFindWorkflowQuery());
     });
   });
 

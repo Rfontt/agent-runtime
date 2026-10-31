@@ -1,20 +1,20 @@
-import type { GetWorkflowHandler } from "../../../../application/workflow/query/GetWorkflowHandler.ts";
-import type { GetWorkflowQuery } from "../../../../application/workflow/query/GetWorkflowQuery.ts";
+import type { FindWorkflowHandler } from "../../../../application/workflow/query/FindWorkflowHandler.ts";
+import type { FindWorkflowQuery } from "../../../../application/workflow/query/FindWorkflowQuery.ts";
 import { WorkflowId } from "../../../../domain/workflow/WorkflowId.ts";
-import { WORKFLOW_GET_SCHEMA } from "../schemas/workflowGetSchema.ts";
+import { WORKFLOW_FIND_SCHEMA } from "../schemas/workflowFindSchema.ts";
 import type { ToolResult } from "../ToolResult.ts";
 
-export const WORKFLOW_GET_TOOL = {
-  name: "workflow.get",
+export const WORKFLOW_FIND_TOOL = {
+  name: "workflow.find",
   description: "Reads a workflow with its phases, states and results.",
-  inputSchema: WORKFLOW_GET_SCHEMA,
+  inputSchema: WORKFLOW_FIND_SCHEMA,
 };
 
-export const getWorkflowCall = (
-  handler: Pick<GetWorkflowHandler, "handle">,
+export const findWorkflowCall = (
+  handler: Pick<FindWorkflowHandler, "handle">,
   args: Record<string, unknown>,
 ): ToolResult => {
-  const query: GetWorkflowQuery = {
+  const query: FindWorkflowQuery = {
     workflowId: new WorkflowId(args.workflowId as string),
   };
 

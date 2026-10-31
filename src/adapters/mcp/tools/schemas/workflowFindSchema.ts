@@ -1,4 +1,4 @@
-export const WORKFLOW_GET_SCHEMA = {
+export const WORKFLOW_FIND_SCHEMA = {
   type: "object",
   properties: {
     workflowId: {

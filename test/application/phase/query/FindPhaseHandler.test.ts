@@ -1,24 +1,24 @@
 import { describe, it, expect, vi } from "vitest";
-import { GetPhaseHandler } from "../../../../src/application/phase/query/GetPhaseHandler.ts";
+import { FindPhaseHandler } from "../../../../src/application/phase/query/FindPhaseHandler.ts";
 import type { WorkflowRepository } from "../../../../src/domain/workflow/WorkflowRepository.ts";
 import {
-  aGetPhaseQuery,
-  aGetPhaseProjection,
+  aFindPhaseQuery,
+  aFindPhaseProjection,
   aWorkflowWithGrillingPhase,
   anUnknownPhaseQuery,
-} from "./GetPhaseHandlerTestFixture.ts";
+} from "./FindPhaseHandlerTestFixture.ts";
 
-describe("GetPhaseHandler", () => {
+describe("FindPhaseHandler", () => {
   describe("when the phase exists", () => {
     it("should return the phase with its state and result", () => {
       const repository: WorkflowRepository = {
         findById: () => aWorkflowWithGrillingPhase(),
         save: vi.fn(),
       };
-      const handler = new GetPhaseHandler(repository);
+      const handler = new FindPhaseHandler(repository);
 
-      const result = handler.handle(aGetPhaseQuery());
-      const expected = aGetPhaseProjection();
+      const result = handler.handle(aFindPhaseQuery());
+      const expected = aFindPhaseProjection();
 
       expect(result).toEqual(expected);
     });
@@ -30,9 +30,9 @@ describe("GetPhaseHandler", () => {
         findById: () => null,
         save: vi.fn(),
       };
-      const handler = new GetPhaseHandler(repository);
+      const handler = new FindPhaseHandler(repository);
 
-      expect(() => handler.handle(aGetPhaseQuery())).toThrow("WORKFLOW_NOT_FOUND");
+      expect(() => handler.handle(aFindPhaseQuery())).toThrow("WORKFLOW_NOT_FOUND");
     });
   });
 
@@ -42,7 +42,7 @@ describe("GetPhaseHandler", () => {
         findById: () => aWorkflowWithGrillingPhase(),
         save: vi.fn(),
       };
-      const handler = new GetPhaseHandler(repository);
+      const handler = new FindPhaseHandler(repository);
 
       expect(() => handler.handle(anUnknownPhaseQuery())).toThrow("PHASE_NOT_FOUND");
     });

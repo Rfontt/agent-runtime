@@ -1,23 +1,23 @@
 import { describe, it, expect, vi } from "vitest";
-import { GetWorkflowHandler } from "../../../../src/application/workflow/query/GetWorkflowHandler.ts";
+import { FindWorkflowHandler } from "../../../../src/application/workflow/query/FindWorkflowHandler.ts";
 import type { WorkflowRepository } from "../../../../src/domain/workflow/WorkflowRepository.ts";
 import {
-  aGetWorkflowQuery,
-  aGetWorkflowProjection,
+  aFindWorkflowQuery,
+  aFindWorkflowProjection,
   aWorkflowWithGrillingPhase,
-} from "./GetWorkflowHandlerTestFixture.ts";
+} from "./FindWorkflowHandlerTestFixture.ts";
 
-describe("GetWorkflowHandler", () => {
+describe("FindWorkflowHandler", () => {
   describe("when the workflow exists", () => {
     it("should return the workflow with its phases", () => {
       const repository: WorkflowRepository = {
         findById: () => aWorkflowWithGrillingPhase(),
         save: vi.fn(),
       };
-      const handler = new GetWorkflowHandler(repository);
+      const handler = new FindWorkflowHandler(repository);
 
-      const result = handler.handle(aGetWorkflowQuery());
-      const expected = aGetWorkflowProjection();
+      const result = handler.handle(aFindWorkflowQuery());
+      const expected = aFindWorkflowProjection();
 
       expect(result).toEqual(expected);
     });
@@ -28,8 +28,8 @@ describe("GetWorkflowHandler", () => {
         findById,
         save: vi.fn(),
       };
-      const handler = new GetWorkflowHandler(repository);
-      const query = aGetWorkflowQuery();
+      const handler = new FindWorkflowHandler(repository);
+      const query = aFindWorkflowQuery();
 
       handler.handle(query);
 
@@ -43,9 +43,9 @@ describe("GetWorkflowHandler", () => {
         findById: () => null,
         save: vi.fn(),
       };
-      const handler = new GetWorkflowHandler(repository);
+      const handler = new FindWorkflowHandler(repository);
 
-      expect(() => handler.handle(aGetWorkflowQuery())).toThrow("WORKFLOW_NOT_FOUND");
+      expect(() => handler.handle(aFindWorkflowQuery())).toThrow("WORKFLOW_NOT_FOUND");
     });
   });
 });

@@ -1,4 +1,4 @@
-export const PHASE_GET_SCHEMA = {
+export const PHASE_FIND_SCHEMA = {
   type: "object",
   properties: {
     workflowId: {

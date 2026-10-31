@@ -6,16 +6,16 @@ import type { AddPhaseCommand } from "../../../src/application/phase/command/Add
 import type { AddPhaseResult } from "../../../src/application/phase/command/AddPhaseResult.ts";
 import type { ApprovePhaseCommand } from "../../../src/application/phase/command/ApprovePhaseCommand.ts";
 import type { ApprovePhaseResult } from "../../../src/application/phase/command/ApprovePhaseResult.ts";
-import type { GetPhaseQuery } from "../../../src/application/phase/query/GetPhaseQuery.ts";
-import type { GetPhaseQueryProjection } from "../../../src/application/phase/query/GetPhaseQueryProjection.ts";
+import type { FindPhaseQuery } from "../../../src/application/phase/query/FindPhaseQuery.ts";
+import type { FindPhaseQueryProjection } from "../../../src/application/phase/query/FindPhaseQueryProjection.ts";
 import type { RejectPhaseCommand } from "../../../src/application/phase/command/RejectPhaseCommand.ts";
 import type { RejectPhaseResult } from "../../../src/application/phase/command/RejectPhaseResult.ts";
 import type { SetPhaseResultCommand } from "../../../src/application/phase/command/SetPhaseResultCommand.ts";
 import type { SetPhaseResultResult } from "../../../src/application/phase/command/SetPhaseResultResult.ts";
 import type { CreateWorkflowCommand } from "../../../src/application/workflow/command/CreateWorkflowCommand.ts";
 import type { CreateWorkflowResult } from "../../../src/application/workflow/command/CreateWorkflowResult.ts";
-import type { GetWorkflowQuery } from "../../../src/application/workflow/query/GetWorkflowQuery.ts";
-import type { GetWorkflowQueryProjection } from "../../../src/application/workflow/query/GetWorkflowQueryProjection.ts";
+import type { FindWorkflowQuery } from "../../../src/application/workflow/query/FindWorkflowQuery.ts";
+import type { FindWorkflowQueryProjection } from "../../../src/application/workflow/query/FindWorkflowQueryProjection.ts";
 import { WorkflowId } from "../../../src/domain/workflow/WorkflowId.ts";
 import { PhaseId } from "../../../src/domain/phase/PhaseId.ts";
 
@@ -60,11 +60,11 @@ export const aValidPhaseRejectArgs = (): Record<string, unknown> => ({
   feedback: REJECTION_FEEDBACK,
 });
 
-export const aValidWorkflowGetArgs = (): Record<string, unknown> => ({
+export const aValidWorkflowFindArgs = (): Record<string, unknown> => ({
   workflowId: WORKFLOW_UUID,
 });
 
-export const aValidPhaseGetArgs = (): Record<string, unknown> => ({
+export const aValidPhaseFindArgs = (): Record<string, unknown> => ({
   workflowId: WORKFLOW_UUID,
   phaseId: PHASE_UUID,
 });
@@ -128,11 +128,11 @@ export const aRejectPhaseResult = (): RejectPhaseResult => ({
   feedback: REJECTION_FEEDBACK,
 });
 
-export const aGetWorkflowQuery = (): GetWorkflowQuery => ({
+export const aFindWorkflowQuery = (): FindWorkflowQuery => ({
   workflowId: new WorkflowId(WORKFLOW_UUID),
 });
 
-export const aGetWorkflowProjection = (): GetWorkflowQueryProjection => ({
+export const aFindWorkflowProjection = (): FindWorkflowQueryProjection => ({
   workflowId: new WorkflowId(WORKFLOW_UUID),
   prompt: "Create a Marketplace aggregate",
   state: "IN_PROGRESS",
@@ -146,12 +146,12 @@ export const aGetWorkflowProjection = (): GetWorkflowQueryProjection => ({
   ],
 });
 
-export const aGetPhaseQuery = (): GetPhaseQuery => ({
+export const aFindPhaseQuery = (): FindPhaseQuery => ({
   workflowId: new WorkflowId(WORKFLOW_UUID),
   phaseId: new PhaseId(PHASE_UUID),
 });
 
-export const aGetPhaseProjection = (): GetPhaseQueryProjection => ({
+export const aFindPhaseProjection = (): FindPhaseQueryProjection => ({
   workflowId: new WorkflowId(WORKFLOW_UUID),
   phase: {
     phaseId: new PhaseId(PHASE_UUID),
@@ -164,21 +164,21 @@ export const aGetPhaseProjection = (): GetPhaseQueryProjection => ({
 export type MockedToolHandlers = {
   addPhase: { handle: Mock };
   approvePhase: { handle: Mock };
-  getPhase: { handle: Mock };
+  findPhase: { handle: Mock };
   rejectPhase: { handle: Mock };
   setPhaseResult: { handle: Mock };
   createWorkflow: { handle: Mock };
-  getWorkflow: { handle: Mock };
+  findWorkflow: { handle: Mock };
 };
 
 export const aToolHandlers = (): MockedToolHandlers => ({
   addPhase: { handle: vi.fn().mockReturnValue(anAddPhaseResult()) },
   approvePhase: { handle: vi.fn().mockReturnValue(anApprovePhaseResult()) },
-  getPhase: { handle: vi.fn().mockReturnValue(aGetPhaseProjection()) },
+  findPhase: { handle: vi.fn().mockReturnValue(aFindPhaseProjection()) },
   rejectPhase: { handle: vi.fn().mockReturnValue(aRejectPhaseResult()) },
   setPhaseResult: { handle: vi.fn().mockReturnValue(aSetPhaseResultResult()) },
   createWorkflow: { handle: vi.fn().mockReturnValue(aCreateWorkflowResult()) },
-  getWorkflow: { handle: vi.fn().mockReturnValue(aGetWorkflowProjection()) },
+  findWorkflow: { handle: vi.fn().mockReturnValue(aFindWorkflowProjection()) },
 });
 
 export const aPhaseCreateRequest = ({
@@ -380,16 +380,16 @@ export const aNoPhaseAwaitingApprovalErrorResponse = ({
   },
 });
 
-export const aWorkflowGetRequest = ({
+export const aWorkflowFindRequest = ({
   id = 10,
 }: { id?: number } = {}): JsonRpcRequest => ({
   jsonrpc: "2.0",
   id,
   method: "tools/call",
-  params: { name: "workflow.get", arguments: aValidWorkflowGetArgs() },
+  params: { name: "workflow.find", arguments: aValidWorkflowFindArgs() },
 });
 
-export const aWorkflowGetSuccessResponse = ({
+export const aWorkflowFindSuccessResponse = ({
   id = 10,
 }: { id?: number } = {}): Record<string, unknown> => ({
   jsonrpc: "2.0",
@@ -416,16 +416,16 @@ export const aWorkflowGetSuccessResponse = ({
   },
 });
 
-export const aPhaseGetRequest = ({
+export const aPhaseFindRequest = ({
   id = 11,
 }: { id?: number } = {}): JsonRpcRequest => ({
   jsonrpc: "2.0",
   id,
   method: "tools/call",
-  params: { name: "phase.get", arguments: aValidPhaseGetArgs() },
+  params: { name: "phase.find", arguments: aValidPhaseFindArgs() },
 });
 
-export const aPhaseGetSuccessResponse = ({
+export const aPhaseFindSuccessResponse = ({
   id = 11,
 }: { id?: number } = {}): Record<string, unknown> => ({
   jsonrpc: "2.0",

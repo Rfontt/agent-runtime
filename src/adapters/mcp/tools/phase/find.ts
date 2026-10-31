@@ -1,21 +1,21 @@
-import type { GetPhaseHandler } from "../../../../application/phase/query/GetPhaseHandler.ts";
-import type { GetPhaseQuery } from "../../../../application/phase/query/GetPhaseQuery.ts";
+import type { FindPhaseHandler } from "../../../../application/phase/query/FindPhaseHandler.ts";
+import type { FindPhaseQuery } from "../../../../application/phase/query/FindPhaseQuery.ts";
 import { WorkflowId } from "../../../../domain/workflow/WorkflowId.ts";
 import { PhaseId } from "../../../../domain/phase/PhaseId.ts";
-import { PHASE_GET_SCHEMA } from "../schemas/phaseGetSchema.ts";
+import { PHASE_FIND_SCHEMA } from "../schemas/phaseFindSchema.ts";
 import type { ToolResult } from "../ToolResult.ts";
 
-export const PHASE_GET_TOOL = {
-  name: "phase.get",
+export const PHASE_FIND_TOOL = {
+  name: "phase.find",
   description: "Reads one phase of a workflow with its state and result.",
-  inputSchema: PHASE_GET_SCHEMA,
+  inputSchema: PHASE_FIND_SCHEMA,
 };
 
-export const getPhaseCall = (
-  handler: Pick<GetPhaseHandler, "handle">,
+export const findPhaseCall = (
+  handler: Pick<FindPhaseHandler, "handle">,
   args: Record<string, unknown>,
 ): ToolResult => {
-  const query: GetPhaseQuery = {
+  const query: FindPhaseQuery = {
     workflowId: new WorkflowId(args.workflowId as string),
     phaseId: new PhaseId(args.phaseId as string),
   };

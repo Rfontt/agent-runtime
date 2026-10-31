@@ -1,5 +1,5 @@
-import type { GetPhaseQuery } from "../../../../src/application/phase/query/GetPhaseQuery.ts";
-import type { GetPhaseQueryProjection } from "../../../../src/application/phase/query/GetPhaseQueryProjection.ts";
+import type { FindPhaseQuery } from "../../../../src/application/phase/query/FindPhaseQuery.ts";
+import type { FindPhaseQueryProjection } from "../../../../src/application/phase/query/FindPhaseQueryProjection.ts";
 import { WorkflowId } from "../../../../src/domain/workflow/WorkflowId.ts";
 import { PhaseId } from "../../../../src/domain/phase/PhaseId.ts";
 import { Workflow } from "../../../../src/domain/workflow/Workflow.ts";
@@ -28,17 +28,17 @@ export const aWorkflowWithGrillingPhase = (): Workflow =>
     "IN_PROGRESS",
   );
 
-export const aGetPhaseQuery = (): GetPhaseQuery => ({
+export const aFindPhaseQuery = (): FindPhaseQuery => ({
   workflowId: GRILLING_WORKFLOW_ID,
   phaseId: GRILLING_PHASE_ID,
 });
 
-export const anUnknownPhaseQuery = (): GetPhaseQuery => ({
+export const anUnknownPhaseQuery = (): FindPhaseQuery => ({
   workflowId: GRILLING_WORKFLOW_ID,
   phaseId: UNKNOWN_PHASE_ID,
 });
 
-export const aGetPhaseProjection = (): GetPhaseQueryProjection => ({
+export const aFindPhaseProjection = (): FindPhaseQueryProjection => ({
   workflowId: GRILLING_WORKFLOW_ID,
   phase: {
     phaseId: GRILLING_PHASE_ID,
