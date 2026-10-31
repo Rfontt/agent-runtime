@@ -5,9 +5,11 @@ import { Phase } from "../../../src/domain/phase/Phase.ts";
 import {
   GRILLING_PHASE_ID,
   PLANNING_PHASE_ID,
+  REJECTION_FEEDBACK,
   aGrillMeResult,
   aPhase,
   aPhaseWithResult,
+  aReprovedPhaseWithResult,
   anInProgressPhase,
   anInProgressPhaseWithResult,
   anApprovedPhaseWithResult,
@@ -57,11 +59,81 @@ describe("Phase", () => {
     });
   });
 
+  describe("submit", () => {
+    it("should move an in progress phase with a result to awaiting approval", () => {
+      const phase = anInProgressPhaseWithResult();
+
+      expect(phase.submit()).toEqual(aPhaseWithResult());
+    });
+
+    it("should reject a phase without a result", () => {
+      const phase = anInProgressPhase();
+
+      expect(() => phase.submit()).toThrow("Cannot submit phase: result is required");
+    });
+
+    it("should reject a phase that is not in progress", () => {
+      const phase = aPhaseWithResult();
+
+      expect(() => phase.submit()).toThrow(
+        "Cannot submit phase: phase is not in progress",
+      );
+    });
+
+    it("should not mutate the original Phase", () => {
+      const phase = anInProgressPhaseWithResult();
+
+      phase.submit();
+
+      expect(phase).toEqual(anInProgressPhaseWithResult());
+    });
+  });
+
   describe("approve", () => {
     it("should carry the result field through approval", () => {
       const phase = aPhaseWithResult();
 
       expect(phase.approve()).toEqual(anApprovedPhaseWithResult());
+    });
+
+    it("should reject a phase that is not awaiting approval", () => {
+      const phase = anInProgressPhaseWithResult();
+
+      expect(() => phase.approve()).toThrow(
+        "Cannot approve phase: phase is not awaiting approval",
+      );
+    });
+  });
+
+  describe("reject", () => {
+    it("should move an awaiting phase to REPROVED keeping the result and the feedback", () => {
+      const phase = aPhaseWithResult();
+
+      expect(phase.reject(REJECTION_FEEDBACK)).toEqual(aReprovedPhaseWithResult());
+    });
+
+    it("should reject a phase without feedback", () => {
+      const phase = aPhaseWithResult();
+
+      expect(() => phase.reject("  ")).toThrow(
+        "Cannot reject phase: feedback is required",
+      );
+    });
+
+    it("should reject a phase that is not awaiting approval", () => {
+      const phase = anInProgressPhaseWithResult();
+
+      expect(() => phase.reject(REJECTION_FEEDBACK)).toThrow(
+        "Cannot reject phase: phase is not awaiting approval",
+      );
+    });
+
+    it("should not mutate the original Phase", () => {
+      const phase = aPhaseWithResult();
+
+      phase.reject(REJECTION_FEEDBACK);
+
+      expect(phase).toEqual(aPhaseWithResult());
     });
   });
 
