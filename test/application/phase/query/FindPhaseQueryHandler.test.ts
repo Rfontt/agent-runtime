@@ -1,21 +1,21 @@
 import { describe, it, expect, vi } from "vitest";
-import { FindPhaseHandler } from "../../../../src/application/phase/query/FindPhaseHandler.ts";
+import { FindPhaseQueryHandler } from "../../../../src/application/phase/query/FindPhaseQueryHandler.ts";
 import type { WorkflowRepository } from "../../../../src/domain/workflow/WorkflowRepository.ts";
 import {
   aFindPhaseQuery,
   aFindPhaseProjection,
   aWorkflowWithGrillingPhase,
   anUnknownPhaseQuery,
-} from "./FindPhaseHandlerTestFixture.ts";
+} from "./FindPhaseQueryHandlerTestFixture.ts";
 
-describe("FindPhaseHandler", () => {
+describe("FindPhaseQueryHandler", () => {
   describe("when the phase exists", () => {
     it("should return the phase with its state and result", () => {
       const repository: WorkflowRepository = {
         findById: () => aWorkflowWithGrillingPhase(),
         save: vi.fn(),
       };
-      const handler = new FindPhaseHandler(repository);
+      const handler = new FindPhaseQueryHandler(repository);
 
       const result = handler.handle(aFindPhaseQuery());
       const expected = aFindPhaseProjection();
@@ -30,7 +30,7 @@ describe("FindPhaseHandler", () => {
         findById: () => null,
         save: vi.fn(),
       };
-      const handler = new FindPhaseHandler(repository);
+      const handler = new FindPhaseQueryHandler(repository);
 
       expect(() => handler.handle(aFindPhaseQuery())).toThrow("WORKFLOW_NOT_FOUND");
     });
@@ -42,7 +42,7 @@ describe("FindPhaseHandler", () => {
         findById: () => aWorkflowWithGrillingPhase(),
         save: vi.fn(),
       };
-      const handler = new FindPhaseHandler(repository);
+      const handler = new FindPhaseQueryHandler(repository);
 
       expect(() => handler.handle(anUnknownPhaseQuery())).toThrow("PHASE_NOT_FOUND");
     });

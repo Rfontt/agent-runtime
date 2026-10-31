@@ -1,10 +1,10 @@
 import { AddPhaseHandler } from "../../application/phase/command/AddPhaseHandler.ts";
-import { FindPhaseHandler } from "../../application/phase/query/FindPhaseHandler.ts";
+import { FindPhaseQueryHandler } from "../../application/phase/query/FindPhaseQueryHandler.ts";
 import { ApprovePhaseHandler } from "../../application/phase/command/ApprovePhaseHandler.ts";
 import { RejectPhaseHandler } from "../../application/phase/command/RejectPhaseHandler.ts";
 import { SetPhaseResultHandler } from "../../application/phase/command/SetPhaseResultHandler.ts";
 import { StartWorkflowHandler } from "../../application/workflow/command/StartWorkflowHandler.ts";
-import { FindWorkflowHandler } from "../../application/workflow/query/FindWorkflowHandler.ts";
+import { FindWorkflowQueryHandler } from "../../application/workflow/query/FindWorkflowQueryHandler.ts";
 import { WorkflowFileRepository } from "../../adapters/repository/WorkflowFileRepository.ts";
 import { PhaseFileRepository } from "../../adapters/repository/PhaseFileRepository.ts";
 import { MCP_TOOLS } from "../../adapters/mcp/McpTools.ts";
@@ -21,12 +21,12 @@ const phaseRepository = new PhaseFileRepository(BASE_PATH, [
 
 const callTool = createToolDispatch({
   addPhase: new AddPhaseHandler(repository),
-  findPhase: new FindPhaseHandler(repository),
+  findPhase: new FindPhaseQueryHandler(repository),
   approvePhase: new ApprovePhaseHandler(repository),
   rejectPhase: new RejectPhaseHandler(repository),
   setPhaseResult: new SetPhaseResultHandler(phaseRepository),
   startWorkflow: new StartWorkflowHandler(repository),
-  findWorkflow: new FindWorkflowHandler(repository),
+  findWorkflow: new FindWorkflowQueryHandler(repository),
 });
 
 run(buildMessageHandler(MCP_TOOLS, callTool));

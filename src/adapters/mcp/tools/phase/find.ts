@@ -1,4 +1,4 @@
-import type { FindPhaseHandler } from "../../../../application/phase/query/FindPhaseHandler.ts";
+import type { FindPhaseQueryHandler } from "../../../../application/phase/query/FindPhaseQueryHandler.ts";
 import type { FindPhaseQuery } from "../../../../application/phase/query/FindPhaseQuery.ts";
 import { WorkflowId } from "../../../../domain/workflow/WorkflowId.ts";
 import { PhaseId } from "../../../../domain/phase/PhaseId.ts";
@@ -12,7 +12,7 @@ export const PHASE_FIND_TOOL = {
 };
 
 export const findPhaseCall = (
-  handler: Pick<FindPhaseHandler, "handle">,
+  handler: Pick<FindPhaseQueryHandler, "handle">,
   args: Record<string, unknown>,
 ): ToolResult => {
   const query: FindPhaseQuery = {

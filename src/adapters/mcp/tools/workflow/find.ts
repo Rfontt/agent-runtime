@@ -1,4 +1,4 @@
-import type { FindWorkflowHandler } from "../../../../application/workflow/query/FindWorkflowHandler.ts";
+import type { FindWorkflowQueryHandler } from "../../../../application/workflow/query/FindWorkflowQueryHandler.ts";
 import type { FindWorkflowQuery } from "../../../../application/workflow/query/FindWorkflowQuery.ts";
 import { WorkflowId } from "../../../../domain/workflow/WorkflowId.ts";
 import { WORKFLOW_FIND_SCHEMA } from "../schemas/workflowFindSchema.ts";
@@ -11,7 +11,7 @@ export const WORKFLOW_FIND_TOOL = {
 };
 
 export const findWorkflowCall = (
-  handler: Pick<FindWorkflowHandler, "handle">,
+  handler: Pick<FindWorkflowQueryHandler, "handle">,
   args: Record<string, unknown>,
 ): ToolResult => {
   const query: FindWorkflowQuery = {
