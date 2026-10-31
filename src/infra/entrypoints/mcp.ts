@@ -1,8 +1,10 @@
-import { AddPhaseHandler } from "../../application/phase/AddPhaseHandler.ts";
-import { ApprovePhaseHandler } from "../../application/phase/ApprovePhaseHandler.ts";
-import { RejectPhaseHandler } from "../../application/phase/RejectPhaseHandler.ts";
-import { SetPhaseResultHandler } from "../../application/phase/SetPhaseResultHandler.ts";
-import { CreateWorkflowHandler } from "../../application/workflow/CreateWorkflowHandler.ts";
+import { AddPhaseHandler } from "../../application/phase/command/AddPhaseHandler.ts";
+import { FindPhaseQueryHandler } from "../../application/phase/query/FindPhaseQueryHandler.ts";
+import { ApprovePhaseHandler } from "../../application/phase/command/ApprovePhaseHandler.ts";
+import { RejectPhaseHandler } from "../../application/phase/command/RejectPhaseHandler.ts";
+import { SetPhaseResultHandler } from "../../application/phase/command/SetPhaseResultHandler.ts";
+import { StartWorkflowHandler } from "../../application/workflow/command/StartWorkflowHandler.ts";
+import { FindWorkflowQueryHandler } from "../../application/workflow/query/FindWorkflowQueryHandler.ts";
 import { WorkflowFileRepository } from "../../adapters/repository/WorkflowFileRepository.ts";
 import { PhaseFileRepository } from "../../adapters/repository/PhaseFileRepository.ts";
 import { MCP_TOOLS } from "../../adapters/mcp/McpTools.ts";
@@ -19,10 +21,12 @@ const phaseRepository = new PhaseFileRepository(BASE_PATH, [
 
 const callTool = createToolDispatch({
   addPhase: new AddPhaseHandler(repository),
+  findPhase: new FindPhaseQueryHandler(repository),
   approvePhase: new ApprovePhaseHandler(repository),
   rejectPhase: new RejectPhaseHandler(repository),
   setPhaseResult: new SetPhaseResultHandler(phaseRepository),
-  createWorkflow: new CreateWorkflowHandler(repository),
+  startWorkflow: new StartWorkflowHandler(repository),
+  findWorkflow: new FindWorkflowQueryHandler(repository),
 });
 
 run(buildMessageHandler(MCP_TOOLS, callTool));

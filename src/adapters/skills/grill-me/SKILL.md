@@ -43,10 +43,10 @@ the gate skipped when it did. Use `--json` for `{triggers, grill, reason, skippe
 - Non-empty triggers — continue. Always pipe the prompt through stdin when it contains
   quotes or line breaks: `detect-triggers.py - < prompt.txt`.
 
-### 2. Create the workflow
+### 2. Start the workflow
 
 ```bash
-python3 .agents/skills/grill-me/scripts/create-workflow.py "<original user prompt>"
+python3 .agents/skills/grill-me/scripts/start-workflow.py "<original user prompt>"
 ```
 
 Returns `{"workflowId": "...", "phaseId": "...", "phaseType": "GRILLING", "state": "IN_PROGRESS"}`.

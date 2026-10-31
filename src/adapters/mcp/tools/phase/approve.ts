@@ -1,5 +1,5 @@
-import type { ApprovePhaseHandler } from "../../../../application/phase/ApprovePhaseHandler.ts";
-import type { ApprovePhaseCommand } from "../../../../application/phase/ApprovePhaseCommand.ts";
+import type { ApprovePhaseHandler } from "../../../../application/phase/command/ApprovePhaseHandler.ts";
+import type { ApprovePhaseCommand } from "../../../../application/phase/command/ApprovePhaseCommand.ts";
 import { WorkflowId } from "../../../../domain/workflow/WorkflowId.ts";
 import { PHASE_APPROVE_SCHEMA } from "../schemas/phaseApproveSchema.ts";
 import type { ToolResult } from "../ToolResult.ts";
