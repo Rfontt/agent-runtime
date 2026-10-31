@@ -2,3 +2,5 @@ node_modules/
 .agent-runtime/workflows/
 .hermes/
 .agents/
+__pycache__/
+*.pyc

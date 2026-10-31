@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "a1b2c3d4-e5f6-4890-abcd-ef1234567890",
+  "phaseId": "b2c3d4e5-f6a7-4901-bcde-f12345678901",
+  "answers": [
+    {
+      "question_id": "is_new",
+      "question": "Does the change create something NEW or modify something that exists?",
+      "answer": "new"
+    },
+    {
+      "question_id": "touches_domain",
+      "question": "Does it touch the domain (aggregate, event, value object)?",
+      "answer": "yes"
+    },
+    {
+      "question_id": "touches_application",
+      "question": "Does it touch the application layer (command/query/event handler)?",
+      "answer": "yes"
+    },
+    {
+      "question_id": "touches_adapters",
+      "question": "Does it touch the adapters (HTTP endpoint, downstream client)?",
+      "answer": "yes"
+    },
+    {
+      "question_id": "command_side",
+      "question": "Is it write-side only (command handler), or does it also expose an HTTP endpoint?",
+      "answer": "with_endpoint"
+    },
+    {
+      "question_id": "endpoint_errors",
+      "question": "Which domain errors can this endpoint return, and which HTTP status for each?",
+      "answer": [
+        {"error": "PRODUCT_NOT_FOUND", "status": 404, "message": "Product not found"},
+        {"error": "PRODUCT_ALREADY_EXISTS", "status": 409, "message": "Product already exists"}
+      ]
+    }
+  ],
+  "team": [
+    {
+      "agent": "domain",
+      "layer": "domain",
+      "skills": ["create-aggregate", "test-domain"],
+      "waits_for": []
+    },
+    {
+      "agent": "application",
+      "layer": "application",
+      "skills": ["create-command-handler", "test-application"],
+      "waits_for": ["domain"]
+    },
+    {
+      "agent": "adapters",
+      "layer": "adapters",
+      "skills": ["http-create-endpoint", "test-adapter", "test-go-advanced"],
+      "waits_for": ["domain"]
+    }
+  ],
+  "errorCatalog": [
+    {"error": "PRODUCT_NOT_FOUND", "status": 404, "message": "Product not found"},
+    {"error": "PRODUCT_ALREADY_EXISTS", "status": 409, "message": "Product already exists"}
+  ],
+  "isolation": "Each agent runs as an ISOLATED subagent; the only context handed to a later phase is the CONTRACT.",
+  "createdAt": "2025-10-25T15:30:00Z"
+}

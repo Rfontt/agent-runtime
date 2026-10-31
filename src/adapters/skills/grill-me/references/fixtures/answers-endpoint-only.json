@@ -1,0 +1,9 @@
+{
+  "is_new": "modify",
+  "touches_domain": "no",
+  "touches_application": "no",
+  "touches_adapters": "yes",
+  "endpoint_errors": [
+    {"error": "PRODUCT_NOT_FOUND", "status": 404, "message": "Product not found"}
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "is_new": "new",
+  "touches_domain": "yes",
+  "touches_application": "yes",
+  "touches_adapters": "no",
+  "command_side": "banana"
+}

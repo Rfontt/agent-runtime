@@ -1,0 +1,187 @@
+{
+  "meta": {
+    "version": "0.3",
+    "contractVersion": 1
+  },
+  "gate": {
+    "run_when": "The request introduces new behaviour or is ambiguous: a new or changed command, domain event, aggregate, repository port, HTTP endpoint, downstream integration, schema migration or read model.",
+    "skip_when": "Clear, local changes: a one-file bug fix, rename, version bump, formatting, documentation.",
+    "skip_keywords": ["typo", "rename", "bump", "format", "lint", "readme", "whitespace", "cosmetic"]
+  },
+  "common_questions": [
+    {
+      "id": "is_new",
+      "question": "Does the change create something NEW or modify something that exists?",
+      "options": ["new", "modify"]
+    },
+    {
+      "id": "touches_domain",
+      "question": "Does it touch the domain (aggregate, event, value object)?",
+      "options": ["yes", "no"]
+    },
+    {
+      "id": "touches_application",
+      "question": "Does it touch the application layer (command/query/event handler)?",
+      "options": ["yes", "no"]
+    },
+    {
+      "id": "touches_adapters",
+      "question": "Does it touch the adapters (HTTP endpoint, downstream client)?",
+      "options": ["yes", "no"]
+    }
+  ],
+  "triggers": [
+    {
+      "term": "command",
+      "keywords": ["command", "handler", "use case", "usecase", "create", "update", "delete"],
+      "layers": ["application"],
+      "questions": [
+        {
+          "id": "command_side",
+          "question": "Is it write-side only (command handler), or does it also expose an HTTP endpoint?",
+          "options": ["write_only", "with_endpoint"]
+        }
+      ]
+    },
+    {
+      "term": "event",
+      "keywords": ["event", "publish", "subscribe", "domain event"],
+      "layers": ["domain", "application"],
+      "questions": [
+        {
+          "id": "event_kind",
+          "question": "Is the event NEW, or a modification of an already published one?",
+          "options": ["new", "modify_published"],
+          "note": "If modify_published: never change a published event, create a new version."
+        }
+      ]
+    },
+    {
+      "term": "aggregate",
+      "keywords": ["aggregate", "entity", "root", "value object"],
+      "layers": ["domain"],
+      "questions": [
+        {
+          "id": "aggregate_scope",
+          "question": "A whole new aggregate, or a point change to an existing one?",
+          "options": ["new_aggregate", "change_existing"]
+        }
+      ]
+    },
+    {
+      "term": "repository",
+      "keywords": ["repository", "port", "interface", "persist"],
+      "layers": ["domain", "adapters"],
+      "questions": [
+        {
+          "id": "repo_scope",
+          "question": "Only the interface (port), or the adapter implementation as well?",
+          "options": ["port_only", "port_and_adapter"]
+        }
+      ]
+    },
+    {
+      "term": "endpoint",
+      "keywords": ["endpoint", "route", "http status", "rest controller"],
+      "layers": ["adapters"],
+      "questions": [
+        {
+          "id": "endpoint_errors",
+          "question": "Which domain errors can this endpoint return, and which HTTP status for each?",
+          "options": ["structured"],
+          "note": "If the aggregate and command already exist: scan the existing exceptions, suggest the list, and let the user approve or adjust it."
+        }
+      ]
+    },
+    {
+      "term": "downstream",
+      "keywords": ["downstream", "integration", "external", "client", "rest", "third-party"],
+      "layers": ["adapters"],
+      "questions": [
+        {
+          "id": "downstream_kind",
+          "question": "Is the downstream called over REST, or does it consume events (Kafka)?",
+          "options": ["rest", "events"]
+        },
+        {
+          "id": "downstream_spec",
+          "question": "Paste the downstream contract (curl, open-spec, or OpenAPI):",
+          "options": ["free_text"]
+        },
+        {
+          "id": "downstream_mapping",
+          "question": "Does the downstream data need mapping into the domain (ACL)?",
+          "options": ["yes", "no"]
+        },
+        {
+          "id": "endpoint_errors",
+          "question": "Which domain errors can this endpoint return, and which HTTP status for each?",
+          "options": ["structured"],
+          "note": "If the aggregate and command already exist: scan the existing exceptions, suggest the list, and let the user approve or adjust it."
+        }
+      ]
+    },
+    {
+      "term": "read_model",
+      "keywords": ["read model", "projection", "query", "view"],
+      "layers": ["application", "adapters"],
+      "questions": [
+        {
+          "id": "rm_kind",
+          "question": "New query handler, new projection, or both?",
+          "options": ["query_handler", "projection", "both"]
+        }
+      ]
+    },
+    {
+      "term": "migration",
+      "keywords": ["migration", "schema", "ddl", "database"],
+      "layers": ["adapters"],
+      "questions": [
+        {
+          "id": "migration_ddl",
+          "question": "Describe the schema change or paste the DDL:",
+          "options": ["free_text"]
+        },
+        {
+          "id": "migration_read_model",
+          "question": "Does the change affect the existing read model / projections?",
+          "options": ["yes", "no"]
+        }
+      ]
+    },
+    {
+      "term": "tests",
+      "keywords": ["test", "spec", "unit test", "integration test"],
+      "layers": [],
+      "questions": [
+        {
+          "id": "test_kind",
+          "question": "Which kind of test? (domain unit, handler, integration)",
+          "options": ["unit_domain", "handler", "integration"]
+        }
+      ]
+    }
+  ],
+  "layer_skills": {
+    "domain": {
+      "role": "domain specialist - aggregate roots, domain events, value objects, repository ports",
+      "skills": ["create-aggregate", "test-domain"],
+      "waits_for": [],
+      "delivers": "updated domain contracts: aggregates, events, value objects, repository ports (sources + tests)"
+    },
+    "application": {
+      "role": "application specialist - command/query/event handlers",
+      "skills": ["create-command-handler", "test-application"],
+      "waits_for": ["domain"],
+      "delivers": "handlers wired to the domain contracts (sources + tests)"
+    },
+    "adapters": {
+      "role": "adapter specialist - HTTP endpoints, downstream clients",
+      "skills": ["http-create-endpoint", "test-adapter", "test-go-advanced"],
+      "waits_for": ["domain"],
+      "delivers": "HTTP endpoints, downstream client (sources + tests)"
+    }
+  },
+  "isolation": "Each agent runs as an ISOLATED subagent; the only context handed to a later phase is the CONTRACT (file list + public signatures of the previous phase), never shared context or full codebase."
+}
