@@ -1,6 +1,6 @@
 import { StartWorkflowHandler } from "../../../../src/application/workflow/command/StartWorkflowHandler.ts";
 import type { StartWorkflowCommand } from "../../../../src/application/workflow/command/StartWorkflowCommand.ts";
-import type { StartWorkflowResult } from "../../../../src/application/workflow/command/StartWorkflowResult.ts";
+import type { StartWorkflowCommandResult } from "../../../../src/application/workflow/command/StartWorkflowCommandResult.ts";
 import { WorkflowId } from "../../../../src/domain/workflow/WorkflowId.ts";
 import { PhaseId } from "../../../../src/domain/phase/PhaseId.ts";
 
@@ -11,7 +11,7 @@ export const aStartWorkflowCommand = (): StartWorkflowCommand => ({
   prompt: "test prompt",
 });
 
-export const aStartWorkflowResult = (): StartWorkflowResult => ({
+export const aStartWorkflowCommandResult = (): StartWorkflowCommandResult => ({
   workflowId: new WorkflowId(WORKFLOW_UUID),
   phaseId: new PhaseId(PHASE_UUID),
   phaseType: "GRILLING",

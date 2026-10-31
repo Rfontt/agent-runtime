@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { StartWorkflowHandler } from "../../../../src/application/workflow/command/StartWorkflowHandler.ts";
 import type { WorkflowRepository } from "../../../../src/domain/workflow/WorkflowRepository.ts";
-import { aStartWorkflowCommand, aStartWorkflowResult } from "./StartWorkflowHandlerTestFixture.ts";
+import { aStartWorkflowCommand, aStartWorkflowCommandResult } from "./StartWorkflowHandlerTestFixture.ts";
 
 const WORKFLOW_UUID = "a1b2c3d4-e5f6-4890-abcd-ef1234567890";
 const PHASE_UUID = "b2c3d4e5-f6a7-4901-bcde-f12345678901";
@@ -20,7 +20,7 @@ describe("StartWorkflowHandler", () => {
       const command = aStartWorkflowCommand();
 
       const result = handler.handle(command);
-      const expected = aStartWorkflowResult();
+      const expected = aStartWorkflowCommandResult();
 
       expect(result).toEqual(expected);
     });

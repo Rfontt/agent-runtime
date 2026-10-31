@@ -3,17 +3,17 @@ import type { Mock } from "vitest";
 import type { JsonRpcRequest } from "../../../src/adapters/mcp/mcp-server.ts";
 import type { ToolResult } from "../../../src/adapters/mcp/tools/ToolResult.ts";
 import type { AddPhaseCommand } from "../../../src/application/phase/command/AddPhaseCommand.ts";
-import type { AddPhaseResult } from "../../../src/application/phase/command/AddPhaseResult.ts";
+import type { AddPhaseCommandResult } from "../../../src/application/phase/command/AddPhaseCommandResult.ts";
 import type { ApprovePhaseCommand } from "../../../src/application/phase/command/ApprovePhaseCommand.ts";
-import type { ApprovePhaseResult } from "../../../src/application/phase/command/ApprovePhaseResult.ts";
+import type { ApprovePhaseCommandResult } from "../../../src/application/phase/command/ApprovePhaseCommandResult.ts";
 import type { FindPhaseQuery } from "../../../src/application/phase/query/FindPhaseQuery.ts";
 import type { FindPhaseQueryProjection } from "../../../src/application/phase/query/FindPhaseQueryProjection.ts";
 import type { RejectPhaseCommand } from "../../../src/application/phase/command/RejectPhaseCommand.ts";
-import type { RejectPhaseResult } from "../../../src/application/phase/command/RejectPhaseResult.ts";
+import type { RejectPhaseCommandResult } from "../../../src/application/phase/command/RejectPhaseCommandResult.ts";
 import type { SetPhaseResultCommand } from "../../../src/application/phase/command/SetPhaseResultCommand.ts";
-import type { SetPhaseResultResult } from "../../../src/application/phase/command/SetPhaseResultResult.ts";
+import type { SetPhaseResultCommandResult } from "../../../src/application/phase/command/SetPhaseResultCommandResult.ts";
 import type { StartWorkflowCommand } from "../../../src/application/workflow/command/StartWorkflowCommand.ts";
-import type { StartWorkflowResult } from "../../../src/application/workflow/command/StartWorkflowResult.ts";
+import type { StartWorkflowCommandResult } from "../../../src/application/workflow/command/StartWorkflowCommandResult.ts";
 import type { FindWorkflowQuery } from "../../../src/application/workflow/query/FindWorkflowQuery.ts";
 import type { FindWorkflowQueryProjection } from "../../../src/application/workflow/query/FindWorkflowQueryProjection.ts";
 import { WorkflowId } from "../../../src/domain/workflow/WorkflowId.ts";
@@ -74,7 +74,7 @@ export const anAddPhaseCommand = (): AddPhaseCommand => ({
   phaseType: "PLANNING",
 });
 
-export const anAddPhaseResult = (): AddPhaseResult => ({
+export const anAddPhaseCommandResult = (): AddPhaseCommandResult => ({
   workflowId: new WorkflowId(WORKFLOW_UUID),
   phaseId: new PhaseId(PHASE_UUID),
   phaseType: "PLANNING",
@@ -87,7 +87,7 @@ export const aSetPhaseResultCommand = (): SetPhaseResultCommand => ({
   result: aGrillMeResult(),
 });
 
-export const aSetPhaseResultResult = (): SetPhaseResultResult => ({
+export const aSetPhaseResultCommandResult = (): SetPhaseResultCommandResult => ({
   phaseId: new PhaseId(PHASE_UUID),
   workflowId: new WorkflowId(WORKFLOW_UUID),
   state: "AWAITING_APPROVAL",
@@ -97,7 +97,7 @@ export const aStartWorkflowCommand = (): StartWorkflowCommand => ({
   prompt: "Create a Marketplace aggregate",
 });
 
-export const aStartWorkflowResult = (): StartWorkflowResult => ({
+export const aStartWorkflowCommandResult = (): StartWorkflowCommandResult => ({
   workflowId: new WorkflowId(WORKFLOW_UUID),
   phaseId: new PhaseId(PHASE_UUID),
   phaseType: "GRILLING",
@@ -108,7 +108,7 @@ export const anApprovePhaseCommand = (): ApprovePhaseCommand => ({
   workflowId: new WorkflowId(WORKFLOW_UUID),
 });
 
-export const anApprovePhaseResult = (): ApprovePhaseResult => ({
+export const anApprovePhaseCommandResult = (): ApprovePhaseCommandResult => ({
   workflowId: new WorkflowId(WORKFLOW_UUID),
   phaseId: new PhaseId(PHASE_UUID),
   previousState: "AWAITING_APPROVAL",
@@ -120,7 +120,7 @@ export const aRejectPhaseCommand = (): RejectPhaseCommand => ({
   feedback: REJECTION_FEEDBACK,
 });
 
-export const aRejectPhaseResult = (): RejectPhaseResult => ({
+export const aRejectPhaseCommandResult = (): RejectPhaseCommandResult => ({
   workflowId: new WorkflowId(WORKFLOW_UUID),
   phaseId: new PhaseId(PHASE_UUID),
   previousState: "AWAITING_APPROVAL",
@@ -172,12 +172,12 @@ export type MockedToolHandlers = {
 };
 
 export const aToolHandlers = (): MockedToolHandlers => ({
-  addPhase: { handle: vi.fn().mockReturnValue(anAddPhaseResult()) },
-  approvePhase: { handle: vi.fn().mockReturnValue(anApprovePhaseResult()) },
+  addPhase: { handle: vi.fn().mockReturnValue(anAddPhaseCommandResult()) },
+  approvePhase: { handle: vi.fn().mockReturnValue(anApprovePhaseCommandResult()) },
   findPhase: { handle: vi.fn().mockReturnValue(aFindPhaseProjection()) },
-  rejectPhase: { handle: vi.fn().mockReturnValue(aRejectPhaseResult()) },
-  setPhaseResult: { handle: vi.fn().mockReturnValue(aSetPhaseResultResult()) },
-  startWorkflow: { handle: vi.fn().mockReturnValue(aStartWorkflowResult()) },
+  rejectPhase: { handle: vi.fn().mockReturnValue(aRejectPhaseCommandResult()) },
+  setPhaseResult: { handle: vi.fn().mockReturnValue(aSetPhaseResultCommandResult()) },
+  startWorkflow: { handle: vi.fn().mockReturnValue(aStartWorkflowCommandResult()) },
   findWorkflow: { handle: vi.fn().mockReturnValue(aFindWorkflowProjection()) },
 });
 

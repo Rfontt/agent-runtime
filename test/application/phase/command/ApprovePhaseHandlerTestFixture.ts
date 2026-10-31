@@ -1,5 +1,5 @@
 import type { ApprovePhaseCommand } from "../../../../src/application/phase/command/ApprovePhaseCommand.ts";
-import type { ApprovePhaseResult } from "../../../../src/application/phase/command/ApprovePhaseResult.ts";
+import type { ApprovePhaseCommandResult } from "../../../../src/application/phase/command/ApprovePhaseCommandResult.ts";
 import { WorkflowId } from "../../../../src/domain/workflow/WorkflowId.ts";
 import { PhaseId } from "../../../../src/domain/phase/PhaseId.ts";
 import { Workflow } from "../../../../src/domain/workflow/Workflow.ts";
@@ -28,7 +28,7 @@ export const anApprovePhaseCommand = (): ApprovePhaseCommand => ({
   workflowId: WORKFLOW_ID,
 });
 
-export const anApprovePhaseResult = (): ApprovePhaseResult => ({
+export const anApprovePhaseCommandResult = (): ApprovePhaseCommandResult => ({
   workflowId: WORKFLOW_ID,
   phaseId: AWAITING_PHASE_ID,
   previousState: "AWAITING_APPROVAL",

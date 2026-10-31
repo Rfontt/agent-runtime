@@ -4,7 +4,7 @@ import type { WorkflowRepository } from "../../../../src/domain/workflow/Workflo
 import {
   REJECTION_FEEDBACK,
   aRejectPhaseCommand,
-  aRejectPhaseResult,
+  aRejectPhaseCommandResult,
   aWorkflowWithAwaitingApprovalPhase,
   aWorkflowWithApprovedPhase,
 } from "./RejectPhaseHandlerTestFixture.ts";
@@ -20,7 +20,7 @@ describe("RejectPhaseHandler", () => {
       const command = aRejectPhaseCommand();
 
       const result = handler.handle(command);
-      const expected = aRejectPhaseResult();
+      const expected = aRejectPhaseCommandResult();
 
       expect(result).toEqual(expected);
     });

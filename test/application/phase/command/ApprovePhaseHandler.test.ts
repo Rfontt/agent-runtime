@@ -3,7 +3,7 @@ import { ApprovePhaseHandler } from "../../../../src/application/phase/command/A
 import type { WorkflowRepository } from "../../../../src/domain/workflow/WorkflowRepository.ts";
 import {
   anApprovePhaseCommand,
-  anApprovePhaseResult,
+  anApprovePhaseCommandResult,
   aWorkflowWithAwaitingApprovalPhase,
   aWorkflowWithApprovedPhase,
 } from "./ApprovePhaseHandlerTestFixture.ts";
@@ -19,7 +19,7 @@ describe("ApprovePhaseHandler", () => {
       const command = anApprovePhaseCommand();
 
       const result = handler.handle(command);
-      const expected = anApprovePhaseResult();
+      const expected = anApprovePhaseCommandResult();
 
       expect(result).toEqual(expected);
     });

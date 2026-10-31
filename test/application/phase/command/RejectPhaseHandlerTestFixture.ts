@@ -1,5 +1,5 @@
 import type { RejectPhaseCommand } from "../../../../src/application/phase/command/RejectPhaseCommand.ts";
-import type { RejectPhaseResult } from "../../../../src/application/phase/command/RejectPhaseResult.ts";
+import type { RejectPhaseCommandResult } from "../../../../src/application/phase/command/RejectPhaseCommandResult.ts";
 import { WorkflowId } from "../../../../src/domain/workflow/WorkflowId.ts";
 import { PhaseId } from "../../../../src/domain/phase/PhaseId.ts";
 import { Workflow } from "../../../../src/domain/workflow/Workflow.ts";
@@ -30,7 +30,7 @@ export const aRejectPhaseCommand = (): RejectPhaseCommand => ({
   feedback: REJECTION_FEEDBACK,
 });
 
-export const aRejectPhaseResult = (): RejectPhaseResult => ({
+export const aRejectPhaseCommandResult = (): RejectPhaseCommandResult => ({
   workflowId: WORKFLOW_ID,
   phaseId: AWAITING_PHASE_ID,
   previousState: "AWAITING_APPROVAL",

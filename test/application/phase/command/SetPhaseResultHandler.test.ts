@@ -5,7 +5,7 @@ import {
   aPhaseResult,
   aSetPhaseResultCommand,
   aSetPhaseResultRequest,
-  aSetPhaseResultResult,
+  aSetPhaseResultCommandResult,
 } from "./SetPhaseResultHandlerTestFixture.ts";
 
 describe("SetPhaseResultHandler", () => {
@@ -19,7 +19,7 @@ describe("SetPhaseResultHandler", () => {
       const command = aSetPhaseResultCommand();
 
       const result = handler.handle(command);
-      const expected = aSetPhaseResultResult();
+      const expected = aSetPhaseResultCommandResult();
 
       expect(result).toEqual(expected);
     });

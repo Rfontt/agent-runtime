@@ -4,7 +4,7 @@ import type { WorkflowRepository } from "../../../../src/domain/workflow/Workflo
 import {
   EXISTING_WORKFLOW_ID,
   anAddPhaseCommand,
-  anAddPhaseResult,
+  anAddPhaseCommandResult,
   aWorkflowInProgress,
 } from "./AddPhaseHandlerTestFixture.ts";
 
@@ -22,7 +22,7 @@ describe("AddPhaseHandler", () => {
       const command = anAddPhaseCommand();
 
       const result = handler.handle(command);
-      const expected = anAddPhaseResult();
+      const expected = anAddPhaseCommandResult();
 
       expect(result).toEqual(expected);
     });

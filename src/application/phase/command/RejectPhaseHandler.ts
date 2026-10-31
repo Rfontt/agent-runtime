@@ -1,6 +1,6 @@
 import type { WorkflowRepository } from "../../../domain/workflow/WorkflowRepository.ts";
 import type { RejectPhaseCommand } from "./RejectPhaseCommand.ts";
-import type { RejectPhaseResult } from "./RejectPhaseResult.ts";
+import type { RejectPhaseCommandResult } from "./RejectPhaseCommandResult.ts";
 
 export class RejectPhaseHandler {
   readonly workflowRepository: WorkflowRepository;
@@ -9,7 +9,7 @@ export class RejectPhaseHandler {
     this.workflowRepository = workflowRepository;
   }
 
-  handle(command: RejectPhaseCommand): RejectPhaseResult {
+  handle(command: RejectPhaseCommand): RejectPhaseCommandResult {
     const workflow = this.workflowRepository.findById(command.workflowId);
 
     if (workflow === null) {

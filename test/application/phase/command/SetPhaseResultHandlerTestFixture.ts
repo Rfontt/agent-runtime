@@ -1,5 +1,5 @@
 import type { SetPhaseResultCommand } from "../../../../src/application/phase/command/SetPhaseResultCommand.ts";
-import type { SetPhaseResultResult } from "../../../../src/application/phase/command/SetPhaseResultResult.ts";
+import type { SetPhaseResultCommandResult } from "../../../../src/application/phase/command/SetPhaseResultCommandResult.ts";
 import type { SetPhaseResultRequest } from "../../../../src/domain/phase/SetPhaseResultRequest.ts";
 import type { PhaseResult } from "../../../../src/domain/phase/PhaseResult.ts";
 import { WorkflowId } from "../../../../src/domain/workflow/WorkflowId.ts";
@@ -37,7 +37,7 @@ export const aPhaseResult = (): PhaseResult => ({
   state: "AWAITING_APPROVAL",
 });
 
-export const aSetPhaseResultResult = (): SetPhaseResultResult => ({
+export const aSetPhaseResultCommandResult = (): SetPhaseResultCommandResult => ({
   phaseId: AWAITING_PHASE_ID,
   workflowId: WORKFLOW_ID,
   state: "AWAITING_APPROVAL",

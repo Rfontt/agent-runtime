@@ -1,6 +1,6 @@
 import type { PhaseRepository } from "../../../domain/phase/PhaseRepository.ts";
 import type { SetPhaseResultCommand } from "./SetPhaseResultCommand.ts";
-import type { SetPhaseResultResult } from "./SetPhaseResultResult.ts";
+import type { SetPhaseResultCommandResult } from "./SetPhaseResultCommandResult.ts";
 
 export class SetPhaseResultHandler {
   readonly phaseRepository: PhaseRepository;
@@ -9,7 +9,7 @@ export class SetPhaseResultHandler {
     this.phaseRepository = phaseRepository;
   }
 
-  handle(command: SetPhaseResultCommand): SetPhaseResultResult {
+  handle(command: SetPhaseResultCommand): SetPhaseResultCommandResult {
     const result = this.phaseRepository.setResult({
       phaseId: command.phaseId,
       workflowId: command.workflowId,

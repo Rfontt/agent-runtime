@@ -1,6 +1,6 @@
 import type { WorkflowRepository } from "../../../domain/workflow/WorkflowRepository.ts";
 import type { AddPhaseCommand } from "./AddPhaseCommand.ts";
-import type { AddPhaseResult } from "./AddPhaseResult.ts";
+import type { AddPhaseCommandResult } from "./AddPhaseCommandResult.ts";
 import { Phase } from "../../../domain/phase/Phase.ts";
 import { PhaseId } from "../../../domain/phase/PhaseId.ts";
 
@@ -11,7 +11,7 @@ export class AddPhaseHandler {
     this.workflowRepository = workflowRepository;
   }
 
-  handle(command: AddPhaseCommand): AddPhaseResult {
+  handle(command: AddPhaseCommand): AddPhaseCommandResult {
     const workflow = this.workflowRepository.findById(command.workflowId);
 
     if (workflow === null) {
