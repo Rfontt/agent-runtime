@@ -2,9 +2,11 @@ import type { JsonRpcRequest } from "../../../src/adapters/mcp/mcp-server.ts";
 import type { ToolResult } from "../../../src/adapters/mcp/tools/ToolResult.ts";
 import { PHASE_APPROVE_TOOL } from "../../../src/adapters/mcp/tools/phase/approve.ts";
 import { PHASE_CREATE_TOOL } from "../../../src/adapters/mcp/tools/phase/create.ts";
+import { PHASE_FIND_TOOL } from "../../../src/adapters/mcp/tools/phase/find.ts";
 import { PHASE_REJECT_TOOL } from "../../../src/adapters/mcp/tools/phase/reject.ts";
 import { PHASE_SET_RESULT_TOOL } from "../../../src/adapters/mcp/tools/phase/set-result.ts";
-import { WORKFLOW_CREATE_TOOL } from "../../../src/adapters/mcp/tools/workflow/create.ts";
+import { WORKFLOW_START_TOOL } from "../../../src/adapters/mcp/tools/workflow/start.ts";
+import { WORKFLOW_FIND_TOOL } from "../../../src/adapters/mcp/tools/workflow/find.ts";
 
 const WORKFLOW_UUID = "a1b2c3d4-e5f6-4890-abcd-ef1234567890";
 
@@ -38,9 +40,11 @@ export const aToolsListResponse = (): Record<string, unknown> => ({
     tools: [
       PHASE_APPROVE_TOOL,
       PHASE_CREATE_TOOL,
+      PHASE_FIND_TOOL,
       PHASE_REJECT_TOOL,
       PHASE_SET_RESULT_TOOL,
-      WORKFLOW_CREATE_TOOL,
+      WORKFLOW_START_TOOL,
+      WORKFLOW_FIND_TOOL,
     ],
   },
 });

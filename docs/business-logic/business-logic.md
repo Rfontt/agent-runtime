@@ -73,7 +73,7 @@ Phases are sequential — only one phase is active at a time, and it is always t
 **last phase** in the workflow.
 
 ```
-1. CreateWorkflow  → adds GRILLING phase (IN_PROGRESS)       [last phase]
+1. StartWorkflow  → adds GRILLING phase (IN_PROGRESS)       [last phase]
 2. Work on it...
 3. SubmitPhase     → last phase becomes AWAITING_APPROVAL    [last phase]
 4. ApprovePhase    → last phase becomes APPROVED             (or RejectPhase → REPROVED)
@@ -91,7 +91,7 @@ Phases are sequential — only one phase is active at a time, and it is always t
 
 ## Application Rules
 
-### CreateWorkflow
+### StartWorkflow
 
 | Rule | Enforcement |
 |------|-------------|

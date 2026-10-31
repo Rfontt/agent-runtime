@@ -1,5 +1,5 @@
-import type { AddPhaseHandler } from "../../../../application/phase/AddPhaseHandler.ts";
-import type { AddPhaseCommand } from "../../../../application/phase/AddPhaseCommand.ts";
+import type { AddPhaseHandler } from "../../../../application/phase/command/AddPhaseHandler.ts";
+import type { AddPhaseCommand } from "../../../../application/phase/command/AddPhaseCommand.ts";
 import { WorkflowId } from "../../../../domain/workflow/WorkflowId.ts";
 import type { PhaseType } from "../../../../domain/phase/PhaseType.ts";
 import { PHASE_CREATE_SCHEMA } from "../schemas/phaseCreateSchema.ts";

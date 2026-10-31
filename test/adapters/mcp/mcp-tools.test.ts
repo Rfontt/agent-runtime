@@ -21,9 +21,15 @@ import {
   aNoPhaseAwaitingApprovalErrorResponse,
   anApprovePhaseCommand,
   aRejectPhaseCommand,
-  aWorkflowCreateRequest,
-  aWorkflowCreateSuccessResponse,
-  aCreateWorkflowCommand,
+  aWorkflowStartRequest,
+  aWorkflowStartSuccessResponse,
+  aStartWorkflowCommand,
+  aWorkflowFindRequest,
+  aWorkflowFindSuccessResponse,
+  aPhaseFindRequest,
+  aPhaseFindSuccessResponse,
+  aFindWorkflowQuery,
+  aFindPhaseQuery,
   anUnknownToolResult,
 } from "./mcp-toolsTestFixture.ts";
 import type { MockedToolHandlers } from "./mcp-toolsTestFixture.ts";
@@ -72,6 +78,20 @@ describe("MCP tools", () => {
       const response = await handleMessage(aPhaseCreateRequest({ id: 3 }));
 
       expect(response).toEqual(aPhaseNotConcludedErrorResponse());
+    });
+  });
+
+  describe("phase.find", () => {
+    it("should return the phase with its state", async () => {
+      const response = await handleMessage(aPhaseFindRequest());
+
+      expect(response).toEqual(aPhaseFindSuccessResponse());
+    });
+
+    it("should hand the workflow and the phase to the handler", async () => {
+      await handleMessage(aPhaseFindRequest());
+
+      expect(handlers.findPhase.handle).toHaveBeenCalledWith(aFindPhaseQuery());
     });
   });
 
@@ -143,19 +163,33 @@ describe("MCP tools", () => {
     });
   });
 
-  describe("workflow.create", () => {
+  describe("workflow.start", () => {
     it("should return the created workflow with its GRILLING phase", async () => {
-      const response = await handleMessage(aWorkflowCreateRequest());
+      const response = await handleMessage(aWorkflowStartRequest());
 
-      expect(response).toEqual(aWorkflowCreateSuccessResponse());
+      expect(response).toEqual(aWorkflowStartSuccessResponse());
     });
 
     it("should hand the prompt to the handler", async () => {
-      await handleMessage(aWorkflowCreateRequest());
+      await handleMessage(aWorkflowStartRequest());
 
-      expect(handlers.createWorkflow.handle).toHaveBeenCalledWith(
-        aCreateWorkflowCommand(),
+      expect(handlers.startWorkflow.handle).toHaveBeenCalledWith(
+        aStartWorkflowCommand(),
       );
+    });
+  });
+
+  describe("workflow.find", () => {
+    it("should return the workflow with its phases", async () => {
+      const response = await handleMessage(aWorkflowFindRequest());
+
+      expect(response).toEqual(aWorkflowFindSuccessResponse());
+    });
+
+    it("should hand the workflow to the handler", async () => {
+      await handleMessage(aWorkflowFindRequest());
+
+      expect(handlers.findWorkflow.handle).toHaveBeenCalledWith(aFindWorkflowQuery());
     });
   });
 

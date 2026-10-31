@@ -32,7 +32,7 @@ def runtime_workspace() -> Iterator[str]:
 
 
 def create_submitted_workflow(prompt: str) -> dict:
-    created = call_tool("workflow.create", {"prompt": prompt})
+    created = call_tool("workflow.start", {"prompt": prompt})
 
     persisted = call_tool(
         "phase.setResult",
