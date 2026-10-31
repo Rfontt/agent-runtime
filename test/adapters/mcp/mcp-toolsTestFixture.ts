@@ -12,6 +12,8 @@ import type { FindPhaseQuery } from "../../../src/application/phase/query/FindPh
 import type { FindPhaseQueryProjection } from "../../../src/application/phase/query/FindPhaseQueryProjection.ts";
 import type { RejectPhaseCommand } from "../../../src/application/phase/command/RejectPhaseCommand.ts";
 import type { RejectPhaseCommandResult } from "../../../src/application/phase/command/RejectPhaseCommandResult.ts";
+import type { ReworkPhaseCommand } from "../../../src/application/phase/command/ReworkPhaseCommand.ts";
+import type { ReworkPhaseCommandResult } from "../../../src/application/phase/command/ReworkPhaseCommandResult.ts";
 import type { SetPhaseResultCommand } from "../../../src/application/phase/command/SetPhaseResultCommand.ts";
 import type { SetPhaseResultCommandResult } from "../../../src/application/phase/command/SetPhaseResultCommandResult.ts";
 import type { StartWorkflowCommand } from "../../../src/application/workflow/command/StartWorkflowCommand.ts";
@@ -64,6 +66,10 @@ export const aValidPhaseApproveArgs = (): Record<string, unknown> => ({
 export const aValidPhaseRejectArgs = (): Record<string, unknown> => ({
   workflowId: WORKFLOW_UUID,
   feedback: REJECTION_FEEDBACK,
+});
+
+export const aValidPhaseReworkArgs = (): Record<string, unknown> => ({
+  workflowId: WORKFLOW_UUID,
 });
 
 export const aValidWorkflowFindArgs = (): Record<string, unknown> => ({
@@ -145,6 +151,18 @@ export const aRejectPhaseCommandResult = (): RejectPhaseCommandResult => ({
   feedback: REJECTION_FEEDBACK,
 });
 
+export const aReworkPhaseCommand = (): ReworkPhaseCommand => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+});
+
+export const aReworkPhaseCommandResult = (): ReworkPhaseCommandResult => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+  phaseId: new PhaseId(PHASE_UUID),
+  previousState: "REPROVED",
+  newState: "IN_PROGRESS",
+  feedback: REJECTION_FEEDBACK,
+});
+
 export const aFindWorkflowQuery = (): FindWorkflowQuery => ({
   workflowId: new WorkflowId(WORKFLOW_UUID),
 });
@@ -184,6 +202,7 @@ export type MockedToolHandlers = {
   approvePhase: { handle: Mock };
   findPhase: { handle: Mock };
   rejectPhase: { handle: Mock };
+  reworkPhase: { handle: Mock };
   setPhaseResult: { handle: Mock };
   startWorkflow: { handle: Mock };
   findWorkflow: { handle: Mock };
@@ -195,6 +214,7 @@ export const aToolHandlers = (): MockedToolHandlers => ({
   approvePhase: { handle: vi.fn().mockReturnValue(anApprovePhaseCommandResult()) },
   findPhase: { handle: vi.fn().mockReturnValue(aFindPhaseProjection()) },
   rejectPhase: { handle: vi.fn().mockReturnValue(aRejectPhaseCommandResult()) },
+  reworkPhase: { handle: vi.fn().mockReturnValue(aReworkPhaseCommandResult()) },
   setPhaseResult: { handle: vi.fn().mockReturnValue(aSetPhaseResultCommandResult()) },
   startWorkflow: { handle: vi.fn().mockReturnValue(aStartWorkflowCommandResult()) },
   findWorkflow: { handle: vi.fn().mockReturnValue(aFindWorkflowProjection()) },
@@ -380,6 +400,37 @@ export const aPhaseRejectSuccessResponse = ({
           phaseId: PHASE_UUID,
           previousState: "AWAITING_APPROVAL",
           newState: "REPROVED",
+          feedback: REJECTION_FEEDBACK,
+        }),
+      },
+    ],
+    isError: false,
+  },
+});
+
+export const aPhaseReworkRequest = ({
+  id = 12,
+}: { id?: number } = {}): JsonRpcRequest => ({
+  jsonrpc: "2.0",
+  id,
+  method: "tools/call",
+  params: { name: "phase.rework", arguments: aValidPhaseReworkArgs() },
+});
+
+export const aPhaseReworkSuccessResponse = ({
+  id = 12,
+}: { id?: number } = {}): Record<string, unknown> => ({
+  jsonrpc: "2.0",
+  id,
+  result: {
+    content: [
+      {
+        type: "text",
+        text: JSON.stringify({
+          workflowId: WORKFLOW_UUID,
+          phaseId: PHASE_UUID,
+          previousState: "REPROVED",
+          newState: "IN_PROGRESS",
           feedback: REJECTION_FEEDBACK,
         }),
       },

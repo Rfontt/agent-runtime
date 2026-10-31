@@ -9,7 +9,7 @@ description: Starts a new workflow with a GRILLING phase and runs the grilling p
 
 grill-me turns an ambiguous request into a fixed, machine-readable contract.
 The LLM only talks to the user: whether the grill runs, which questions are asked,
-which agents are dispatched and whether the contract advances to planning all come from
+which agents are assigned to the team and whether the contract advances to planning all come from
 the scripts plus `references/grill.json` and the runtime state. No step of the decision
 path is left to the model.
 
@@ -160,13 +160,11 @@ one — GRILLING → PLANNING → REVIEWING → IMPLEMENTING — so any other ty
 `Cannot add phase: <from> does not transition to <to>`. The approved GRILLING phase stays
 in the workflow with its result.
 
-### 8. Execute
+## Handoff
 
-Read `team[].waits_for` to order the work: agents with an empty `waits_for` run in
-parallel, the others start once their dependencies are done. Each agent loads the skills
-listed in `team[].skills` and runs its own loop (scaffold, test, eval, fix) until its
-eval passes with no error-severity failure. What one agent hands to the next is the
-contract (`isolation`): file list plus public signatures, never shared context.
+This skill ends when the GRILLING phase is approved and the PLANNING phase exists. The plan —
+including the team of agents — is the `plan` skill's job; executing that team is the `implement`
+skill's job. Never orchestrate agents from here.
 
 ## Verify the skill itself
 

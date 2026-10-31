@@ -21,9 +21,10 @@
 - Immutable aggregate — every transition returns a new `Phase`.
 - `submit()` transitions `IN_PROGRESS` → `AWAITING_APPROVAL` and requires a `result`.
 - `approve()` transitions `AWAITING_APPROVAL` → `APPROVED`.
-- `reject(feedback)` transitions `AWAITING_APPROVAL` → `REPROVED` and requires non-empty `feedback`.
+| `reject(feedback)` transitions `AWAITING_APPROVAL` → `REPROVED` and requires non-empty `feedback`.
+- `rework()` transitions `REPROVED` → `IN_PROGRESS`, preserving the existing `result` and `feedback`.
 - `withResult(result)` returns a new `Phase` with the given payload; the original instance stays untouched.
-- `submit()`, `approve()` and `reject()` preserve `result`; `reject()` records `feedback`.
+- `submit()`, `approve()` and `reject()` preserve `result`; `reject()` records `feedback`. `rework()` preserves both.
 - `result` and `feedback` are optional and readonly.
 - All fields (id, type, state, result, feedback) are readonly.
 
@@ -166,6 +167,7 @@ Phases are sequential — only one phase is active at a time, and it is always t
 | `NO_NEXT_PHASE` | Last phase type is terminal, so the flow has no next type |
 | `PHASE_NOT_FOUND` | Phase does not exist inside the workflow |
 | `NO_PHASE_AWAITING_APPROVAL` | Last phase is not `AWAITING_APPROVAL` (no phase or still in progress) |
+| `NO_PHASE_REPROVED` | Last phase is not `REPROVED` (no phase to rework) |
 | `Cannot add phase: last phase is not concluded` | Last phase must be `COMPLETED` or `APPROVED` before adding a new one |
 | `Cannot add phase: <from> does not transition to <to>` | Phase type does not follow the Phase Flow |
 | `Cannot submit phase: phase is not in progress` | Only `IN_PROGRESS` phases can be submitted for approval |
@@ -174,5 +176,7 @@ Phases are sequential — only one phase is active at a time, and it is always t
 | `Cannot approve phase: phase is not awaiting approval` | Only `AWAITING_APPROVAL` phases can be approved |
 | `Cannot reject phase: phase is not awaiting approval` | Only `AWAITING_APPROVAL` phases can be rejected |
 | `Cannot reject phase: feedback is required` | A rejection must explain why |
+| `Cannot rework phase: phase is not reproved` | Only `REPROVED` phases can be reworked back to `IN_PROGRESS` |
+| `Cannot rework phase: no phase exists` | Workflow has no phases to rework |
 | `Cannot approve phase: no phase exists` | Workflow has no phases to approve |
 | `Cannot reject phase: no phase exists` | Workflow has no phases to reject |
