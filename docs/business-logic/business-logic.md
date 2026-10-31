@@ -5,7 +5,7 @@
 ### WorkflowId / PhaseId / CapabilityId
 
 - IDs must be valid UUIDs (format `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`).
-- Two IDs are equal when their string values match (`value === other.value`).
+- Two IDs are equal when their string values match (`value === value`).
 - IDs are immutable (readonly).
 
 ### Workflow
@@ -13,15 +13,33 @@
 - `start(prompt)` creates a workflow with state `IN_PROGRESS` and empty phases.
 - Phases are immutable — `addPhase()` and `approveLastPhase()` return a new `Workflow` instance.
 - **Last phase must be concluded**: `addPhase()` throws if the last phase is not `COMPLETED` or `APPROVED` (skip check when phases list is empty).
-- `approveLastPhase()` transitions the last phase from `IN_PROGRESS` to `APPROVED`. Only the last phase can be approved.
+- **Phases follow the flow**: `addPhase()` throws when the new phase type is not the next type of the last phase (see Phase Flow).
+- `approveLastPhase()` transitions the last phase from `AWAITING_APPROVAL` to `APPROVED`. Only the last phase can be approved, and a workflow without phases cannot be approved.
 
 ### Phase
 
-- Immutable aggregate — `approve()` returns a new `Phase` with state `APPROVED`.
+- Immutable aggregate — every transition returns a new `Phase`.
+- `submit()` transitions `IN_PROGRESS` → `AWAITING_APPROVAL` and requires a `result`.
+- `approve()` transitions `AWAITING_APPROVAL` → `APPROVED`.
+- `reject(feedback)` transitions `AWAITING_APPROVAL` → `REPROVED` and requires non-empty `feedback`.
 - `withResult(result)` returns a new `Phase` with the given payload; the original instance stays untouched.
-- `approve()` preserves `result` through the state transition.
-- `result` is optional (`undefined` until a payload is set) and readonly.
-- All fields (id, type, state, result) are readonly.
+- `submit()`, `approve()` and `reject()` preserve `result`; `reject()` records `feedback`.
+- `result` and `feedback` are optional and readonly.
+- All fields (id, type, state, result, feedback) are readonly.
+
+### Phase Flow
+
+Phase types match in one direction only — a phase can only move to the type its predecessor
+allows, so no phase jumps into a stage that was not prepared by the previous one.
+
+| From | Allowed next |
+|------|--------------|
+| `GRILLING` | `PLANNING` |
+| `PLANNING` | `REVIEWING` |
+| `REVIEWING` | `IMPLEMENTING` |
+| `IMPLEMENTING` | none — terminal |
+
+`PhaseFlow.canTransition(from, to)` is the single source of this table.
 
 ### Policy
 
@@ -52,24 +70,25 @@
 
 ## Phase Lifecycle
 
-Phases are sequential — only one phase is `IN_PROGRESS` at a time, and it is always the
+Phases are sequential — only one phase is active at a time, and it is always the
 **last phase** in the workflow.
 
 ```
-1. CreateWorkflow  → adds GRILLING phase (IN_PROGRESS)     [last phase]
+1. CreateWorkflow  → adds GRILLING phase (IN_PROGRESS)       [last phase]
 2. Work on it...
-3. ApprovePhase    → last phase becomes APPROVED            [last phase]
-4. AddPhase        → adds next phase (IN_PROGRESS)          [new last phase]
-5. Work on it...
-6. ApprovePhase    → last phase becomes APPROVED            [last phase]
+3. SubmitPhase     → last phase becomes AWAITING_APPROVAL    [last phase]
+4. ApprovePhase    → last phase becomes APPROVED             (or RejectPhase → REPROVED)
+5. AddPhase        → adds PLANNING phase (IN_PROGRESS)       [new last phase]
+6. Repeat 2..4 for PLANNING → REVIEWING → IMPLEMENTING
 ```
 
 **Rules:**
 
-- Only the last phase can be `IN_PROGRESS`.
-- `addPhase()` requires the last phase to be `COMPLETED` or `APPROVED`.
-- `approve()` transitions `IN_PROGRESS` → `APPROVED`.
-- `ApprovePhaseHandler` always acts on the last phase — it must be `IN_PROGRESS`.
+- Only the last phase can be active (`IN_PROGRESS` or `AWAITING_APPROVAL`).
+- `addPhase()` requires the last phase to be `COMPLETED` or `APPROVED` and its type to match the Phase Flow.
+- `submit()` requires state `IN_PROGRESS` and a `result`.
+- `approve()` and `reject()` require state `AWAITING_APPROVAL`.
+- `ApprovePhaseHandler` always acts on the last phase — it must be `AWAITING_APPROVAL`.
 
 ## Application Rules
 
@@ -88,6 +107,7 @@ Phases are sequential — only one phase is `IN_PROGRESS` at a time, and it is a
 |------|-------------|
 | Workflow must exist | `findById` returns `null` → throw `WORKFLOW_NOT_FOUND` |
 | Last phase must be concluded | Domain enforces in `Workflow.addPhase()` |
+| Phase type must follow the Phase Flow | Domain enforces through `PhaseFlow.canTransition` |
 | New phase state is `IN_PROGRESS` | Handler hardcodes the state |
 | Workflow is persisted after adding | `workflowRepository.save()` called in handler |
 
@@ -96,7 +116,7 @@ Phases are sequential — only one phase is `IN_PROGRESS` at a time, and it is a
 | Rule | Enforcement |
 |------|-------------|
 | Workflow must exist | `findById` returns `null` → throw `WORKFLOW_NOT_FOUND` |
-| Last phase must be `IN_PROGRESS` | `phases[last]` is `undefined` or state !== `IN_PROGRESS` → throw `NO_PHASE_IN_PROGRESS` |
+| Last phase must be `AWAITING_APPROVAL` | `phases[last]` is `undefined` or state !== `AWAITING_APPROVAL` → throw `NO_PHASE_AWAITING_APPROVAL` |
 | Last phase transitions to `APPROVED` | Domain: `phase.approve()` returns new Phase with state `APPROVED` |
 | Workflow is persisted after approval | `workflowRepository.save()` called in handler |
 
@@ -117,5 +137,12 @@ Phases are sequential — only one phase is `IN_PROGRESS` at a time, and it is a
 | `WORKFLOW_NOT_FOUND` | Workflow does not exist in repository |
 | `PHASE_NOT_FOUND` | Phase does not exist inside the workflow |
 | `INVALID_PHASE_TRANSITION: <from>-<to>` | Transition not allowed by the repository configuration |
-| `NO_PHASE_IN_PROGRESS` | Last phase is not `IN_PROGRESS` (no phase or already concluded) |
+| `NO_PHASE_AWAITING_APPROVAL` | Last phase is not `AWAITING_APPROVAL` (no phase or still in progress) |
 | `Cannot add phase: last phase is not concluded` | Last phase must be `COMPLETED` or `APPROVED` before adding a new one |
+| `Cannot add phase: <from> does not transition to <to>` | Phase type does not follow the Phase Flow |
+| `Cannot submit phase: phase is not in progress` | Only `IN_PROGRESS` phases can be submitted for approval |
+| `Cannot submit phase: result is required` | A phase cannot be submitted without a result payload |
+| `Cannot approve phase: phase is not awaiting approval` | Only `AWAITING_APPROVAL` phases can be approved |
+| `Cannot reject phase: phase is not awaiting approval` | Only `AWAITING_APPROVAL` phases can be rejected |
+| `Cannot reject phase: feedback is required` | A rejection must explain why |
+| `Cannot approve phase: no phase exists` | Workflow has no phases to approve |
