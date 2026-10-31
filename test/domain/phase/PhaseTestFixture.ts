@@ -39,3 +39,12 @@ export const aReprovedPhaseWithResult = (): Phase =>
     aGrillMeResult(),
     REJECTION_FEEDBACK,
   );
+
+export const aReworkedPhase = (): Phase =>
+  new Phase(
+    GRILLING_PHASE_ID,
+    "GRILLING",
+    "IN_PROGRESS",
+    aGrillMeResult(),
+    REJECTION_FEEDBACK,
+  );

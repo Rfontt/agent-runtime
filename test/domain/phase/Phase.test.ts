@@ -10,6 +10,7 @@ import {
   aPhase,
   aPhaseWithResult,
   aReprovedPhaseWithResult,
+  aReworkedPhase,
   anInProgressPhase,
   anInProgressPhaseWithResult,
   anApprovedPhaseWithResult,
@@ -144,6 +145,46 @@ describe("Phase", () => {
       phase.reject(REJECTION_FEEDBACK);
 
       expect(phase).toEqual(aPhaseWithResult());
+    });
+  });
+
+  describe("rework", () => {
+    it("should move a reproved phase back to IN_PROGRESS keeping the result and the feedback", () => {
+      const phase = aReprovedPhaseWithResult();
+
+      expect(phase.rework()).toEqual(aReworkedPhase());
+    });
+
+    it("should reject a phase that is in progress", () => {
+      const phase = anInProgressPhase();
+
+      expect(() => phase.rework()).toThrow(
+        "Cannot rework phase: phase is not reproved",
+      );
+    });
+
+    it("should reject a phase that is awaiting approval", () => {
+      const phase = aPhase();
+
+      expect(() => phase.rework()).toThrow(
+        "Cannot rework phase: phase is not reproved",
+      );
+    });
+
+    it("should reject an approved phase", () => {
+      const phase = anApprovedPhaseWithResult();
+
+      expect(() => phase.rework()).toThrow(
+        "Cannot rework phase: phase is not reproved",
+      );
+    });
+
+    it("should not mutate the original Phase", () => {
+      const phase = aReprovedPhaseWithResult();
+
+      phase.rework();
+
+      expect(phase).toEqual(aReprovedPhaseWithResult());
     });
   });
 

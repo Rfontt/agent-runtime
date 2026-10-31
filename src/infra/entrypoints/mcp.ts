@@ -2,6 +2,7 @@ import { AddPhaseHandler } from "../../application/phase/command/AddPhaseHandler
 import { FindPhaseQueryHandler } from "../../application/phase/query/FindPhaseQueryHandler.ts";
 import { ApprovePhaseHandler } from "../../application/phase/command/ApprovePhaseHandler.ts";
 import { RejectPhaseHandler } from "../../application/phase/command/RejectPhaseHandler.ts";
+import { ReworkPhaseHandler } from "../../application/phase/command/ReworkPhaseHandler.ts";
 import { SetPhaseResultHandler } from "../../application/phase/command/SetPhaseResultHandler.ts";
 import { StartWorkflowHandler } from "../../application/workflow/command/StartWorkflowHandler.ts";
 import { FindWorkflowQueryHandler } from "../../application/workflow/query/FindWorkflowQueryHandler.ts";
@@ -20,6 +21,7 @@ const callTool = createToolDispatch({
   findPhase: new FindPhaseQueryHandler(repository),
   approvePhase: new ApprovePhaseHandler(repository),
   rejectPhase: new RejectPhaseHandler(repository),
+  reworkPhase: new ReworkPhaseHandler(repository),
   setPhaseResult: new SetPhaseResultHandler(phaseRepository),
   startWorkflow: new StartWorkflowHandler(repository),
   findWorkflow: new FindWorkflowQueryHandler(repository),

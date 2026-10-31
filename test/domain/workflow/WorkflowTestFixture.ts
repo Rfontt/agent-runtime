@@ -63,3 +63,14 @@ export const aWorkflowWithApprovedImplementing = (): Workflow =>
     [new Phase(new PhaseId(IMPLEMENTING_PHASE_ID), "IMPLEMENTING", "APPROVED")],
     "IN_PROGRESS",
   );
+
+export const aReprovedGrillingPhase = (): Phase =>
+  new Phase(new PhaseId(PHASE_ID), "GRILLING", "REPROVED", { schemaVersion: 1 }, "missing 404");
+
+export const aWorkflowWithReprovedPhase = (): Workflow =>
+  new Workflow(
+    new WorkflowId(WORKFLOW_ID),
+    "test prompt",
+    [new Phase(new PhaseId(PHASE_ID), "GRILLING", "REPROVED", { schemaVersion: 1 }, "missing 404")],
+    "IN_PROGRESS",
+  );

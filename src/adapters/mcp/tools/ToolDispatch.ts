@@ -5,6 +5,7 @@ import { approvePhaseCall } from "./phase/approve.ts";
 import { createPhaseCall } from "./phase/create.ts";
 import { findPhaseCall } from "./phase/find.ts";
 import { rejectPhaseCall } from "./phase/reject.ts";
+import { reworkPhaseCall } from "./phase/rework.ts";
 import { setPhaseResultCall } from "./phase/set-result.ts";
 import { startWorkflowCall } from "./workflow/start.ts";
 import { findWorkflowCall } from "./workflow/find.ts";
@@ -20,6 +21,7 @@ export const createToolDispatch = (handlers: ToolHandlers): ToolDispatch => {
     "phase.create": (args) => createPhaseCall(handlers.addPhase, args),
     "phase.find": (args) => findPhaseCall(handlers.findPhase, args),
     "phase.reject": (args) => rejectPhaseCall(handlers.rejectPhase, args),
+    "phase.rework": (args) => reworkPhaseCall(handlers.reworkPhase, args),
     "phase.setResult": (args) => setPhaseResultCall(handlers.setPhaseResult, args),
     "workflow.start": (args) => startWorkflowCall(handlers.startWorkflow, args),
     "workflow.find": (args) => findWorkflowCall(handlers.findWorkflow, args),

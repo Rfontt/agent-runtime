@@ -18,9 +18,12 @@ import {
   aPhaseApproveSuccessResponse,
   aPhaseRejectRequest,
   aPhaseRejectSuccessResponse,
+  aPhaseReworkRequest,
+  aPhaseReworkSuccessResponse,
   aNoPhaseAwaitingApprovalErrorResponse,
   anApprovePhaseCommand,
   aRejectPhaseCommand,
+  aReworkPhaseCommand,
   aWorkflowStartRequest,
   aWorkflowStartSuccessResponse,
   aStartWorkflowCommand,
@@ -133,6 +136,22 @@ describe("MCP tools", () => {
 
       expect(handlers.rejectPhase.handle).toHaveBeenCalledWith(
         aRejectPhaseCommand(),
+      );
+    });
+  });
+
+  describe("phase.rework", () => {
+    it("should return the phase, its new state and the stored feedback", async () => {
+      const response = await handleMessage(aPhaseReworkRequest());
+
+      expect(response).toEqual(aPhaseReworkSuccessResponse());
+    });
+
+    it("should hand the workflow to the handler", async () => {
+      await handleMessage(aPhaseReworkRequest());
+
+      expect(handlers.reworkPhase.handle).toHaveBeenCalledWith(
+        aReworkPhaseCommand(),
       );
     });
   });
