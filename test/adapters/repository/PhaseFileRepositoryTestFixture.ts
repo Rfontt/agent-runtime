@@ -11,7 +11,6 @@ import type { SetPhaseResultRequest } from "../../../src/domain/phase/SetPhaseRe
 const WORKFLOW_ID = "a1b2c3d4-e5f6-4890-abcd-ef1234567890";
 const GRILLING_PHASE_ID = new PhaseId("b2c3d4e5-f6a7-4901-bcde-f12345678901");
 const UNKNOWN_PHASE_ID = new PhaseId("d4e5f6a7-b8c9-0123-defa-234567890123");
-const VALID_FLAGS = ["GRILLING-PLANNING", "PLANNING-IMPLEMENTING"];
 
 export const aTempBasePath = (): string =>
   mkdtempSync(join(tmpdir(), "agent-runtime-test-"));
@@ -28,20 +27,8 @@ export const aWorkflowWithGrillingPhase = (): Workflow =>
     "IN_PROGRESS",
   );
 
-export const anUpdatedWorkflowWithPlanningPhase = (): Workflow =>
-  new Workflow(
-    new WorkflowId(WORKFLOW_ID),
-    "test prompt",
-    [new Phase(GRILLING_PHASE_ID, "PLANNING", "IN_PROGRESS")],
-    "IN_PROGRESS",
-  );
-
 export const anExistingWorkflowId = (): WorkflowId =>
   new WorkflowId(WORKFLOW_ID);
-
-export const aGrillingPhaseId = (): PhaseId => GRILLING_PHASE_ID;
-
-export const validPhasesMatchFlag = (): string[] => VALID_FLAGS;
 
 export const aGrillMeResult = (): Record<string, unknown> => ({
   schemaVersion: 1,
