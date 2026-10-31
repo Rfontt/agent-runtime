@@ -67,4 +67,16 @@ export class Workflow {
     const updatedPhases = [...this.phases.slice(0, -1), rejectedPhase];
     return new Workflow(this.id, this.prompt, updatedPhases, this.state);
   }
+
+  reworkLastPhase(): Workflow {
+    const lastPhase = this.phases[this.phases.length - 1];
+
+    if (lastPhase === undefined) {
+      throw new Error("Cannot rework phase: no phase exists");
+    }
+
+    const reworkedPhase = lastPhase.rework();
+    const updatedPhases = [...this.phases.slice(0, -1), reworkedPhase];
+    return new Workflow(this.id, this.prompt, updatedPhases, this.state);
+  }
 }
