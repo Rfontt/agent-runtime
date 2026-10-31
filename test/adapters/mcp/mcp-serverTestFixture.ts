@@ -1,6 +1,8 @@
 import type { JsonRpcRequest } from "../../../src/adapters/mcp/mcp-server.ts";
 import type { ToolResult } from "../../../src/adapters/mcp/tools/ToolResult.ts";
+import { PHASE_APPROVE_TOOL } from "../../../src/adapters/mcp/tools/phase/approve.ts";
 import { PHASE_CREATE_TOOL } from "../../../src/adapters/mcp/tools/phase/create.ts";
+import { PHASE_REJECT_TOOL } from "../../../src/adapters/mcp/tools/phase/reject.ts";
 import { PHASE_SET_RESULT_TOOL } from "../../../src/adapters/mcp/tools/phase/set-result.ts";
 import { WORKFLOW_CREATE_TOOL } from "../../../src/adapters/mcp/tools/workflow/create.ts";
 
@@ -33,7 +35,13 @@ export const aToolsListResponse = (): Record<string, unknown> => ({
   jsonrpc: "2.0",
   id: 2,
   result: {
-    tools: [PHASE_CREATE_TOOL, PHASE_SET_RESULT_TOOL, WORKFLOW_CREATE_TOOL],
+    tools: [
+      PHASE_APPROVE_TOOL,
+      PHASE_CREATE_TOOL,
+      PHASE_REJECT_TOOL,
+      PHASE_SET_RESULT_TOOL,
+      WORKFLOW_CREATE_TOOL,
+    ],
   },
 });
 

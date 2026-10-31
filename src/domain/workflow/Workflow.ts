@@ -55,4 +55,16 @@ export class Workflow {
     const updatedPhases = [...this.phases.slice(0, -1), approvedPhase];
     return new Workflow(this.id, this.prompt, updatedPhases, this.state);
   }
+
+  rejectLastPhase(feedback: string): Workflow {
+    const lastPhase = this.phases[this.phases.length - 1];
+
+    if (lastPhase === undefined) {
+      throw new Error("Cannot reject phase: no phase exists");
+    }
+
+    const rejectedPhase = lastPhase.reject(feedback);
+    const updatedPhases = [...this.phases.slice(0, -1), rejectedPhase];
+    return new Workflow(this.id, this.prompt, updatedPhases, this.state);
+  }
 }
