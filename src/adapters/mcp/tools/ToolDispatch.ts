@@ -1,7 +1,9 @@
 import type { ToolCall } from "./ToolCall.ts";
 import type { ToolHandlers } from "./ToolHandlers.ts";
 import type { ToolResult } from "./ToolResult.ts";
+import { approvePhaseCall } from "./phase/approve.ts";
 import { createPhaseCall } from "./phase/create.ts";
+import { rejectPhaseCall } from "./phase/reject.ts";
 import { setPhaseResultCall } from "./phase/set-result.ts";
 import { createWorkflowCall } from "./workflow/create.ts";
 
@@ -12,7 +14,9 @@ export type ToolDispatch = (
 
 export const createToolDispatch = (handlers: ToolHandlers): ToolDispatch => {
   const toolMap: Record<string, ToolCall> = {
+    "phase.approve": (args) => approvePhaseCall(handlers.approvePhase, args),
     "phase.create": (args) => createPhaseCall(handlers.addPhase, args),
+    "phase.reject": (args) => rejectPhaseCall(handlers.rejectPhase, args),
     "phase.setResult": (args) => setPhaseResultCall(handlers.setPhaseResult, args),
     "workflow.create": (args) => createWorkflowCall(handlers.createWorkflow, args),
   };

@@ -167,6 +167,43 @@ describe("Workflow", () => {
     });
   });
 
+  describe("rejectLastPhase", () => {
+    it("should transition the last phase from AWAITING_APPROVAL to REPROVED", () => {
+      const workflow = aWorkflowStarted();
+      const workflowWithPhase = workflow.addPhase(aPhase());
+
+      const rejectedWorkflow = workflowWithPhase.rejectLastPhase("missing 404");
+
+      expect(rejectedWorkflow.phases[0].state).toEqual("REPROVED");
+    });
+
+    it("should keep the feedback on the rejected phase", () => {
+      const workflow = aWorkflowStarted();
+      const workflowWithPhase = workflow.addPhase(aPhase());
+
+      const rejectedWorkflow = workflowWithPhase.rejectLastPhase("missing 404");
+
+      expect(rejectedWorkflow.phases[0].feedback).toEqual("missing 404");
+    });
+
+    it("should preserve the original workflow unchanged", () => {
+      const workflow = aWorkflowStarted();
+      const workflowWithPhase = workflow.addPhase(aPhase());
+
+      workflowWithPhase.rejectLastPhase("missing 404");
+
+      expect(workflowWithPhase.phases[0].state).toEqual("AWAITING_APPROVAL");
+    });
+
+    it("should reject a workflow without phases", () => {
+      const workflow = aWorkflowStarted();
+
+      expect(() => workflow.rejectLastPhase("missing 404")).toThrow(
+        "Cannot reject phase: no phase exists",
+      );
+    });
+  });
+
   describe("WorkflowId equality", () => {
     it("should consider the same WorkflowId equal to itself", () => {
       fc.assert(

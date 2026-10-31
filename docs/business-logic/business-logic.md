@@ -120,6 +120,16 @@ Phases are sequential — only one phase is active at a time, and it is always t
 | Last phase transitions to `APPROVED` | Domain: `phase.approve()` returns new Phase with state `APPROVED` |
 | Workflow is persisted after approval | `workflowRepository.save()` called in handler |
 
+### RejectPhase
+
+| Rule | Enforcement |
+|------|-------------|
+| Workflow must exist | `findById` returns `null` → throw `WORKFLOW_NOT_FOUND` |
+| Last phase must be `AWAITING_APPROVAL` | `phases[last]` is `undefined` or state !== `AWAITING_APPROVAL` → throw `NO_PHASE_AWAITING_APPROVAL` |
+| Feedback must explain the refusal | Domain: `phase.reject(feedback)` throws on blank feedback |
+| Last phase transitions to `REPROVED` | Domain: `workflow.rejectLastPhase(feedback)` |
+| Workflow is persisted after rejection | `workflowRepository.save()` called in handler |
+
 ### SetPhaseResult
 
 | Rule | Enforcement |
@@ -149,3 +159,4 @@ Phases are sequential — only one phase is active at a time, and it is always t
 | `Cannot reject phase: phase is not awaiting approval` | Only `AWAITING_APPROVAL` phases can be rejected |
 | `Cannot reject phase: feedback is required` | A rejection must explain why |
 | `Cannot approve phase: no phase exists` | Workflow has no phases to approve |
+| `Cannot reject phase: no phase exists` | Workflow has no phases to reject |
