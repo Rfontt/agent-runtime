@@ -9,11 +9,7 @@ import { buildMessageHandler, run } from "../../adapters/mcp/mcp-server.ts";
 
 const BASE_PATH = process.env.AGENT_RUNTIME_WORKSPACE ?? process.cwd();
 const repository = new WorkflowFileRepository(BASE_PATH);
-const phaseRepository = new PhaseFileRepository(BASE_PATH, [
-  "GRILLING-PLANNING",
-  "PLANNING-REVIEWING",
-  "REVIEWING-IMPLEMENTING",
-]);
+const phaseRepository = new PhaseFileRepository(BASE_PATH);
 
 const callTool = createToolDispatch({
   addPhase: new AddPhaseHandler(repository),

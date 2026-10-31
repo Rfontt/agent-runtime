@@ -1,15 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { PhaseFileRepository } from "../../../src/adapters/repository/PhaseFileRepository.ts";
 import { WorkflowFileRepository } from "../../../src/adapters/repository/WorkflowFileRepository.ts";
-import { WorkflowId } from "../../../src/domain/workflow/WorkflowId.ts";
 import {
   aTempBasePath,
   cleanupTempPath,
   aWorkflowWithGrillingPhase,
-  anUpdatedWorkflowWithPlanningPhase,
   anExistingWorkflowId,
-  aGrillingPhaseId,
-  validPhasesMatchFlag,
   aSetResultRequest,
   anUnknownPhaseSetResultRequest,
   anUpdatedWorkflowWithResultPhase,
@@ -29,53 +25,9 @@ describe("PhaseFileRepository", () => {
     cleanupTempPath(basePath);
   });
 
-  describe("changePhase with a valid transition", () => {
-    it("should update the phase type in the persisted workflow", () => {
-      const repository = new PhaseFileRepository(basePath, validPhasesMatchFlag());
-      const workflowId = anExistingWorkflowId();
-      const phaseId = aGrillingPhaseId();
-
-      repository.changePhase({ id: phaseId, workflowId, from: "GRILLING", to: "PLANNING" });
-
-      const savedWorkflow = repository.workflowRepository.findById(workflowId);
-      const expected = anUpdatedWorkflowWithPlanningPhase();
-
-      expect(savedWorkflow).toEqual(expected);
-    });
-  });
-
-  describe("changePhase with an invalid transition", () => {
-    it("should throw INVALID_PHASE_TRANSITION", () => {
-      const repository = new PhaseFileRepository(basePath, validPhasesMatchFlag());
-      const workflowId = anExistingWorkflowId();
-      const phaseId = aGrillingPhaseId();
-
-      expect(() =>
-        repository.changePhase({ id: phaseId, workflowId, from: "GRILLING", to: "REVIEWING" }),
-      ).toThrow("INVALID_PHASE_TRANSITION");
-    });
-  });
-
-  describe("changePhase when workflow does not exist", () => {
-    it("should throw when the workflow file is not found", () => {
-      const repository = new PhaseFileRepository(basePath, validPhasesMatchFlag());
-      const unknownWorkflowId = new WorkflowId("f9e8d7c6-b5a4-3210-fedc-ba9876543210");
-      const phaseId = aGrillingPhaseId();
-
-      expect(() =>
-        repository.changePhase({
-          id: phaseId,
-          workflowId: unknownWorkflowId,
-          from: "GRILLING",
-          to: "PLANNING",
-        }),
-      ).toThrow();
-    });
-  });
-
   describe("setResult on an existing phase", () => {
     it("should store the result payload on the addressed phase", () => {
-      const repository = new PhaseFileRepository(basePath, validPhasesMatchFlag());
+      const repository = new PhaseFileRepository(basePath);
       new WorkflowFileRepository(basePath).save(aWorkflowWithGrillingPhase());
       const request = aSetResultRequest();
 
@@ -88,7 +40,7 @@ describe("PhaseFileRepository", () => {
     });
 
     it("should return the phase, the workflow and its state", () => {
-      const repository = new PhaseFileRepository(basePath, validPhasesMatchFlag());
+      const repository = new PhaseFileRepository(basePath);
       new WorkflowFileRepository(basePath).save(aWorkflowWithGrillingPhase());
       const request = aSetResultRequest();
 
@@ -101,7 +53,7 @@ describe("PhaseFileRepository", () => {
 
   describe("setResult when the phase does not exist", () => {
     it("should throw PHASE_NOT_FOUND", () => {
-      const repository = new PhaseFileRepository(basePath, validPhasesMatchFlag());
+      const repository = new PhaseFileRepository(basePath);
       new WorkflowFileRepository(basePath).save(aWorkflowWithGrillingPhase());
       const request = anUnknownPhaseSetResultRequest();
 

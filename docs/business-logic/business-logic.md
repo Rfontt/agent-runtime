@@ -58,10 +58,9 @@ allows, so no phase jumps into a stage that was not prepared by the previous one
 
 ### PhaseRepository
 
-- `changePhase({ id, workflowId, from, to })` transitions a phase type within a workflow.
 - `setResult({ phaseId, workflowId, result })` attaches a result payload to a phase and returns a `PhaseResult`.
-- Implementation must validate the transition against allowed phase transitions.
-- Parameters are objects, never positional fields. `ChangePhaseRequest`, `SetPhaseResultRequest` and `PhaseResult` each live in their own file under `src/domain/phase/`.
+- Parameters are objects, never positional fields. `SetPhaseResultRequest` and `PhaseResult` each live in their own file under `src/domain/phase/`.
+- A phase type never changes in place: advancing to the next type always appends a new phase through `Workflow.addPhase`, so concluded phases keep their result and the history stays auditable.
 
 ### WorkflowRepository
 
@@ -136,7 +135,6 @@ Phases are sequential — only one phase is active at a time, and it is always t
 |-------|---------|
 | `WORKFLOW_NOT_FOUND` | Workflow does not exist in repository |
 | `PHASE_NOT_FOUND` | Phase does not exist inside the workflow |
-| `INVALID_PHASE_TRANSITION: <from>-<to>` | Transition not allowed by the repository configuration |
 | `NO_PHASE_AWAITING_APPROVAL` | Last phase is not `AWAITING_APPROVAL` (no phase or still in progress) |
 | `Cannot add phase: last phase is not concluded` | Last phase must be `COMPLETED` or `APPROVED` before adding a new one |
 | `Cannot add phase: <from> does not transition to <to>` | Phase type does not follow the Phase Flow |
