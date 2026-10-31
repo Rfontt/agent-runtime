@@ -37,9 +37,11 @@ describe("Phase", () => {
 
   describe("withResult", () => {
     it("should return a new Phase with the given result", () => {
-      const phase = aPhase();
+      const phase = anInProgressPhase();
 
-      expect(phase.withResult(aGrillMeResult())).toEqual(aPhaseWithResult());
+      expect(phase.withResult(aGrillMeResult())).toEqual(
+        anInProgressPhaseWithResult(),
+      );
     });
 
     it("should preserve the original id, type, and state", () => {
@@ -51,11 +53,19 @@ describe("Phase", () => {
     });
 
     it("should not mutate the original Phase", () => {
-      const phase = aPhase();
+      const phase = anInProgressPhase();
 
       phase.withResult(aGrillMeResult());
 
-      expect(phase).toEqual(aPhase());
+      expect(phase).toEqual(anInProgressPhase());
+    });
+
+    it("should reject a phase that is not in progress", () => {
+      const phase = aPhaseWithResult();
+
+      expect(() => phase.withResult(aGrillMeResult())).toThrow(
+        "Cannot set result: phase is not in progress",
+      );
     });
   });
 

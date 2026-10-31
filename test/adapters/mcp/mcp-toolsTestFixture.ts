@@ -61,7 +61,7 @@ export const aSetPhaseResultCommand = (): SetPhaseResultCommand => ({
 export const aSetPhaseResultResult = (): SetPhaseResultResult => ({
   phaseId: new PhaseId(PHASE_UUID),
   workflowId: new WorkflowId(WORKFLOW_UUID),
-  state: "IN_PROGRESS",
+  state: "AWAITING_APPROVAL",
 });
 
 export const aCreateWorkflowCommand = (): CreateWorkflowCommand => ({
@@ -165,7 +165,7 @@ export const aPhaseSetResultSuccessResponse = ({
         text: JSON.stringify({
           phaseId: PHASE_UUID,
           workflowId: WORKFLOW_UUID,
-          state: "IN_PROGRESS",
+          state: "AWAITING_APPROVAL",
         }),
       },
     ],
