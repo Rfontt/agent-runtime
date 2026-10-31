@@ -1,0 +1,120 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Grill Result v2",
+  "description": "Machine-readable output contract of the grill-me skill consumed by scaffolding skills. Consumers gate on schemaVersion first and on the phase state (AWAITING_APPROVAL with a non-null result) before reading anything else. The schema is versioned by file name and schemaVersion, never by a git ref.",
+  "type": "object",
+  "required": ["schemaVersion", "workflowId", "phaseId", "answers", "artifacts", "errorCatalog", "isolation", "createdAt", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 2,
+      "description": "Schema version; consumers check before parsing."
+    },
+    "workflowId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUID of the workflow this result belongs to."
+    },
+    "phaseId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUID of the GRILLING phase."
+    },
+    "answers": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Every question asked, with the user's answer, in configuration order.",
+      "items": {
+        "type": "object",
+        "required": ["question_id", "question", "answer"],
+        "additionalProperties": false,
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "Stable question identifier."
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Question text presented to the user."
+          },
+          "answer": {
+            "type": ["string", "array", "object"],
+            "description": "String for single-choice, array for structured answers, object for composite answers."
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Names of the things this change creates or touches, decided from the answers and confirmed by the user.",
+      "items": {
+        "type": "object",
+        "required": ["kind", "name", "slug"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": { "type": "string", "enum": ["aggregate", "command", "query", "event", "http_endpoint", "migration"] },
+          "name": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]+$" },
+          "slug": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "route": { "type": "string", "pattern": "^/" },
+          "method": { "type": "string", "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] }
+        }
+      }
+    },
+    "errorCatalog": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Domain errors mapped to HTTP statuses. Empty when no endpoint is in scope.",
+      "items": {
+        "type": "object",
+        "required": ["error", "status", "message"],
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Error code (e.g. WORKFLOW_NOT_FOUND)."
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599,
+            "description": "HTTP status code."
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Human-readable error message."
+          }
+        }
+      }
+    },
+    "isolation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Subagent isolation rules."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of when the result was written."
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Monotonic revision counter; starts at 1, incremented on each revision."
+    },
+    "revised_fields": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Fields that changed in this revision; absent on the first write.",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

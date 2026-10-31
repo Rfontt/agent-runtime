@@ -17,10 +17,10 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from . import (
     answer_rules,
+    artifact_rules,
     contract_rules,
     integration_rules,
     question_rules,
-    team_rules,
     trigger_rules,
 )
 from .harness import Rule, run
@@ -31,8 +31,8 @@ __all__ = ["Rule", "rules", "run"]
 def rules() -> Tuple[Rule, ...]:
     return (
         tuple(contract_rules.RULES)
+        + tuple(artifact_rules.RULES)
         + tuple(answer_rules.RULES)
-        + tuple(team_rules.RULES)
         + tuple(trigger_rules.RULES)
         + tuple(question_rules.RULES)
         + tuple(integration_rules.RULES)

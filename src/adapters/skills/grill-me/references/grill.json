@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "0.3",
-    "contractVersion": 1
+    "contractVersion": 2
   },
   "gate": {
     "run_when": "The request introduces new behaviour or is ambiguous: a new or changed command, domain event, aggregate, repository port, HTTP endpoint, downstream integration, schema migration or read model.",
@@ -163,25 +163,5 @@
       ]
     }
   ],
-  "layer_skills": {
-    "domain": {
-      "role": "domain specialist - aggregate roots, domain events, value objects, repository ports",
-      "skills": ["create-aggregate", "test-domain"],
-      "waits_for": [],
-      "delivers": "updated domain contracts: aggregates, events, value objects, repository ports (sources + tests)"
-    },
-    "application": {
-      "role": "application specialist - command/query/event handlers",
-      "skills": ["create-command-handler", "test-application"],
-      "waits_for": ["domain"],
-      "delivers": "handlers wired to the domain contracts (sources + tests)"
-    },
-    "adapters": {
-      "role": "adapter specialist - HTTP endpoints, downstream clients",
-      "skills": ["http-create-endpoint", "test-adapter", "test-go-advanced"],
-      "waits_for": ["domain"],
-      "delivers": "HTTP endpoints, downstream client (sources + tests)"
-    }
-  },
   "isolation": "Each agent runs as an ISOLATED subagent; the only context handed to a later phase is the CONTRACT (file list + public signatures of the previous phase), never shared context or full codebase."
 }
