@@ -126,7 +126,9 @@ Phases are sequential — only one phase is active at a time, and it is always t
 |------|-------------|
 | Workflow must exist | Repository read fails → throw, surfaced as an error result by the MCP adapter |
 | Phase must exist inside the workflow | `requirePhaseIndex` → throw `PHASE_NOT_FOUND` |
-| Result payload does not change type or state | Domain: `phase.withResult(result)` keeps both |
+| Phase must be `IN_PROGRESS` | Domain: `phase.withResult(result)` throws when the state is not `IN_PROGRESS` |
+| Result payload moves the phase to `AWAITING_APPROVAL` | Domain: `phase.withResult(result).submit()` |
+| Result payload does not change the phase type | Domain: both methods keep `id` and `type` |
 | Workflow is persisted after setting the result | Repository saves the rebuilt workflow aggregate |
 | Returns the phase, its workflow and its state | Repository returns `PhaseResult` |
 
@@ -141,6 +143,7 @@ Phases are sequential — only one phase is active at a time, and it is always t
 | `Cannot add phase: last phase is not concluded` | Last phase must be `COMPLETED` or `APPROVED` before adding a new one |
 | `Cannot add phase: <from> does not transition to <to>` | Phase type does not follow the Phase Flow |
 | `Cannot submit phase: phase is not in progress` | Only `IN_PROGRESS` phases can be submitted for approval |
+| `Cannot set result: phase is not in progress` | Only `IN_PROGRESS` phases accept a new result payload |
 | `Cannot submit phase: result is required` | A phase cannot be submitted without a result payload |
 | `Cannot approve phase: phase is not awaiting approval` | Only `AWAITING_APPROVAL` phases can be approved |
 | `Cannot reject phase: phase is not awaiting approval` | Only `AWAITING_APPROVAL` phases can be rejected |

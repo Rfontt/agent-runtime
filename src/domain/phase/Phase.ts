@@ -56,6 +56,10 @@ export class Phase {
   }
 
   withResult(result: Record<string, unknown>): Phase {
+    if (this.state !== "IN_PROGRESS") {
+      throw new Error("Cannot set result: phase is not in progress");
+    }
+
     return new Phase(this.id, this.type, this.state, result, this.feedback);
   }
 }

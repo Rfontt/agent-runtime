@@ -34,7 +34,9 @@ export class PhaseFileRepository implements PhaseRepository {
   setResult(request: SetPhaseResultRequest): PhaseResult {
     const workflow = readWorkflow(this.basePath, request.workflowId);
     const phaseIndex = requirePhaseIndex(workflow, request.phaseId);
-    const updatedPhase = workflow.phases[phaseIndex].withResult(request.result);
+    const updatedPhase = workflow.phases[phaseIndex]
+      .withResult(request.result)
+      .submit();
 
     this.workflowRepository.save(replacePhase(workflow, phaseIndex, updatedPhase));
 
