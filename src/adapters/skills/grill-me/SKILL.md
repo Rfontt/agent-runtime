@@ -174,10 +174,15 @@ contract (`isolation`): file list plus public signatures, never shared context.
 python3 .agents/skills/grill-me/scripts/eval.py
 ```
 
-Runs the contract and rule checks (gate, triggers, question selection, team derivation,
-answer validation, state gate) plus an end-to-end check against the real runtime —
-`workflow.create` → `phase.setResult` → `phase.approve` → `phase.create`, and a
-`phase.reject` path — in a temporary workspace. Exit code 1 when any rule fails; the JSON
+The runner is thin: the rules live in `.agents/skills/grill-me/evals/`, one module per
+family (`contract_rules`, `answer_rules`, `team_rules`, `trigger_rules`,
+`question_rules`, `integration_rules`), and each module exports its own `RULES` tuple.
+Adding a rule edits one family file, never the runner.
+
+It runs the contract and rule checks (gate, triggers, question selection, team derivation,
+answer validation, state gate) plus two end-to-end checks against the real runtime
+(`workflow.create` → `phase.setResult` → `phase.approve` → `phase.create`, and the
+`phase.reject` path) in a temporary workspace. Exit code 1 when any rule fails; the JSON
 output follows the skill family format `{results, passed, failed, total}`.
 
 ## Constraints
