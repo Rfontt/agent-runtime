@@ -1,0 +1,9 @@
+package {package}
+
+import "net/http"
+
+func Register{name_pascal}(mux *http.ServeMux) {
+	mux.HandleFunc("GET /{name_snake}", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+}

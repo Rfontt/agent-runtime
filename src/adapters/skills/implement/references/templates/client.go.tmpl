@@ -1,0 +1,12 @@
+package {package}
+
+import "net/http"
+
+type {name_pascal} struct {
+	baseURL string
+	client  *http.Client
+}
+
+func New{name_pascal}(baseURL string) *{name_pascal} {
+	return &{name_pascal}{baseURL: baseURL, client: &http.Client{}}
+}

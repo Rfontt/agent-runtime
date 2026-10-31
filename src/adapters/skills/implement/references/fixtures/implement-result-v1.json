@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "11111111-1111-4111-8111-111111111111",
+  "phaseId": "44444444-4444-4444-8444-444444444444",
+  "sourcePhaseId": "33333333-3333-4333-8333-333333333333",
+  "steps": [
+    {
+      "order": 1,
+      "agent": "domain",
+      "status": "applied",
+      "files": [
+        "internal/domain/cart/cart.go"
+      ],
+      "acceptance": [
+        {
+          "command": "go build ./...",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "agent": "domain",
+      "status": "applied",
+      "files": [
+        "internal/domain/product/repository.go"
+      ],
+      "acceptance": [
+        {
+          "command": "gofmt -l internal/domain/product/repository.go",
+          "status": "passed"
+        },
+        {
+          "command": "go build ./...",
+          "status": "passed"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "steps": 2,
+    "applied": 2,
+    "failed": 0
+  },
+  "createdAt": "2026-10-31T12:40:00Z"
+}

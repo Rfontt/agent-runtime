@@ -1,0 +1,52 @@
+{
+  "meta": {
+    "version": "0.1",
+    "resultContractVersion": 1
+  },
+  "schedule": {
+    "strategy": "wave",
+    "parallel_when": "waits_for is empty",
+    "sequential_when": "waits_for is not empty",
+    "wave_order": "team order",
+    "after": "the wave whose dependencies are all done"
+  },
+  "templates": {
+    "aggregate": "references/templates/aggregate.go.tmpl",
+    "repository": "references/templates/repository.go.tmpl",
+    "event": "references/templates/event.go.tmpl",
+    "value_object": "references/templates/value_object.go.tmpl",
+    "command": "references/templates/command.go.tmpl",
+    "query": "references/templates/query.go.tmpl",
+    "projection": "references/templates/projection.go.tmpl",
+    "endpoint": "references/templates/endpoint.go.tmpl",
+    "client": "references/templates/client.go.tmpl",
+    "test": "references/templates/test.go.tmpl",
+    "migration": "references/templates/migration.sql.tmpl"
+  },
+  "verify": {
+    "module_file": "go.mod",
+    "commands": {
+      "domain": [
+        [
+          "go",
+          "build",
+          "./..."
+        ]
+      ],
+      "application": [
+        [
+          "go",
+          "vet",
+          "./..."
+        ]
+      ],
+      "adapters": [
+        [
+          "go",
+          "test",
+          "./..."
+        ]
+      ]
+    }
+  }
+}

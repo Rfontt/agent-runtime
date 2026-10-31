@@ -1,0 +1,213 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "11111111-1111-4111-8111-111111111111",
+  "phaseId": "33333333-3333-4333-8333-333333333333",
+  "sourcePhaseId": "22222222-2222-4222-8222-222222222222",
+  "target": {
+    "root": "/tmp/implement-skill-fixture",
+    "baseCommit": "0000000000000000000000000000000000000000"
+  },
+  "corrections": [],
+  "steps": [
+    {
+      "order": 1,
+      "layer": "domain",
+      "agent": "domain",
+      "artifact": "Cart",
+      "goal": "Create the Cart aggregate root and its behaviour test",
+      "new_folders": [
+        "internal/domain/cart"
+      ],
+      "new_files": [
+        {
+          "path": "internal/domain/cart/cart.go",
+          "kind": "aggregate",
+          "purpose": "Cart aggregate root"
+        },
+        {
+          "path": "internal/domain/cart/cart_test.go",
+          "kind": "test",
+          "purpose": "Cart behaviour tests"
+        }
+      ],
+      "updates": [],
+      "acceptance": [
+        "gofmt -l internal/domain/cart/cart.go internal/domain/cart/cart_test.go",
+        "go build ./..."
+      ]
+    },
+    {
+      "order": 2,
+      "layer": "domain",
+      "agent": "domain",
+      "artifact": "ProductRepository",
+      "goal": "Extend the product port with Save and guard the rename rule",
+      "new_folders": [],
+      "new_files": [],
+      "updates": [
+        {
+          "path": "internal/domain/product/repository.go",
+          "scope": "package product",
+          "anchor": "package product",
+          "line_hint": 1,
+          "op": "add_import",
+          "payload": {
+            "path": "errors"
+          }
+        },
+        {
+          "path": "internal/domain/product/repository.go",
+          "scope": "type ProductRepository interface",
+          "anchor": "type ProductRepository interface",
+          "line_hint": 15,
+          "op": "add_interface_method",
+          "payload": {
+            "signature": "Save(ctx context.Context, product Product) error"
+          }
+        },
+        {
+          "path": "internal/domain/product/repository.go",
+          "scope": "func (p Product) Rename(name string) (Product, error)",
+          "anchor": "func (p Product) Rename(name string) (Product, error)",
+          "line_hint": 10,
+          "op": "replace_symbol_body",
+          "payload": {
+            "body": "if name == \"\" {\n\treturn p, errors.New(\"name is required\")\n}\np.Name = name\nreturn p, nil"
+          }
+        }
+      ],
+      "acceptance": [
+        "gofmt -l internal/domain/product/repository.go",
+        "go build ./..."
+      ]
+    },
+    {
+      "order": 3,
+      "layer": "application",
+      "agent": "application",
+      "artifact": "CreateCart",
+      "goal": "Create the CreateCart command handler with its test",
+      "new_folders": [
+        "internal/application",
+        "internal/application/cart",
+        "internal/application/cart/command"
+      ],
+      "new_files": [
+        {
+          "path": "internal/application/cart/command/create_cart_handler.go",
+          "kind": "command",
+          "purpose": "Command handler for cart creation"
+        },
+        {
+          "path": "internal/application/cart/command/create_cart_handler_test.go",
+          "kind": "test",
+          "purpose": "Handler tests"
+        }
+      ],
+      "updates": [],
+      "acceptance": [
+        "gofmt -l internal/application/cart/command/create_cart_handler.go internal/application/cart/command/create_cart_handler_test.go",
+        "go build ./...",
+        "go test ./..."
+      ]
+    },
+    {
+      "order": 4,
+      "layer": "adapters",
+      "agent": "adapters",
+      "artifact": "CreateCartEndpoint",
+      "goal": "Expose the cart endpoint and register it on the router",
+      "new_folders": [],
+      "new_files": [
+        {
+          "path": "internal/adapters/http/cart_handler.go",
+          "kind": "endpoint",
+          "purpose": "HTTP handler for the cart endpoint"
+        }
+      ],
+      "updates": [
+        {
+          "path": "internal/adapters/http/router.go",
+          "scope": "func Register(",
+          "anchor": "func Register(",
+          "line_hint": 13,
+          "op": "add_route",
+          "payload": {
+            "statement": "mux.HandleFunc(\"POST /carts\", h.Create)"
+          }
+        }
+      ],
+      "acceptance": [
+        "gofmt -l internal/adapters/http/cart_handler.go internal/adapters/http/router.go",
+        "go build ./..."
+      ]
+    },
+    {
+      "order": 5,
+      "layer": "adapters",
+      "agent": "adapters",
+      "artifact": "Container",
+      "goal": "Wire the product repository into the container",
+      "new_folders": [],
+      "new_files": [],
+      "updates": [
+        {
+          "path": "internal/infra/container.go",
+          "scope": "func NewContainer()",
+          "anchor": "func NewContainer()",
+          "line_hint": 9,
+          "op": "add_di_registration",
+          "payload": {
+            "statement": "container.Products = product.NewMemoryProductRepository()"
+          }
+        }
+      ],
+      "acceptance": [
+        "gofmt -l internal/infra/container.go",
+        "go build ./..."
+      ]
+    }
+  ],
+  "team": [
+    {
+      "agent": "domain",
+      "layer": "domain",
+      "skills": [
+        "create-aggregate",
+        "test-domain"
+      ],
+      "waits_for": []
+    },
+    {
+      "agent": "application",
+      "layer": "application",
+      "skills": [
+        "create-command-handler",
+        "test-application"
+      ],
+      "waits_for": [
+        "domain"
+      ]
+    },
+    {
+      "agent": "adapters",
+      "layer": "adapters",
+      "skills": [
+        "http-create-endpoint",
+        "test-adapter"
+      ],
+      "waits_for": [
+        "domain"
+      ]
+    }
+  ],
+  "errorCatalog": [
+    {
+      "error": "CART_NOT_FOUND",
+      "status": 404,
+      "message": "Cart not found"
+    }
+  ],
+  "isolation": "Each agent runs as an ISOLATED subagent; the only context handed to a later agent is the plan's isolation contract (file list + public signatures), never shared context or the full codebase.",
+  "createdAt": "2026-10-31T12:30:00Z"
+}
