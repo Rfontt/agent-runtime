@@ -29,6 +29,7 @@ export const findPhaseCall = (
       phaseType: result.phase.phaseType,
       state: result.phase.state,
       result: result.phase.result,
+      feedback: result.phase.feedback,
     }),
     isError: false,
   };
