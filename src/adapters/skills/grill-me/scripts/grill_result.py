@@ -1,4 +1,4 @@
-"""Validation of the grill result against references/grill-result-v1.schema.json.
+"""Validation of the grill result against references/grill-result-v2.schema.json.
 
 Single implementation used by set-phase-result.py (fails before persisting) and by
 eval.py (fails the contract rules). Supports the draft-07 subset the schema uses:
@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Sequence
 from uuid import UUID
 
 from grill_rules import SCHEMA_PATH
@@ -34,11 +34,12 @@ def load_schema(path: Optional[Path] = None) -> dict:
     return json.loads(Path(path or SCHEMA_PATH).read_text(encoding="utf-8"))
 
 
-def validate_result(result, schema: Optional[dict] = None) -> List[str]:
-    return validate(result, schema or load_schema(), "root")
+def validate_result(result, schema: Optional[dict] = None, skip_paths: Sequence[str] = ()) -> List[str]:
+    return validate(result, schema or load_schema(), "root", set(skip_paths))
 
 
-def validate(instance, schema: dict, path: str) -> List[str]:
+def validate(instance, schema: dict, path: str, skip_paths: Optional[set] = None) -> List[str]:
+    skipped = skip_paths or set()
     errors: List[str] = []
 
     if "const" in schema and instance != schema["const"]:
@@ -57,9 +58,9 @@ def validate(instance, schema: dict, path: str) -> List[str]:
                 expected="/".join(types), actual=type(instance).__name__))]
 
     if isinstance(instance, dict):
-        errors.extend(_validate_object(instance, schema, path))
+        errors.extend(_validate_object(instance, schema, path, skipped))
     elif isinstance(instance, list):
-        errors.extend(_validate_array(instance, schema, path))
+        errors.extend(_validate_array(instance, schema, path, skipped))
     elif isinstance(instance, str):
         errors.extend(_validate_string(instance, schema, path))
     elif isinstance(instance, (int, float)) and not isinstance(instance, bool):
@@ -68,8 +69,9 @@ def validate(instance, schema: dict, path: str) -> List[str]:
     return errors
 
 
-def _validate_object(instance: dict, schema: dict, path: str) -> List[str]:
+def _validate_object(instance: dict, schema: dict, path: str, skip_paths: Optional[set] = None) -> List[str]:
     errors: List[str] = []
+    skipped = skip_paths or set()
 
     for field in schema.get("required", []):
         if field not in instance:
@@ -82,14 +84,15 @@ def _validate_object(instance: dict, schema: dict, path: str) -> List[str]:
                 errors.append(_fail(path, "unknown field " + field))
 
     for field, field_schema in properties.items():
-        if field in instance:
-            errors.extend(validate(instance[field], field_schema, path + "." + field))
+        if field in instance and path + "." + field not in skipped:
+            errors.extend(validate(instance[field], field_schema, path + "." + field, skipped))
 
     return errors
 
 
-def _validate_array(instance: list, schema: dict, path: str) -> List[str]:
+def _validate_array(instance: list, schema: dict, path: str, skip_paths: Optional[set] = None) -> List[str]:
     errors: List[str] = []
+    skipped = skip_paths or set()
 
     minimum = schema.get("minItems")
     if minimum is not None and len(instance) < minimum:
@@ -105,7 +108,7 @@ def _validate_array(instance: list, schema: dict, path: str) -> List[str]:
     if item_schema is not None:
         for position, item in enumerate(instance):
             errors.extend(validate(item, item_schema, "{path}[{position}]".format(
-                path=path, position=position)))
+                path=path, position=position), skipped))
 
     if schema.get("uniqueItems"):
         seen = {}

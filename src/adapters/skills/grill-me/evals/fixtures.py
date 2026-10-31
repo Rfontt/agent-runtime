@@ -21,15 +21,15 @@ def read_fixture(name: str) -> dict:
 
 
 def valid_result() -> dict:
-    return read_fixture("grill-result-v1-valid.json")
+    return read_fixture("grill-result-v2-valid.json")
 
 
 def invalid_skill_result() -> dict:
-    return read_fixture("grill-result-v1-invalid-skill.json")
+    return read_fixture("grill-result-v2-invalid-skill.json")
 
 
 def wrong_state_result() -> dict:
-    return read_fixture("grill-result-v1-wrong-state.json")
+    return read_fixture("grill-result-v2-wrong-state.json")
 
 
 def answers_valid() -> dict:

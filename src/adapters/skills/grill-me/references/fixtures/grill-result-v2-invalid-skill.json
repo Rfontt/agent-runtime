@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "workflowId": "a1b2c3d4-e5f6-4890-abcd-ef1234567890",
   "phaseId": "b2c3d4e5-f6a7-4901-bcde-f12345678901",
   "answers": [
@@ -9,15 +9,11 @@
       "answer": "new"
     }
   ],
-  "team": [
-    {
-      "agent": "domain",
-      "layer": "domain",
-      "skills": ["aggregate", "domain-test"],
-      "waits_for": []
-    }
+  "artifacts": [
+    { "kind": "nonexistent_kind", "name": "Product", "slug": "product" }
   ],
   "errorCatalog": [],
   "isolation": "Each agent runs as an ISOLATED subagent.",
-  "createdAt": "2025-10-25T15:30:00Z"
+  "createdAt": "2025-10-25T15:30:00Z",
+  "revision": 1
 }

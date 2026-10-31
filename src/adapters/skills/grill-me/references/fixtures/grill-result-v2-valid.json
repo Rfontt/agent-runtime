@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "workflowId": "a1b2c3d4-e5f6-4890-abcd-ef1234567890",
   "phaseId": "b2c3d4e5-f6a7-4901-bcde-f12345678901",
   "answers": [
@@ -37,30 +37,16 @@
       ]
     }
   ],
-  "team": [
-    {
-      "agent": "domain",
-      "layer": "domain",
-      "skills": ["create-aggregate", "test-domain"],
-      "waits_for": []
-    },
-    {
-      "agent": "application",
-      "layer": "application",
-      "skills": ["create-command-handler", "test-application"],
-      "waits_for": ["domain"]
-    },
-    {
-      "agent": "adapters",
-      "layer": "adapters",
-      "skills": ["http-create-endpoint", "test-adapter", "test-go-advanced"],
-      "waits_for": ["domain"]
-    }
+  "artifacts": [
+    { "kind": "aggregate", "name": "Product", "slug": "product" },
+    { "kind": "command", "name": "CreateProduct", "slug": "create-product" },
+    { "kind": "http_endpoint", "name": "ProductsApi", "slug": "products-api", "route": "/products", "method": "POST" }
   ],
   "errorCatalog": [
     {"error": "PRODUCT_NOT_FOUND", "status": 404, "message": "Product not found"},
     {"error": "PRODUCT_ALREADY_EXISTS", "status": 409, "message": "Product already exists"}
   ],
   "isolation": "Each agent runs as an ISOLATED subagent; the only context handed to a later phase is the CONTRACT.",
-  "createdAt": "2025-10-25T15:30:00Z"
+  "createdAt": "2025-10-25T15:30:00Z",
+  "revision": 1
 }
