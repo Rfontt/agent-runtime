@@ -115,8 +115,8 @@ Validates the contract against `references/grill-result-v1.schema.json`, refuses
 whose `workflowId`/`phaseId` differ from the arguments, then calls `phase.setResult`.
 
 The runtime writes the payload **and** moves the phase to `AWAITING_APPROVAL` in the same
-call. Prints `{phaseId, workflowId, state}` and `state` must be `AWAITING_APPROVAL`; exit
-code `3` means the runtime did not honour that contract — a runtime bug, not a bad answer.
+call. Prints `{phaseId, workflowId, state}`. The transition belongs to the domain — the
+script does not re-check it; the eval checks it against the real runtime.
 
 The phase `result` is the single source of truth for every downstream consumer, and it is
 read through the runtime (`phase.get` / `workflow.get`), never by opening the workflow
@@ -134,7 +134,7 @@ Approve:
 python3 .agents/skills/grill-me/scripts/approve-phase.py <workflowId>
 ```
 
-Prints `{phaseId, workflowId, previousState, newState}`; `newState` must be `APPROVED`.
+Prints `{phaseId, workflowId, previousState, newState}`.
 
 Reject:
 

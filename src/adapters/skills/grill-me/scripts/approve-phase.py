@@ -11,8 +11,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from mcp_client import McpToolError, call_tool
 
-APPROVED_STATE = "APPROVED"
-
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Approve the last phase of a workflow.")
@@ -29,15 +27,6 @@ def main() -> None:
     except McpToolError as error:
         print(str(error), file=sys.stderr)
         sys.exit(1)
-
-    if approved.get("newState") != APPROVED_STATE:
-        print(
-            "phase.approve left the phase in {state}, expected {expected}".format(
-                state=approved.get("newState"), expected=APPROVED_STATE
-            ),
-            file=sys.stderr,
-        )
-        sys.exit(3)
 
     print(json.dumps(approved))
 
