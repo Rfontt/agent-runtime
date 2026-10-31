@@ -1,5 +1,5 @@
-import type { GetPhaseHandler } from "../../../../application/phase/GetPhaseHandler.ts";
-import type { GetPhaseQuery } from "../../../../application/phase/GetPhaseQuery.ts";
+import type { GetPhaseHandler } from "../../../../application/phase/query/GetPhaseHandler.ts";
+import type { GetPhaseQuery } from "../../../../application/phase/query/GetPhaseQuery.ts";
 import { WorkflowId } from "../../../../domain/workflow/WorkflowId.ts";
 import { PhaseId } from "../../../../domain/phase/PhaseId.ts";
 import { PHASE_GET_SCHEMA } from "../schemas/phaseGetSchema.ts";

@@ -1,5 +1,5 @@
-import type { GetWorkflowHandler } from "../../../../application/workflow/GetWorkflowHandler.ts";
-import type { GetWorkflowQuery } from "../../../../application/workflow/GetWorkflowQuery.ts";
+import type { GetWorkflowHandler } from "../../../../application/workflow/query/GetWorkflowHandler.ts";
+import type { GetWorkflowQuery } from "../../../../application/workflow/query/GetWorkflowQuery.ts";
 import { WorkflowId } from "../../../../domain/workflow/WorkflowId.ts";
 import { WORKFLOW_GET_SCHEMA } from "../schemas/workflowGetSchema.ts";
 import type { ToolResult } from "../ToolResult.ts";

@@ -1,5 +1,5 @@
-import type { RejectPhaseHandler } from "../../../../application/phase/RejectPhaseHandler.ts";
-import type { RejectPhaseCommand } from "../../../../application/phase/RejectPhaseCommand.ts";
+import type { RejectPhaseHandler } from "../../../../application/phase/command/RejectPhaseHandler.ts";
+import type { RejectPhaseCommand } from "../../../../application/phase/command/RejectPhaseCommand.ts";
 import { WorkflowId } from "../../../../domain/workflow/WorkflowId.ts";
 import { PHASE_REJECT_SCHEMA } from "../schemas/phaseRejectSchema.ts";
 import type { ToolResult } from "../ToolResult.ts";

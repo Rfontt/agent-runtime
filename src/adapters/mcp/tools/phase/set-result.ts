@@ -1,5 +1,5 @@
-import type { SetPhaseResultHandler } from "../../../../application/phase/SetPhaseResultHandler.ts";
-import type { SetPhaseResultCommand } from "../../../../application/phase/SetPhaseResultCommand.ts";
+import type { SetPhaseResultHandler } from "../../../../application/phase/command/SetPhaseResultHandler.ts";
+import type { SetPhaseResultCommand } from "../../../../application/phase/command/SetPhaseResultCommand.ts";
 import { WorkflowId } from "../../../../domain/workflow/WorkflowId.ts";
 import { PhaseId } from "../../../../domain/phase/PhaseId.ts";
 import { PHASE_SET_RESULT_SCHEMA } from "../schemas/phaseSetResultSchema.ts";

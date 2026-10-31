@@ -14,7 +14,7 @@ DDD + Hexagonal architecture for orchestrating AI coding workflows — the decid
 
 ```
 src/domain/            Business rules (pure, zero I/O)
-src/application/       Use cases (command, result and handler each in its own file)
+src/application/       Use cases, split by aggregate: <aggregate>/command/ and <aggregate>/query/
 src/adapters/
   mcp/                 Protocol (mcp-server.ts), catalog (McpTools.ts)
   mcp/tools/           Tool, ToolResult, ToolCall, ToolHandlers, ToolDispatch + one folder per aggregate + schemas/

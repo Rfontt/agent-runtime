@@ -1,5 +1,5 @@
-import type { CreateWorkflowHandler } from "../../../../application/workflow/CreateWorkflowHandler.ts";
-import type { CreateWorkflowCommand } from "../../../../application/workflow/CreateWorkflowCommand.ts";
+import type { CreateWorkflowHandler } from "../../../../application/workflow/command/CreateWorkflowHandler.ts";
+import type { CreateWorkflowCommand } from "../../../../application/workflow/command/CreateWorkflowCommand.ts";
 import { WORKFLOW_CREATE_SCHEMA } from "../schemas/workflowCreateSchema.ts";
 import type { ToolResult } from "../ToolResult.ts";
 

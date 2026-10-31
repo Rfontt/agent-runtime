@@ -1,10 +1,10 @@
-import { AddPhaseHandler } from "../../application/phase/AddPhaseHandler.ts";
-import { GetPhaseHandler } from "../../application/phase/GetPhaseHandler.ts";
-import { ApprovePhaseHandler } from "../../application/phase/ApprovePhaseHandler.ts";
-import { RejectPhaseHandler } from "../../application/phase/RejectPhaseHandler.ts";
-import { SetPhaseResultHandler } from "../../application/phase/SetPhaseResultHandler.ts";
-import { CreateWorkflowHandler } from "../../application/workflow/CreateWorkflowHandler.ts";
-import { GetWorkflowHandler } from "../../application/workflow/GetWorkflowHandler.ts";
+import { AddPhaseHandler } from "../../application/phase/command/AddPhaseHandler.ts";
+import { GetPhaseHandler } from "../../application/phase/query/GetPhaseHandler.ts";
+import { ApprovePhaseHandler } from "../../application/phase/command/ApprovePhaseHandler.ts";
+import { RejectPhaseHandler } from "../../application/phase/command/RejectPhaseHandler.ts";
+import { SetPhaseResultHandler } from "../../application/phase/command/SetPhaseResultHandler.ts";
+import { CreateWorkflowHandler } from "../../application/workflow/command/CreateWorkflowHandler.ts";
+import { GetWorkflowHandler } from "../../application/workflow/query/GetWorkflowHandler.ts";
 import { WorkflowFileRepository } from "../../adapters/repository/WorkflowFileRepository.ts";
 import { PhaseFileRepository } from "../../adapters/repository/PhaseFileRepository.ts";
 import { MCP_TOOLS } from "../../adapters/mcp/McpTools.ts";
