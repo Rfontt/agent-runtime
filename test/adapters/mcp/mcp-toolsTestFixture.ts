@@ -12,8 +12,8 @@ import type { RejectPhaseCommand } from "../../../src/application/phase/command/
 import type { RejectPhaseResult } from "../../../src/application/phase/command/RejectPhaseResult.ts";
 import type { SetPhaseResultCommand } from "../../../src/application/phase/command/SetPhaseResultCommand.ts";
 import type { SetPhaseResultResult } from "../../../src/application/phase/command/SetPhaseResultResult.ts";
-import type { CreateWorkflowCommand } from "../../../src/application/workflow/command/CreateWorkflowCommand.ts";
-import type { CreateWorkflowResult } from "../../../src/application/workflow/command/CreateWorkflowResult.ts";
+import type { StartWorkflowCommand } from "../../../src/application/workflow/command/StartWorkflowCommand.ts";
+import type { StartWorkflowResult } from "../../../src/application/workflow/command/StartWorkflowResult.ts";
 import type { FindWorkflowQuery } from "../../../src/application/workflow/query/FindWorkflowQuery.ts";
 import type { FindWorkflowQueryProjection } from "../../../src/application/workflow/query/FindWorkflowQueryProjection.ts";
 import { WorkflowId } from "../../../src/domain/workflow/WorkflowId.ts";
@@ -47,7 +47,7 @@ export const aValidPhaseSetResultArgs = (): Record<string, unknown> => ({
   result: aGrillMeResult(),
 });
 
-export const aValidWorkflowCreateArgs = (): Record<string, unknown> => ({
+export const aValidWorkflowStartArgs = (): Record<string, unknown> => ({
   prompt: "Create a Marketplace aggregate",
 });
 
@@ -93,11 +93,11 @@ export const aSetPhaseResultResult = (): SetPhaseResultResult => ({
   state: "AWAITING_APPROVAL",
 });
 
-export const aCreateWorkflowCommand = (): CreateWorkflowCommand => ({
+export const aStartWorkflowCommand = (): StartWorkflowCommand => ({
   prompt: "Create a Marketplace aggregate",
 });
 
-export const aCreateWorkflowResult = (): CreateWorkflowResult => ({
+export const aStartWorkflowResult = (): StartWorkflowResult => ({
   workflowId: new WorkflowId(WORKFLOW_UUID),
   phaseId: new PhaseId(PHASE_UUID),
   phaseType: "GRILLING",
@@ -167,7 +167,7 @@ export type MockedToolHandlers = {
   findPhase: { handle: Mock };
   rejectPhase: { handle: Mock };
   setPhaseResult: { handle: Mock };
-  createWorkflow: { handle: Mock };
+  startWorkflow: { handle: Mock };
   findWorkflow: { handle: Mock };
 };
 
@@ -177,7 +177,7 @@ export const aToolHandlers = (): MockedToolHandlers => ({
   findPhase: { handle: vi.fn().mockReturnValue(aFindPhaseProjection()) },
   rejectPhase: { handle: vi.fn().mockReturnValue(aRejectPhaseResult()) },
   setPhaseResult: { handle: vi.fn().mockReturnValue(aSetPhaseResultResult()) },
-  createWorkflow: { handle: vi.fn().mockReturnValue(aCreateWorkflowResult()) },
+  startWorkflow: { handle: vi.fn().mockReturnValue(aStartWorkflowResult()) },
   findWorkflow: { handle: vi.fn().mockReturnValue(aFindWorkflowProjection()) },
 });
 
@@ -278,16 +278,16 @@ export const aPhaseNotFoundErrorResponse = ({
   },
 });
 
-export const aWorkflowCreateRequest = ({
+export const aWorkflowStartRequest = ({
   id = 4,
 }: { id?: number } = {}): JsonRpcRequest => ({
   jsonrpc: "2.0",
   id,
   method: "tools/call",
-  params: { name: "workflow.create", arguments: aValidWorkflowCreateArgs() },
+  params: { name: "workflow.start", arguments: aValidWorkflowStartArgs() },
 });
 
-export const aWorkflowCreateSuccessResponse = ({
+export const aWorkflowStartSuccessResponse = ({
   id = 4,
 }: { id?: number } = {}): Record<string, unknown> => ({
   jsonrpc: "2.0",

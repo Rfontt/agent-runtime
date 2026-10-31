@@ -1,4 +1,4 @@
-export const WORKFLOW_CREATE_SCHEMA = {
+export const WORKFLOW_START_SCHEMA = {
   type: "object",
   properties: {
     prompt: {

@@ -3,7 +3,7 @@ import type { FindPhaseHandler } from "../../../application/phase/query/FindPhas
 import type { ApprovePhaseHandler } from "../../../application/phase/command/ApprovePhaseHandler.ts";
 import type { RejectPhaseHandler } from "../../../application/phase/command/RejectPhaseHandler.ts";
 import type { SetPhaseResultHandler } from "../../../application/phase/command/SetPhaseResultHandler.ts";
-import type { CreateWorkflowHandler } from "../../../application/workflow/command/CreateWorkflowHandler.ts";
+import type { StartWorkflowHandler } from "../../../application/workflow/command/StartWorkflowHandler.ts";
 import type { FindWorkflowHandler } from "../../../application/workflow/query/FindWorkflowHandler.ts";
 
 export type ToolHandlers = {
@@ -12,6 +12,6 @@ export type ToolHandlers = {
   approvePhase: Pick<ApprovePhaseHandler, "handle">;
   rejectPhase: Pick<RejectPhaseHandler, "handle">;
   setPhaseResult: Pick<SetPhaseResultHandler, "handle">;
-  createWorkflow: Pick<CreateWorkflowHandler, "handle">;
+  startWorkflow: Pick<StartWorkflowHandler, "handle">;
   findWorkflow: Pick<FindWorkflowHandler, "handle">;
 };

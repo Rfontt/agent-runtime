@@ -21,9 +21,9 @@ import {
   aNoPhaseAwaitingApprovalErrorResponse,
   anApprovePhaseCommand,
   aRejectPhaseCommand,
-  aWorkflowCreateRequest,
-  aWorkflowCreateSuccessResponse,
-  aCreateWorkflowCommand,
+  aWorkflowStartRequest,
+  aWorkflowStartSuccessResponse,
+  aStartWorkflowCommand,
   aWorkflowFindRequest,
   aWorkflowFindSuccessResponse,
   aPhaseFindRequest,
@@ -163,18 +163,18 @@ describe("MCP tools", () => {
     });
   });
 
-  describe("workflow.create", () => {
+  describe("workflow.start", () => {
     it("should return the created workflow with its GRILLING phase", async () => {
-      const response = await handleMessage(aWorkflowCreateRequest());
+      const response = await handleMessage(aWorkflowStartRequest());
 
-      expect(response).toEqual(aWorkflowCreateSuccessResponse());
+      expect(response).toEqual(aWorkflowStartSuccessResponse());
     });
 
     it("should hand the prompt to the handler", async () => {
-      await handleMessage(aWorkflowCreateRequest());
+      await handleMessage(aWorkflowStartRequest());
 
-      expect(handlers.createWorkflow.handle).toHaveBeenCalledWith(
-        aCreateWorkflowCommand(),
+      expect(handlers.startWorkflow.handle).toHaveBeenCalledWith(
+        aStartWorkflowCommand(),
       );
     });
   });
