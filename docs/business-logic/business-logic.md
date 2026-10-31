@@ -36,11 +36,12 @@ allows, so no phase jumps into a stage that was not prepared by the previous one
 | From | Allowed next |
 |------|--------------|
 | `GRILLING` | `PLANNING` |
-| `PLANNING` | `REVIEWING` |
-| `REVIEWING` | `IMPLEMENTING` |
+| `PLANNING` | `IMPLEMENTING` |
 | `IMPLEMENTING` | none — terminal |
 
 `PhaseFlow.canTransition(from, to)` is the single source of this table.
+`PhaseFlow.nextPhaseType(from)` is the single source of the "what comes next" rule and
+returns `null` for a terminal phase (`IMPLEMENTING`).
 
 ### Policy
 
@@ -79,7 +80,7 @@ Phases are sequential — only one phase is active at a time, and it is always t
 3. SubmitPhase     → last phase becomes AWAITING_APPROVAL    [last phase]
 4. ApprovePhase    → last phase becomes APPROVED             (or RejectPhase → REPROVED)
 5. AddPhase        → adds PLANNING phase (IN_PROGRESS)       [new last phase]
-6. Repeat 2..4 for PLANNING → REVIEWING → IMPLEMENTING
+6. Repeat 2..4 for PLANNING → IMPLEMENTING
 ```
 
 **Rules:**
@@ -130,6 +131,20 @@ Phases are sequential — only one phase is active at a time, and it is always t
 | Last phase transitions to `REPROVED` | Domain: `workflow.rejectLastPhase(feedback)` |
 | Workflow is persisted after rejection | `workflowRepository.save()` called in handler |
 
+### AdvancePhase
+
+| Rule | Enforcement |
+|------|-------------|
+| Workflow must exist | `findById` returns `null` → throw `WORKFLOW_NOT_FOUND` |
+| Workflow must have a phase | Last phase is `undefined` → throw `NO_PHASE_TO_ADVANCE` |
+| Last phase must be concluded | State is neither `APPROVED` nor `COMPLETED` → throw `PHASE_NOT_CONCLUDED` |
+| Next type comes from the flow | `PhaseFlow.nextPhaseType(lastPhase.type)` returns `null` → throw `NO_NEXT_PHASE` |
+| Next type is never chosen by the caller | Handler derives it from `PhaseFlow`, never from the command |
+| New phase is added through the aggregate | `workflow.addPhase(phase)` keeps the existing flow and concluded guards |
+| New phase state is `IN_PROGRESS` | Handler hardcodes the state; identifier comes from `crypto.randomUUID()` |
+| Workflow is persisted after advancing | `workflowRepository.save()` called in handler |
+| Returns the new phase, its workflow and its state | Handler returns `{ workflowId, phaseId, phaseType, state }` |
+
 ### SetPhaseResult
 
 | Rule | Enforcement |
@@ -147,6 +162,9 @@ Phases are sequential — only one phase is active at a time, and it is always t
 | Error | Meaning |
 |-------|---------|
 | `WORKFLOW_NOT_FOUND` | Workflow does not exist in repository |
+| `NO_PHASE_TO_ADVANCE` | Workflow has no phase to advance from |
+| `PHASE_NOT_CONCLUDED` | Last phase is neither `APPROVED` nor `COMPLETED` |
+| `NO_NEXT_PHASE` | Last phase type is terminal, so the flow has no next type |
 | `PHASE_NOT_FOUND` | Phase does not exist inside the workflow |
 | `NO_PHASE_AWAITING_APPROVAL` | Last phase is not `AWAITING_APPROVAL` (no phase or still in progress) |
 | `NO_PHASE_REPROVED` | Last phase is not `REPROVED` (no phase to rework) |

@@ -16,7 +16,7 @@ import {
   aWorkflowWithReprovedPhase,
   aPhase,
   aPlanningPhase,
-  aReviewingPhase,
+  anImplementingPhase,
 } from "./WorkflowTestFixture.ts";
 
 describe("Workflow", () => {
@@ -89,10 +89,10 @@ describe("Workflow", () => {
 
     it("should reject a phase that does not follow the flow", () => {
       const workflowWithApprovedGrilling = aWorkflowWithApprovedGrilling();
-      const reviewingPhase = aReviewingPhase();
+      const implementingPhase = anImplementingPhase();
 
-      expect(() => workflowWithApprovedGrilling.addPhase(reviewingPhase)).toThrow(
-        "Cannot add phase: GRILLING does not transition to REVIEWING",
+      expect(() => workflowWithApprovedGrilling.addPhase(implementingPhase)).toThrow(
+        "Cannot add phase: GRILLING does not transition to IMPLEMENTING",
       );
     });
 

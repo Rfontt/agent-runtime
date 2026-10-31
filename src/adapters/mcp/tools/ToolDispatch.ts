@@ -1,6 +1,7 @@
 import type { ToolCall } from "./ToolCall.ts";
 import type { ToolHandlers } from "./ToolHandlers.ts";
 import type { ToolResult } from "./ToolResult.ts";
+import { advancePhaseCall } from "./phase/advance.ts";
 import { approvePhaseCall } from "./phase/approve.ts";
 import { createPhaseCall } from "./phase/create.ts";
 import { findPhaseCall } from "./phase/find.ts";
@@ -17,6 +18,7 @@ export type ToolDispatch = (
 
 export const createToolDispatch = (handlers: ToolHandlers): ToolDispatch => {
   const toolMap: Record<string, ToolCall> = {
+    "phase.advance": (args) => advancePhaseCall(handlers.advancePhase, args),
     "phase.approve": (args) => approvePhaseCall(handlers.approvePhase, args),
     "phase.create": (args) => createPhaseCall(handlers.addPhase, args),
     "phase.find": (args) => findPhaseCall(handlers.findPhase, args),

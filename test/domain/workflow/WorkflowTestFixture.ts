@@ -6,7 +6,6 @@ import { PhaseId } from "../../../src/domain/phase/PhaseId.ts";
 const WORKFLOW_ID = "550e8400-e29b-41d4-a716-446655440001";
 const PHASE_ID = "550e8400-e29b-41d4-a716-446655440002";
 const PLANNING_PHASE_ID = "550e8400-e29b-41d4-a716-446655440003";
-const REVIEWING_PHASE_ID = "550e8400-e29b-41d4-a716-446655440004";
 const IMPLEMENTING_PHASE_ID = "550e8400-e29b-41d4-a716-446655440005";
 
 export const GRILLING_WORKFLOW_ID = new WorkflowId("a1b2c3d4-e5f6-7890-abcd-ef1234567890");
@@ -33,9 +32,6 @@ export const anApprovedGrillingPhase = (): Phase =>
 
 export const aPlanningPhase = (): Phase =>
   new Phase(new PhaseId(PLANNING_PHASE_ID), "PLANNING", "IN_PROGRESS");
-
-export const aReviewingPhase = (): Phase =>
-  new Phase(new PhaseId(REVIEWING_PHASE_ID), "REVIEWING", "IN_PROGRESS");
 
 export const anImplementingPhase = (): Phase =>
   new Phase(new PhaseId(IMPLEMENTING_PHASE_ID), "IMPLEMENTING", "IN_PROGRESS");
@@ -74,3 +70,4 @@ export const aWorkflowWithReprovedPhase = (): Workflow =>
     [new Phase(new PhaseId(PHASE_ID), "GRILLING", "REPROVED", { schemaVersion: 1 }, "missing 404")],
     "IN_PROGRESS",
   );
+

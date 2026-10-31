@@ -6,6 +6,7 @@ import { ReworkPhaseHandler } from "../../application/phase/command/ReworkPhaseH
 import { SetPhaseResultHandler } from "../../application/phase/command/SetPhaseResultHandler.ts";
 import { StartWorkflowHandler } from "../../application/workflow/command/StartWorkflowHandler.ts";
 import { FindWorkflowQueryHandler } from "../../application/workflow/query/FindWorkflowQueryHandler.ts";
+import { AdvancePhaseHandler } from "../../application/phase/command/AdvancePhaseHandler.ts";
 import { WorkflowFileRepository } from "../../adapters/repository/WorkflowFileRepository.ts";
 import { PhaseFileRepository } from "../../adapters/repository/PhaseFileRepository.ts";
 import { MCP_TOOLS } from "../../adapters/mcp/McpTools.ts";
@@ -25,6 +26,7 @@ const callTool = createToolDispatch({
   setPhaseResult: new SetPhaseResultHandler(phaseRepository),
   startWorkflow: new StartWorkflowHandler(repository),
   findWorkflow: new FindWorkflowQueryHandler(repository),
+  advancePhase: new AdvancePhaseHandler(repository),
 });
 
 run(buildMessageHandler(MCP_TOOLS, callTool));

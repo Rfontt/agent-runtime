@@ -1,1 +1,1 @@
-export type PhaseType = "GRILLING" | "PLANNING" | "REVIEWING" | "IMPLEMENTING";
+export type PhaseType = "GRILLING" | "PLANNING" | "IMPLEMENTING";

@@ -1,4 +1,5 @@
 import type { Tool } from "./tools/Tool.ts";
+import { PHASE_ADVANCE_TOOL } from "./tools/phase/advance.ts";
 import { PHASE_APPROVE_TOOL } from "./tools/phase/approve.ts";
 import { PHASE_CREATE_TOOL } from "./tools/phase/create.ts";
 import { PHASE_FIND_TOOL } from "./tools/phase/find.ts";
@@ -9,6 +10,7 @@ import { WORKFLOW_START_TOOL } from "./tools/workflow/start.ts";
 import { WORKFLOW_FIND_TOOL } from "./tools/workflow/find.ts";
 
 export const MCP_TOOLS: Tool[] = [
+  PHASE_ADVANCE_TOOL,
   PHASE_APPROVE_TOOL,
   PHASE_CREATE_TOOL,
   PHASE_FIND_TOOL,

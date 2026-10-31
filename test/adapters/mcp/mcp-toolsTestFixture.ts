@@ -4,6 +4,8 @@ import type { JsonRpcRequest } from "../../../src/adapters/mcp/mcp-server.ts";
 import type { ToolResult } from "../../../src/adapters/mcp/tools/ToolResult.ts";
 import type { AddPhaseCommand } from "../../../src/application/phase/command/AddPhaseCommand.ts";
 import type { AddPhaseCommandResult } from "../../../src/application/phase/command/AddPhaseCommandResult.ts";
+import type { AdvancePhaseCommand } from "../../../src/application/phase/command/AdvancePhaseCommand.ts";
+import type { AdvancePhaseCommandResult } from "../../../src/application/phase/command/AdvancePhaseCommandResult.ts";
 import type { ApprovePhaseCommand } from "../../../src/application/phase/command/ApprovePhaseCommand.ts";
 import type { ApprovePhaseCommandResult } from "../../../src/application/phase/command/ApprovePhaseCommandResult.ts";
 import type { FindPhaseQuery } from "../../../src/application/phase/query/FindPhaseQuery.ts";
@@ -49,6 +51,10 @@ export const aValidPhaseSetResultArgs = (): Record<string, unknown> => ({
   result: aGrillMeResult(),
 });
 
+export const aValidPhaseAdvanceArgs = (): Record<string, unknown> => ({
+  workflowId: WORKFLOW_UUID,
+});
+
 export const aValidWorkflowStartArgs = (): Record<string, unknown> => ({
   prompt: "Create a Marketplace aggregate",
 });
@@ -81,6 +87,17 @@ export const anAddPhaseCommand = (): AddPhaseCommand => ({
 });
 
 export const anAddPhaseCommandResult = (): AddPhaseCommandResult => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+  phaseId: new PhaseId(PHASE_UUID),
+  phaseType: "PLANNING",
+  state: "IN_PROGRESS",
+});
+
+export const anAdvancePhaseCommand = (): AdvancePhaseCommand => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+});
+
+export const anAdvancePhaseCommandResult = (): AdvancePhaseCommandResult => ({
   workflowId: new WorkflowId(WORKFLOW_UUID),
   phaseId: new PhaseId(PHASE_UUID),
   phaseType: "PLANNING",
@@ -181,6 +198,7 @@ export const aFindPhaseProjection = (): FindPhaseQueryProjection => ({
 
 export type MockedToolHandlers = {
   addPhase: { handle: Mock };
+  advancePhase: { handle: Mock };
   approvePhase: { handle: Mock };
   findPhase: { handle: Mock };
   rejectPhase: { handle: Mock };
@@ -192,6 +210,7 @@ export type MockedToolHandlers = {
 
 export const aToolHandlers = (): MockedToolHandlers => ({
   addPhase: { handle: vi.fn().mockReturnValue(anAddPhaseCommandResult()) },
+  advancePhase: { handle: vi.fn().mockReturnValue(anAdvancePhaseCommandResult()) },
   approvePhase: { handle: vi.fn().mockReturnValue(anApprovePhaseCommandResult()) },
   findPhase: { handle: vi.fn().mockReturnValue(aFindPhaseProjection()) },
   rejectPhase: { handle: vi.fn().mockReturnValue(aRejectPhaseCommandResult()) },
@@ -489,6 +508,36 @@ export const aPhaseFindSuccessResponse = ({
           workflowId: WORKFLOW_UUID,
           phaseId: PHASE_UUID,
           phaseType: READS_PHASE_TYPE,
+          state: "IN_PROGRESS",
+        }),
+      },
+    ],
+    isError: false,
+  },
+});
+
+export const aPhaseAdvanceRequest = ({
+  id = 12,
+}: { id?: number } = {}): JsonRpcRequest => ({
+  jsonrpc: "2.0",
+  id,
+  method: "tools/call",
+  params: { name: "phase.advance", arguments: aValidPhaseAdvanceArgs() },
+});
+
+export const aPhaseAdvanceSuccessResponse = ({
+  id = 12,
+}: { id?: number } = {}): Record<string, unknown> => ({
+  jsonrpc: "2.0",
+  id,
+  result: {
+    content: [
+      {
+        type: "text",
+        text: JSON.stringify({
+          workflowId: WORKFLOW_UUID,
+          phaseId: PHASE_UUID,
+          phaseType: "PLANNING",
           state: "IN_PROGRESS",
         }),
       },

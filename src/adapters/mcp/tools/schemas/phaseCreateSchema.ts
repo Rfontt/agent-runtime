@@ -8,7 +8,7 @@ export const PHASE_CREATE_SCHEMA = {
     },
     phaseType: {
       type: "string",
-      enum: ["GRILLING", "PLANNING", "REVIEWING", "IMPLEMENTING"],
+      enum: ["GRILLING", "PLANNING", "IMPLEMENTING"],
       description: "Type of phase to create.",
     },
   },
