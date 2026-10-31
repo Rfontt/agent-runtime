@@ -18,6 +18,7 @@ type PhaseJSON = {
   type: PhaseType;
   state: PhaseState;
   result?: Record<string, unknown>;
+  feedback?: string;
 };
 
 export const toJSON = (workflow: Workflow): WorkflowJSON => ({
@@ -32,6 +33,7 @@ const phaseToJSON = (phase: Phase): PhaseJSON => ({
   type: phase.type,
   state: phase.state,
   result: phase.result,
+  feedback: phase.feedback,
 });
 
 export const fromJSON = (json: WorkflowJSON): Workflow => {
@@ -42,5 +44,5 @@ export const fromJSON = (json: WorkflowJSON): Workflow => {
 
 const phaseFromJSON = (json: PhaseJSON): Phase => {
   const id = new PhaseId(json.id);
-  return new Phase(id, json.type, json.state, json.result);
+  return new Phase(id, json.type, json.state, json.result, json.feedback);
 };

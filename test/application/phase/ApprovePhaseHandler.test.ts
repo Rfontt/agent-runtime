@@ -4,15 +4,15 @@ import type { WorkflowRepository } from "../../../src/domain/workflow/WorkflowRe
 import {
   anApprovePhaseCommand,
   anApprovePhaseResult,
-  aWorkflowWithInProgressPhase,
+  aWorkflowWithAwaitingApprovalPhase,
   aWorkflowWithApprovedPhase,
 } from "./ApprovePhaseHandlerTestFixture.ts";
 
 describe("ApprovePhaseHandler", () => {
-  describe("when the last phase is in progress", () => {
+  describe("when the last phase is awaiting approval", () => {
     it("should approve the current phase", () => {
       const repository: WorkflowRepository = {
-        findById: () => aWorkflowWithInProgressPhase(),
+        findById: () => aWorkflowWithAwaitingApprovalPhase(),
         save: vi.fn(),
       };
       const handler = new ApprovePhaseHandler(repository);
@@ -25,7 +25,7 @@ describe("ApprovePhaseHandler", () => {
     });
 
     it("should load the workflow before approving", () => {
-      const findById = vi.fn().mockReturnValue(aWorkflowWithInProgressPhase());
+      const findById = vi.fn().mockReturnValue(aWorkflowWithAwaitingApprovalPhase());
       const repository: WorkflowRepository = {
         findById,
         save: vi.fn(),
@@ -41,7 +41,7 @@ describe("ApprovePhaseHandler", () => {
     it("should save the workflow after approving", () => {
       const save = vi.fn();
       const repository: WorkflowRepository = {
-        findById: () => aWorkflowWithInProgressPhase(),
+        findById: () => aWorkflowWithAwaitingApprovalPhase(),
         save,
       };
       const handler = new ApprovePhaseHandler(repository);
@@ -66,8 +66,8 @@ describe("ApprovePhaseHandler", () => {
     });
   });
 
-  describe("when the last phase is not in progress", () => {
-    it("should reject with NO_PHASE_IN_PROGRESS", () => {
+  describe("when the last phase is not awaiting approval", () => {
+    it("should reject with NO_PHASE_AWAITING_APPROVAL", () => {
       const repository: WorkflowRepository = {
         findById: () => aWorkflowWithApprovedPhase(),
         save: vi.fn(),
@@ -75,7 +75,7 @@ describe("ApprovePhaseHandler", () => {
       const handler = new ApprovePhaseHandler(repository);
       const command = anApprovePhaseCommand();
 
-      expect(() => handler.handle(command)).toThrow("NO_PHASE_IN_PROGRESS");
+      expect(() => handler.handle(command)).toThrow("NO_PHASE_AWAITING_APPROVAL");
     });
   });
 });

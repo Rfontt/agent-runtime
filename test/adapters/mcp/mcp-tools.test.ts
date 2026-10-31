@@ -14,6 +14,13 @@ import {
   aPhaseSetResultSuccessResponse,
   aSetPhaseResultCommand,
   aPhaseNotFoundErrorResponse,
+  aPhaseApproveRequest,
+  aPhaseApproveSuccessResponse,
+  aPhaseRejectRequest,
+  aPhaseRejectSuccessResponse,
+  aNoPhaseAwaitingApprovalErrorResponse,
+  anApprovePhaseCommand,
+  aRejectPhaseCommand,
   aWorkflowCreateRequest,
   aWorkflowCreateSuccessResponse,
   aCreateWorkflowCommand,
@@ -85,6 +92,48 @@ describe("MCP tools", () => {
       await handleMessage(aPhaseGetRequest());
 
       expect(handlers.getPhase.handle).toHaveBeenCalledWith(aGetPhaseQuery());
+    });
+  });
+
+  describe("phase.approve", () => {
+    it("should return the phase and its new state", async () => {
+      const response = await handleMessage(aPhaseApproveRequest());
+
+      expect(response).toEqual(aPhaseApproveSuccessResponse());
+    });
+
+    it("should hand the workflow to the handler", async () => {
+      await handleMessage(aPhaseApproveRequest());
+
+      expect(handlers.approvePhase.handle).toHaveBeenCalledWith(
+        anApprovePhaseCommand(),
+      );
+    });
+
+    it("should return NO_PHASE_AWAITING_APPROVAL when there is nothing to approve", async () => {
+      handlers.approvePhase.handle.mockImplementation(() => {
+        throw new Error("NO_PHASE_AWAITING_APPROVAL");
+      });
+
+      const response = await handleMessage(aPhaseApproveRequest({ id: 9 }));
+
+      expect(response).toEqual(aNoPhaseAwaitingApprovalErrorResponse());
+    });
+  });
+
+  describe("phase.reject", () => {
+    it("should return the phase, its new state and the feedback", async () => {
+      const response = await handleMessage(aPhaseRejectRequest());
+
+      expect(response).toEqual(aPhaseRejectSuccessResponse());
+    });
+
+    it("should hand the workflow and the feedback to the handler", async () => {
+      await handleMessage(aPhaseRejectRequest());
+
+      expect(handlers.rejectPhase.handle).toHaveBeenCalledWith(
+        aRejectPhaseCommand(),
+      );
     });
   });
 

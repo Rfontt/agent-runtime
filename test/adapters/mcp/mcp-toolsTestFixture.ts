@@ -4,8 +4,12 @@ import type { JsonRpcRequest } from "../../../src/adapters/mcp/mcp-server.ts";
 import type { ToolResult } from "../../../src/adapters/mcp/tools/ToolResult.ts";
 import type { AddPhaseCommand } from "../../../src/application/phase/AddPhaseCommand.ts";
 import type { AddPhaseResult } from "../../../src/application/phase/AddPhaseResult.ts";
+import type { ApprovePhaseCommand } from "../../../src/application/phase/ApprovePhaseCommand.ts";
+import type { ApprovePhaseResult } from "../../../src/application/phase/ApprovePhaseResult.ts";
 import type { GetPhaseQuery } from "../../../src/application/phase/GetPhaseQuery.ts";
 import type { GetPhaseResult } from "../../../src/application/phase/GetPhaseResult.ts";
+import type { RejectPhaseCommand } from "../../../src/application/phase/RejectPhaseCommand.ts";
+import type { RejectPhaseResult } from "../../../src/application/phase/RejectPhaseResult.ts";
 import type { SetPhaseResultCommand } from "../../../src/application/phase/SetPhaseResultCommand.ts";
 import type { SetPhaseResultResult } from "../../../src/application/phase/SetPhaseResultResult.ts";
 import type { CreateWorkflowCommand } from "../../../src/application/workflow/CreateWorkflowCommand.ts";
@@ -17,6 +21,9 @@ import { PhaseId } from "../../../src/domain/phase/PhaseId.ts";
 
 const WORKFLOW_UUID = "a1b2c3d4-e5f6-4890-abcd-ef1234567890";
 const PHASE_UUID = "d4e5f6a7-b8c9-4012-defa-234567890123";
+
+export const READS_PHASE_TYPE = "GRILLING";
+export const REJECTION_FEEDBACK = "endpoint_errors is missing the 404 entry";
 
 export const aGrillMeResult = (): Record<string, unknown> => ({
   schemaVersion: 1,
@@ -44,6 +51,24 @@ export const aValidWorkflowCreateArgs = (): Record<string, unknown> => ({
   prompt: "Create a Marketplace aggregate",
 });
 
+export const aValidPhaseApproveArgs = (): Record<string, unknown> => ({
+  workflowId: WORKFLOW_UUID,
+});
+
+export const aValidPhaseRejectArgs = (): Record<string, unknown> => ({
+  workflowId: WORKFLOW_UUID,
+  feedback: REJECTION_FEEDBACK,
+});
+
+export const aValidWorkflowGetArgs = (): Record<string, unknown> => ({
+  workflowId: WORKFLOW_UUID,
+});
+
+export const aValidPhaseGetArgs = (): Record<string, unknown> => ({
+  workflowId: WORKFLOW_UUID,
+  phaseId: PHASE_UUID,
+});
+
 export const anAddPhaseCommand = (): AddPhaseCommand => ({
   workflowId: new WorkflowId(WORKFLOW_UUID),
   phaseType: "PLANNING",
@@ -65,7 +90,7 @@ export const aSetPhaseResultCommand = (): SetPhaseResultCommand => ({
 export const aSetPhaseResultResult = (): SetPhaseResultResult => ({
   phaseId: new PhaseId(PHASE_UUID),
   workflowId: new WorkflowId(WORKFLOW_UUID),
-  state: "IN_PROGRESS",
+  state: "AWAITING_APPROVAL",
 });
 
 export const aCreateWorkflowCommand = (): CreateWorkflowCommand => ({
@@ -79,9 +104,68 @@ export const aCreateWorkflowResult = (): CreateWorkflowResult => ({
   state: "IN_PROGRESS",
 });
 
+export const anApprovePhaseCommand = (): ApprovePhaseCommand => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+});
+
+export const anApprovePhaseResult = (): ApprovePhaseResult => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+  phaseId: new PhaseId(PHASE_UUID),
+  previousState: "AWAITING_APPROVAL",
+  newState: "APPROVED",
+});
+
+export const aRejectPhaseCommand = (): RejectPhaseCommand => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+  feedback: REJECTION_FEEDBACK,
+});
+
+export const aRejectPhaseResult = (): RejectPhaseResult => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+  phaseId: new PhaseId(PHASE_UUID),
+  previousState: "AWAITING_APPROVAL",
+  newState: "REPROVED",
+  feedback: REJECTION_FEEDBACK,
+});
+
+export const aGetWorkflowQuery = (): GetWorkflowQuery => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+});
+
+export const aGetWorkflowResult = (): GetWorkflowResult => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+  prompt: "Create a Marketplace aggregate",
+  state: "IN_PROGRESS",
+  phases: [
+    {
+      phaseId: new PhaseId(PHASE_UUID),
+      phaseType: READS_PHASE_TYPE,
+      state: "IN_PROGRESS",
+      result: undefined,
+    },
+  ],
+});
+
+export const aGetPhaseQuery = (): GetPhaseQuery => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+  phaseId: new PhaseId(PHASE_UUID),
+});
+
+export const aGetPhaseResult = (): GetPhaseResult => ({
+  workflowId: new WorkflowId(WORKFLOW_UUID),
+  phase: {
+    phaseId: new PhaseId(PHASE_UUID),
+    phaseType: READS_PHASE_TYPE,
+    state: "IN_PROGRESS",
+    result: undefined,
+  },
+});
+
 export type MockedToolHandlers = {
   addPhase: { handle: Mock };
+  approvePhase: { handle: Mock };
   getPhase: { handle: Mock };
+  rejectPhase: { handle: Mock };
   setPhaseResult: { handle: Mock };
   createWorkflow: { handle: Mock };
   getWorkflow: { handle: Mock };
@@ -89,7 +173,9 @@ export type MockedToolHandlers = {
 
 export const aToolHandlers = (): MockedToolHandlers => ({
   addPhase: { handle: vi.fn().mockReturnValue(anAddPhaseResult()) },
+  approvePhase: { handle: vi.fn().mockReturnValue(anApprovePhaseResult()) },
   getPhase: { handle: vi.fn().mockReturnValue(aGetPhaseResult()) },
+  rejectPhase: { handle: vi.fn().mockReturnValue(aRejectPhaseResult()) },
   setPhaseResult: { handle: vi.fn().mockReturnValue(aSetPhaseResultResult()) },
   createWorkflow: { handle: vi.fn().mockReturnValue(aCreateWorkflowResult()) },
   getWorkflow: { handle: vi.fn().mockReturnValue(aGetWorkflowResult()) },
@@ -173,7 +259,7 @@ export const aPhaseSetResultSuccessResponse = ({
         text: JSON.stringify({
           phaseId: PHASE_UUID,
           workflowId: WORKFLOW_UUID,
-          state: "IN_PROGRESS",
+          state: "AWAITING_APPROVAL",
         }),
       },
     ],
@@ -222,47 +308,75 @@ export const aWorkflowCreateSuccessResponse = ({
   },
 });
 
-export const READS_PHASE_TYPE = "GRILLING";
-
-export const aValidWorkflowGetArgs = (): Record<string, unknown> => ({
-  workflowId: WORKFLOW_UUID,
+export const aPhaseApproveRequest = ({
+  id = 7,
+}: { id?: number } = {}): JsonRpcRequest => ({
+  jsonrpc: "2.0",
+  id,
+  method: "tools/call",
+  params: { name: "phase.approve", arguments: aValidPhaseApproveArgs() },
 });
 
-export const aValidPhaseGetArgs = (): Record<string, unknown> => ({
-  workflowId: WORKFLOW_UUID,
-  phaseId: PHASE_UUID,
+export const aPhaseApproveSuccessResponse = ({
+  id = 7,
+}: { id?: number } = {}): Record<string, unknown> => ({
+  jsonrpc: "2.0",
+  id,
+  result: {
+    content: [
+      {
+        type: "text",
+        text: JSON.stringify({
+          workflowId: WORKFLOW_UUID,
+          phaseId: PHASE_UUID,
+          previousState: "AWAITING_APPROVAL",
+          newState: "APPROVED",
+        }),
+      },
+    ],
+    isError: false,
+  },
 });
 
-export const aGetWorkflowQuery = (): GetWorkflowQuery => ({
-  workflowId: new WorkflowId(WORKFLOW_UUID),
+export const aPhaseRejectRequest = ({
+  id = 8,
+}: { id?: number } = {}): JsonRpcRequest => ({
+  jsonrpc: "2.0",
+  id,
+  method: "tools/call",
+  params: { name: "phase.reject", arguments: aValidPhaseRejectArgs() },
 });
 
-export const aGetWorkflowResult = (): GetWorkflowResult => ({
-  workflowId: new WorkflowId(WORKFLOW_UUID),
-  prompt: "Create a Marketplace aggregate",
-  state: "IN_PROGRESS",
-  phases: [
-    {
-      phaseId: new PhaseId(PHASE_UUID),
-      phaseType: READS_PHASE_TYPE,
-      state: "IN_PROGRESS",
-      result: undefined,
-    },
-  ],
+export const aPhaseRejectSuccessResponse = ({
+  id = 8,
+}: { id?: number } = {}): Record<string, unknown> => ({
+  jsonrpc: "2.0",
+  id,
+  result: {
+    content: [
+      {
+        type: "text",
+        text: JSON.stringify({
+          workflowId: WORKFLOW_UUID,
+          phaseId: PHASE_UUID,
+          previousState: "AWAITING_APPROVAL",
+          newState: "REPROVED",
+          feedback: REJECTION_FEEDBACK,
+        }),
+      },
+    ],
+    isError: false,
+  },
 });
 
-export const aGetPhaseQuery = (): GetPhaseQuery => ({
-  workflowId: new WorkflowId(WORKFLOW_UUID),
-  phaseId: new PhaseId(PHASE_UUID),
-});
-
-export const aGetPhaseResult = (): GetPhaseResult => ({
-  workflowId: new WorkflowId(WORKFLOW_UUID),
-  phase: {
-    phaseId: new PhaseId(PHASE_UUID),
-    phaseType: READS_PHASE_TYPE,
-    state: "IN_PROGRESS",
-    result: undefined,
+export const aNoPhaseAwaitingApprovalErrorResponse = ({
+  id = 9,
+}: { id?: number } = {}): Record<string, unknown> => ({
+  jsonrpc: "2.0",
+  id,
+  result: {
+    content: [{ type: "text", text: "ERROR: NO_PHASE_AWAITING_APPROVAL" }],
+    isError: true,
   },
 });
 

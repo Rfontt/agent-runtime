@@ -70,12 +70,20 @@ export const anUpdatedWorkflowWithResultPhase = (): Workflow =>
   new Workflow(
     new WorkflowId(WORKFLOW_ID),
     "test prompt",
-    [new Phase(GRILLING_PHASE_ID, "GRILLING", "IN_PROGRESS", aGrillMeResult())],
+    [new Phase(GRILLING_PHASE_ID, "GRILLING", "AWAITING_APPROVAL", aGrillMeResult())],
+    "IN_PROGRESS",
+  );
+
+export const aWorkflowWithApprovedGrillingPhase = (): Workflow =>
+  new Workflow(
+    new WorkflowId(WORKFLOW_ID),
+    "test prompt",
+    [new Phase(GRILLING_PHASE_ID, "GRILLING", "APPROVED", aGrillMeResult())],
     "IN_PROGRESS",
   );
 
 export const aPhaseResult = (): PhaseResult => ({
   phaseId: GRILLING_PHASE_ID,
   workflowId: new WorkflowId(WORKFLOW_ID),
-  state: "IN_PROGRESS",
+  state: "AWAITING_APPROVAL",
 });

@@ -10,7 +10,11 @@ import {
   FIRST_UUID,
   SECOND_UUID,
   aWorkflowStarted,
+  aWorkflowWithApprovedGrilling,
+  aWorkflowWithApprovedImplementing,
   aPhase,
+  aPlanningPhase,
+  aReviewingPhase,
 } from "./WorkflowTestFixture.ts";
 
 describe("Workflow", () => {
@@ -72,19 +76,42 @@ describe("Workflow", () => {
       expect(updatedWorkflow.phases).toEqual([newPhase]);
     });
 
-    it("should never mutate the original phase list regardless of how many phases are added", () => {
-      fc.assert(
-        fc.property(fc.array(fc.uuid()), (phaseIds) => {
-          const emptyWorkflow = aWorkflowStarted();
-          const phases = phaseIds.map(
-            (id) => new Phase(new PhaseId(id), "GRILLING", "COMPLETED"),
-          );
-          const workflowWithPhases = phases.reduce(
-            (workflow, nextPhase) => workflow.addPhase(nextPhase),
-            emptyWorkflow,
-          );
+    it("should append the next phase of the flow after a concluded phase", () => {
+      const workflowWithApprovedGrilling = aWorkflowWithApprovedGrilling();
+      const planningPhase = aPlanningPhase();
 
-          expect(workflowWithPhases.phases).toEqual(phases);
+      const updatedWorkflow = workflowWithApprovedGrilling.addPhase(planningPhase);
+
+      expect(updatedWorkflow.phases).toEqual([workflowWithApprovedGrilling.phases[0], planningPhase]);
+    });
+
+    it("should reject a phase that does not follow the flow", () => {
+      const workflowWithApprovedGrilling = aWorkflowWithApprovedGrilling();
+      const reviewingPhase = aReviewingPhase();
+
+      expect(() => workflowWithApprovedGrilling.addPhase(reviewingPhase)).toThrow(
+        "Cannot add phase: GRILLING does not transition to REVIEWING",
+      );
+    });
+
+    it("should reject a phase after the last phase of the flow", () => {
+      const workflowWithApprovedImplementing = aWorkflowWithApprovedImplementing();
+      const planningPhase = aPlanningPhase();
+
+      expect(() => workflowWithApprovedImplementing.addPhase(planningPhase)).toThrow(
+        "Cannot add phase: IMPLEMENTING does not transition to PLANNING",
+      );
+    });
+
+    it("should never mutate the original phase list regardless of the phase identifier", () => {
+      fc.assert(
+        fc.property(fc.uuid(), (phaseId) => {
+          const emptyWorkflow = aWorkflowStarted();
+          const phase = new Phase(new PhaseId(phaseId), "GRILLING", "APPROVED");
+
+          const workflowWithPhase = emptyWorkflow.addPhase(phase);
+
+          expect(workflowWithPhase.phases).toEqual([phase]);
           expect(emptyWorkflow.phases).toEqual([]);
         }),
       );
@@ -92,7 +119,7 @@ describe("Workflow", () => {
   });
 
   describe("approveLastPhase", () => {
-    it("should transition the last phase from IN_PROGRESS to APPROVED", () => {
+    it("should transition the last phase from AWAITING_APPROVAL to APPROVED", () => {
       const workflow = aWorkflowStarted();
       const phase = aPhase();
       const workflowWithPhase = workflow.addPhase(phase);
@@ -120,6 +147,60 @@ describe("Workflow", () => {
       workflowWithPhase.approveLastPhase();
 
       expect(workflowWithPhase.phases[0].state).toEqual("AWAITING_APPROVAL");
+    });
+
+    it("should reject a workflow without phases", () => {
+      const workflow = aWorkflowStarted();
+
+      expect(() => workflow.approveLastPhase()).toThrow(
+        "Cannot approve phase: no phase exists",
+      );
+    });
+
+    it("should reject a phase that is still in progress", () => {
+      const workflow = aWorkflowStarted();
+      const workflowWithPhase = workflow.addPhase(aPlanningPhase());
+
+      expect(() => workflowWithPhase.approveLastPhase()).toThrow(
+        "Cannot approve phase: phase is not awaiting approval",
+      );
+    });
+  });
+
+  describe("rejectLastPhase", () => {
+    it("should transition the last phase from AWAITING_APPROVAL to REPROVED", () => {
+      const workflow = aWorkflowStarted();
+      const workflowWithPhase = workflow.addPhase(aPhase());
+
+      const rejectedWorkflow = workflowWithPhase.rejectLastPhase("missing 404");
+
+      expect(rejectedWorkflow.phases[0].state).toEqual("REPROVED");
+    });
+
+    it("should keep the feedback on the rejected phase", () => {
+      const workflow = aWorkflowStarted();
+      const workflowWithPhase = workflow.addPhase(aPhase());
+
+      const rejectedWorkflow = workflowWithPhase.rejectLastPhase("missing 404");
+
+      expect(rejectedWorkflow.phases[0].feedback).toEqual("missing 404");
+    });
+
+    it("should preserve the original workflow unchanged", () => {
+      const workflow = aWorkflowStarted();
+      const workflowWithPhase = workflow.addPhase(aPhase());
+
+      workflowWithPhase.rejectLastPhase("missing 404");
+
+      expect(workflowWithPhase.phases[0].state).toEqual("AWAITING_APPROVAL");
+    });
+
+    it("should reject a workflow without phases", () => {
+      const workflow = aWorkflowStarted();
+
+      expect(() => workflow.rejectLastPhase("missing 404")).toThrow(
+        "Cannot reject phase: no phase exists",
+      );
     });
   });
 

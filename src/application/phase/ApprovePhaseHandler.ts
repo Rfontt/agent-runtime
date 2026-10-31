@@ -18,8 +18,8 @@ export class ApprovePhaseHandler {
 
     const lastPhase = workflow.phases[workflow.phases.length - 1];
 
-    if (lastPhase === undefined || lastPhase.state !== "IN_PROGRESS") {
-      throw new Error("NO_PHASE_IN_PROGRESS");
+    if (lastPhase === undefined || lastPhase.state !== "AWAITING_APPROVAL") {
+      throw new Error("NO_PHASE_AWAITING_APPROVAL");
     }
 
     const updatedWorkflow = workflow.approveLastPhase();

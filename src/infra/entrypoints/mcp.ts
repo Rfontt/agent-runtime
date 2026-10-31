@@ -1,5 +1,7 @@
 import { AddPhaseHandler } from "../../application/phase/AddPhaseHandler.ts";
 import { GetPhaseHandler } from "../../application/phase/GetPhaseHandler.ts";
+import { ApprovePhaseHandler } from "../../application/phase/ApprovePhaseHandler.ts";
+import { RejectPhaseHandler } from "../../application/phase/RejectPhaseHandler.ts";
 import { SetPhaseResultHandler } from "../../application/phase/SetPhaseResultHandler.ts";
 import { CreateWorkflowHandler } from "../../application/workflow/CreateWorkflowHandler.ts";
 import { GetWorkflowHandler } from "../../application/workflow/GetWorkflowHandler.ts";
@@ -20,6 +22,8 @@ const phaseRepository = new PhaseFileRepository(BASE_PATH, [
 const callTool = createToolDispatch({
   addPhase: new AddPhaseHandler(repository),
   getPhase: new GetPhaseHandler(repository),
+  approvePhase: new ApprovePhaseHandler(repository),
+  rejectPhase: new RejectPhaseHandler(repository),
   setPhaseResult: new SetPhaseResultHandler(phaseRepository),
   createWorkflow: new CreateWorkflowHandler(repository),
   getWorkflow: new GetWorkflowHandler(repository),

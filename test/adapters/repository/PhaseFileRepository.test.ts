@@ -6,6 +6,7 @@ import {
   aTempBasePath,
   cleanupTempPath,
   aWorkflowWithGrillingPhase,
+  aWorkflowWithApprovedGrillingPhase,
   anUpdatedWorkflowWithPlanningPhase,
   anExistingWorkflowId,
   aGrillingPhaseId,
@@ -74,7 +75,7 @@ describe("PhaseFileRepository", () => {
   });
 
   describe("setResult on an existing phase", () => {
-    it("should store the result payload on the addressed phase", () => {
+    it("should store the result payload and move the phase to awaiting approval", () => {
       const repository = new PhaseFileRepository(basePath, validPhasesMatchFlag());
       new WorkflowFileRepository(basePath).save(aWorkflowWithGrillingPhase());
       const request = aSetResultRequest();
@@ -96,6 +97,18 @@ describe("PhaseFileRepository", () => {
       const expected = aPhaseResult();
 
       expect(result).toEqual(expected);
+    });
+  });
+
+  describe("setResult when the phase is not in progress", () => {
+    it("should throw instead of rewriting a concluded result", () => {
+      const repository = new PhaseFileRepository(basePath, validPhasesMatchFlag());
+      new WorkflowFileRepository(basePath).save(aWorkflowWithApprovedGrillingPhase());
+      const request = aSetResultRequest();
+
+      expect(() => repository.setResult(request)).toThrow(
+        "Cannot set result: phase is not in progress",
+      );
     });
   });
 
