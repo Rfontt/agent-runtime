@@ -1,5 +1,5 @@
 import type { GetPhaseQuery } from "../../../../src/application/phase/query/GetPhaseQuery.ts";
-import type { GetPhaseResult } from "../../../../src/application/phase/query/GetPhaseResult.ts";
+import type { GetPhaseQueryProjection } from "../../../../src/application/phase/query/GetPhaseQueryProjection.ts";
 import { WorkflowId } from "../../../../src/domain/workflow/WorkflowId.ts";
 import { PhaseId } from "../../../../src/domain/phase/PhaseId.ts";
 import { Workflow } from "../../../../src/domain/workflow/Workflow.ts";
@@ -38,7 +38,7 @@ export const anUnknownPhaseQuery = (): GetPhaseQuery => ({
   phaseId: UNKNOWN_PHASE_ID,
 });
 
-export const aGetPhaseResult = (): GetPhaseResult => ({
+export const aGetPhaseProjection = (): GetPhaseQueryProjection => ({
   workflowId: GRILLING_WORKFLOW_ID,
   phase: {
     phaseId: GRILLING_PHASE_ID,

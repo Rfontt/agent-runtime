@@ -1,6 +1,6 @@
 import type { WorkflowRepository } from "../../../domain/workflow/WorkflowRepository.ts";
 import type { GetWorkflowQuery } from "./GetWorkflowQuery.ts";
-import type { GetWorkflowResult } from "./GetWorkflowResult.ts";
+import type { GetWorkflowQueryProjection } from "./GetWorkflowQueryProjection.ts";
 
 export class GetWorkflowHandler {
   readonly workflowRepository: WorkflowRepository;
@@ -9,7 +9,7 @@ export class GetWorkflowHandler {
     this.workflowRepository = workflowRepository;
   }
 
-  handle(query: GetWorkflowQuery): GetWorkflowResult {
+  handle(query: GetWorkflowQuery): GetWorkflowQueryProjection {
     const workflow = this.workflowRepository.findById(query.workflowId);
 
     if (workflow === null) {

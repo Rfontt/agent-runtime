@@ -3,7 +3,7 @@ import { GetWorkflowHandler } from "../../../../src/application/workflow/query/G
 import type { WorkflowRepository } from "../../../../src/domain/workflow/WorkflowRepository.ts";
 import {
   aGetWorkflowQuery,
-  aGetWorkflowResult,
+  aGetWorkflowProjection,
   aWorkflowWithGrillingPhase,
 } from "./GetWorkflowHandlerTestFixture.ts";
 
@@ -17,7 +17,7 @@ describe("GetWorkflowHandler", () => {
       const handler = new GetWorkflowHandler(repository);
 
       const result = handler.handle(aGetWorkflowQuery());
-      const expected = aGetWorkflowResult();
+      const expected = aGetWorkflowProjection();
 
       expect(result).toEqual(expected);
     });

@@ -1,5 +1,5 @@
 import type { GetWorkflowQuery } from "../../../../src/application/workflow/query/GetWorkflowQuery.ts";
-import type { GetWorkflowResult } from "../../../../src/application/workflow/query/GetWorkflowResult.ts";
+import type { GetWorkflowQueryProjection } from "../../../../src/application/workflow/query/GetWorkflowQueryProjection.ts";
 import { WorkflowId } from "../../../../src/domain/workflow/WorkflowId.ts";
 import { PhaseId } from "../../../../src/domain/phase/PhaseId.ts";
 import { Workflow } from "../../../../src/domain/workflow/Workflow.ts";
@@ -31,7 +31,7 @@ export const aGetWorkflowQuery = (): GetWorkflowQuery => ({
   workflowId: GRILLING_WORKFLOW_ID,
 });
 
-export const aGetWorkflowResult = (): GetWorkflowResult => ({
+export const aGetWorkflowProjection = (): GetWorkflowQueryProjection => ({
   workflowId: GRILLING_WORKFLOW_ID,
   prompt: "add a product endpoint",
   state: "IN_PROGRESS",

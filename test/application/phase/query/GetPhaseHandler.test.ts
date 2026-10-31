@@ -3,7 +3,7 @@ import { GetPhaseHandler } from "../../../../src/application/phase/query/GetPhas
 import type { WorkflowRepository } from "../../../../src/domain/workflow/WorkflowRepository.ts";
 import {
   aGetPhaseQuery,
-  aGetPhaseResult,
+  aGetPhaseProjection,
   aWorkflowWithGrillingPhase,
   anUnknownPhaseQuery,
 } from "./GetPhaseHandlerTestFixture.ts";
@@ -18,7 +18,7 @@ describe("GetPhaseHandler", () => {
       const handler = new GetPhaseHandler(repository);
 
       const result = handler.handle(aGetPhaseQuery());
-      const expected = aGetPhaseResult();
+      const expected = aGetPhaseProjection();
 
       expect(result).toEqual(expected);
     });

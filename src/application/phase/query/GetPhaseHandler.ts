@@ -1,6 +1,6 @@
 import type { WorkflowRepository } from "../../../domain/workflow/WorkflowRepository.ts";
 import type { GetPhaseQuery } from "./GetPhaseQuery.ts";
-import type { GetPhaseResult } from "./GetPhaseResult.ts";
+import type { GetPhaseQueryProjection } from "./GetPhaseQueryProjection.ts";
 
 export class GetPhaseHandler {
   readonly workflowRepository: WorkflowRepository;
@@ -9,7 +9,7 @@ export class GetPhaseHandler {
     this.workflowRepository = workflowRepository;
   }
 
-  handle(query: GetPhaseQuery): GetPhaseResult {
+  handle(query: GetPhaseQuery): GetPhaseQueryProjection {
     const workflow = this.workflowRepository.findById(query.workflowId);
 
     if (workflow === null) {
