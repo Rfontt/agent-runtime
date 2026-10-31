@@ -1,6 +1,6 @@
 ---
 name: grill-me
-description: Starts a new workflow with a GRILLING phase and runs the grilling process — deterministic gate, trigger detection, question selection and agent planning. Use when the user says "/grill-me", "grill me", or asks to start a new coding task.
+description: Starts a new workflow with a GRILLING phase and runs the grilling process — deterministic gate, trigger detection, question selection, agent planning and the human approval gate. Use when the user says "/grill-me", "grill me", or asks to start a new coding task.
 ---
 
 # /grill-me
@@ -8,9 +8,10 @@ description: Starts a new workflow with a GRILLING phase and runs the grilling p
 ## Overview
 
 grill-me turns an ambiguous request into a fixed, machine-readable contract.
-The LLM only talks to the user: whether the grill runs, which questions are asked and
-which agents are dispatched all come from the scripts plus `references/grill.json`.
-No step of the decision path is left to the model.
+The LLM only talks to the user: whether the grill runs, which questions are asked,
+which agents are dispatched and whether the contract advances to planning all come from
+the scripts plus `references/grill.json` and the runtime state. No step of the decision
+path is left to the model.
 
 ## Preconditions
 
@@ -22,7 +23,8 @@ No step of the decision path is left to the model.
 - Workflows are written under `$AGENT_RUNTIME_WORKSPACE/.agent-runtime/workflows/`, and the
   variable defaults to the directory the script is run from. Run the scripts from the
   governed project, or export `AGENT_RUNTIME_WORKSPACE=<project root>` explicitly, so the
-  workflow lands in the project being grilled instead of in this repository.
+  workflow lands in the project being grilled. When the variable points somewhere else the
+  client warns on stderr instead of writing silently to the wrong project.
 
 ## Steps
 
@@ -47,7 +49,7 @@ the gate skipped when it did. Use `--json` for `{triggers, grill, reason, skippe
 python3 .agents/skills/grill-me/scripts/create-workflow.py "<original user prompt>"
 ```
 
-Returns `{"workflowId": "...", "phaseId": "...", "phaseType": "GRILLING", "state": "..."}`.
+Returns `{"workflowId": "...", "phaseId": "...", "phaseType": "GRILLING", "state": "IN_PROGRESS"}`.
 Keep `workflowId` and `phaseId`: every later step takes them as arguments.
 
 ### 3. Select the questions
@@ -103,20 +105,62 @@ and `createdAt`. Rules applied:
   the catalog; otherwise the catalog is empty and answering `endpoint_errors` is an
   error.
 
-### 5. Persist the result
+### 5. Persist the result (the phase moves to AWAITING_APPROVAL)
 
 ```bash
 python3 .agents/skills/grill-me/scripts/set-phase-result.py <phaseId> <workflowId> --file result.json
 ```
 
-Validates the contract against `references/grill-result-v1.schema.json` and refuses a
-result whose `workflowId`/`phaseId` differ from the arguments, then calls
-`phase.setResult`. Prints `{phaseId, workflowId, state}`.
+Validates the contract against `references/grill-result-v1.schema.json`, refuses a result
+whose `workflowId`/`phaseId` differ from the arguments, then calls `phase.setResult`.
 
-The phase `result` field in `.agent-runtime/workflows/<uuid>.json` is the single source
-of truth for every downstream consumer.
+The runtime writes the payload **and** moves the phase to `AWAITING_APPROVAL` in the same
+call. Prints `{phaseId, workflowId, state}` and `state` must be `AWAITING_APPROVAL`; exit
+code `3` means the runtime did not honour that contract — a runtime bug, not a bad answer.
 
-### 6. Execute
+The phase `result` is the single source of truth for every downstream consumer, and it is
+read through the runtime (`phase.get` / `workflow.get`), never by opening the workflow
+file.
+
+### 6. Human approval (gate)
+
+The contract is not executable before the user approves it. Present the summary — team
+with `waits_for`, error catalog, isolation rule — and ask for a decision. Never approve
+on the user's behalf.
+
+Approve:
+
+```bash
+python3 .agents/skills/grill-me/scripts/approve-phase.py <workflowId>
+```
+
+Prints `{phaseId, workflowId, previousState, newState}`; `newState` must be `APPROVED`.
+
+Reject:
+
+```bash
+python3 .agents/skills/grill-me/scripts/reject-phase.py <workflowId> --feedback "<what is wrong>"
+```
+
+Prints the same payload with `newState: REPROVED` plus the `feedback`. Record what the
+user wants changed.
+
+A rejected phase is **terminal today**: it accepts no new result and the workflow cannot
+advance, because the runtime has no rework transition yet. A rejection therefore means
+collecting the corrected answers and running a new grill from step 2.
+
+### 7. Advance to planning
+
+```bash
+python3 .agents/skills/grill-me/scripts/create-phase.py <workflowId> PLANNING
+```
+
+Only after the approval. The runtime accepts only the phase type that follows the current
+one — GRILLING → PLANNING → REVIEWING → IMPLEMENTING — so any other type is refused with
+`Cannot add phase: <from> does not transition to <to>`. The approved GRILLING phase stays
+in the workflow with its result.
+
+### 8. Execute
 
 Read `team[].waits_for` to order the work: agents with an empty `waits_for` run in
 parallel, the others start once their dependencies are done. Each agent loads the skills
@@ -131,15 +175,17 @@ python3 .agents/skills/grill-me/scripts/eval.py
 ```
 
 Runs the contract and rule checks (gate, triggers, question selection, team derivation,
-answer validation, state gate) against the shipped implementation. Exit code 1 when any
-rule fails; the JSON output follows the skill family format
-`{results, passed, failed, total}`.
+answer validation, state gate) plus an end-to-end check against the real runtime —
+`workflow.create` → `phase.setResult` → `phase.approve` → `phase.create`, and a
+`phase.reject` path — in a temporary workspace. Exit code 1 when any rule fails; the JSON
+output follows the skill family format `{results, passed, failed, total}`.
 
 ## Constraints
 
 - Run the scripts. Never replicate their logic, and never decide triggers, questions,
   team or error catalog yourself.
 - The gate decides whether the grill runs — not the model, and not the user prompt text.
+- The user decides whether the contract is approved — not the model.
 - `grill.json` is the only place where keywords, questions, layers and skills are
   defined. Edit it, never a script, to change the grilling behaviour.
 - `team[].skills[]` must use real catalog names from `src/adapters/skills/`:
@@ -149,7 +195,6 @@ rule fails; the JSON output follows the skill family format
 - grill-me is stack-agnostic; the catalog skills are not. They scaffold Go projects
   (`internal/domain/...`, `go build`, `go vet`), so a workflow dispatched by this skill
   targets a Go codebase, not this TypeScript repository.
-- Consumers read the result only when `schemaVersion === 1` and the phase state allows
-  reading it. Known runtime gap: no MCP tool transitions a phase to `AWAITING_APPROVAL`
-  yet, so `phase.setResult` leaves the phase in `IN_PROGRESS`. Until the runtime exposes
-  that transition, consumers must key on `result != null` alone.
+- Consumers read the contract only when `schemaVersion === 1` and the phase is
+  `AWAITING_APPROVAL` with a non-null `result`. `APPROVED` means the contract was accepted
+  and the workflow moved on.

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 from typing import Optional
 
@@ -25,6 +26,22 @@ class McpToolError(Exception):
 def entrypoint() -> Path:
     override = os.environ.get("AGENT_RUNTIME_MCP_ENTRYPOINT")
     return Path(override) if override else DEFAULT_ENTRYPOINT
+
+
+def workspace() -> str:
+    inherited = os.environ.get("AGENT_RUNTIME_WORKSPACE")
+    resolved = inherited or os.getcwd()
+
+    if inherited and os.path.realpath(resolved) != os.path.realpath(os.getcwd()):
+        print(
+            "warning: AGENT_RUNTIME_WORKSPACE points to {resolved}, not to the current directory {cwd}; "
+            "the workflow is written outside the project being grilled".format(
+                resolved=resolved, cwd=os.getcwd()
+            ),
+            file=sys.stderr,
+        )
+
+    return resolved
 
 
 def call_tool(name: str, arguments: dict, timeout: float = 30.0) -> dict:
@@ -53,7 +70,7 @@ def call_tool(name: str, arguments: dict, timeout: float = 30.0) -> dict:
     stdin = "\n".join(json.dumps(request) for request in requests) + "\n"
 
     environment = os.environ.copy()
-    environment.setdefault("AGENT_RUNTIME_WORKSPACE", os.getcwd())
+    environment["AGENT_RUNTIME_WORKSPACE"] = workspace()
 
     process = subprocess.Popen(
         ["node", str(path)],

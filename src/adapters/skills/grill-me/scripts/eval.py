@@ -9,13 +9,16 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
 from typing import Callable, List, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from grill_result import load_schema, validate_result
+from mcp_client import call_tool
 from grill_rules import (
     FIXTURES_PATH,
     GrillRuleError,
@@ -239,6 +242,25 @@ def main() -> None:
         ),
     ))
 
+    results.append(check(
+        "CONTRACT-05",
+        "only AWAITING_APPROVAL with a result is readable",
+        lambda: expect(
+            result_is_readable("AWAITING_APPROVAL", valid_result())
+            and not result_is_readable("IN_PROGRESS", valid_result())
+            and not result_is_readable("APPROVED", valid_result())
+            and not result_is_readable("REPROVED", valid_result())
+            and not result_is_readable("COMPLETED", valid_result()),
+            "the state gate accepted a phase consumers must not read",
+        ),
+    ))
+
+    results.append(check(
+        "INTEGRATION-01",
+        "the runtime drives the grill from a persisted result to an approved planning phase",
+        runtime_flow,
+    ))
+
     failures = [entry for entry in results if entry["status"] == "fail"]
     print(json.dumps({
         "results": results,
@@ -247,6 +269,65 @@ def main() -> None:
         "total": len(results),
     }, indent=2))
     sys.exit(1 if failures else 0)
+
+
+def runtime_flow() -> Optional[str]:
+    contract = json.loads(
+        (FIXTURES_PATH / "grill-result-v1-valid.json").read_text(encoding="utf-8")
+    )
+
+    with tempfile.TemporaryDirectory(prefix="grill-me-eval-") as workspace:
+        previous = os.environ.get("AGENT_RUNTIME_WORKSPACE")
+        os.environ["AGENT_RUNTIME_WORKSPACE"] = workspace
+        try:
+            created = call_tool("workflow.create", {"prompt": "eval integration probe"})
+            persisted = call_tool(
+                "phase.setResult",
+                {
+                    "phaseId": created["phaseId"],
+                    "workflowId": created["workflowId"],
+                    "result": contract,
+                },
+            )
+            if persisted.get("state") != "AWAITING_APPROVAL":
+                return "phase.setResult left the phase in " + str(persisted.get("state"))
+
+            approved = call_tool("phase.approve", {"workflowId": created["workflowId"]})
+            if approved.get("newState") != "APPROVED":
+                return "phase.approve left the phase in " + str(approved.get("newState"))
+
+            advanced = call_tool(
+                "phase.create",
+                {"workflowId": created["workflowId"], "phaseType": "PLANNING"},
+            )
+            if advanced.get("phaseType") != "PLANNING" or advanced.get("state") != "IN_PROGRESS":
+                return "phase.create did not append a planning phase"
+
+            second = call_tool("workflow.create", {"prompt": "eval rejection probe"})
+            call_tool(
+                "phase.setResult",
+                {
+                    "phaseId": second["phaseId"],
+                    "workflowId": second["workflowId"],
+                    "result": contract,
+                },
+            )
+            rejected = call_tool(
+                "phase.reject",
+                {
+                    "workflowId": second["workflowId"],
+                    "feedback": "endpoint_errors is missing the 404 entry",
+                },
+            )
+            if rejected.get("newState") != "REPROVED":
+                return "phase.reject left the phase in " + str(rejected.get("newState"))
+        finally:
+            if previous is None:
+                os.environ.pop("AGENT_RUNTIME_WORKSPACE", None)
+            else:
+                os.environ["AGENT_RUNTIME_WORKSPACE"] = previous
+
+    return None
 
 
 def answers_valid_without_errors() -> dict:

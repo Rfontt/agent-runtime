@@ -17,6 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from grill_result import validate_result
 from mcp_client import McpToolError, call_tool
 
+AWAITING_STATE = "AWAITING_APPROVAL"
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Persist the grill result on a phase.")
@@ -67,6 +69,15 @@ def main() -> None:
     except McpToolError as error:
         print(str(error), file=sys.stderr)
         sys.exit(1)
+
+    if persisted.get("state") != AWAITING_STATE:
+        print(
+            "phase.setResult left the phase in {state}, expected {expected}".format(
+                state=persisted.get("state"), expected=AWAITING_STATE
+            ),
+            file=sys.stderr,
+        )
+        sys.exit(3)
 
     print(json.dumps(persisted))
 
