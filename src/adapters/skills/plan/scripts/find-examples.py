@@ -27,7 +27,8 @@ from plan_knowledge import (  # noqa: E402
 )
 
 ROUTE_CALL = re.compile(
-    r"(?:\b|\.)(?:HandleFunc|Handle|Get|Post|Put|Patch|Delete|Options|Head|Route|Mount)\s*\("
+    r"(?:\b|\.)(?:HandleFunc|Handle|Get|Post|Put|Patch|Delete|Options|Head|Route|Mount)\s*\(",
+    re.IGNORECASE,
 )
 
 

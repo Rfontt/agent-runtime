@@ -112,12 +112,12 @@ func NewRouter() *Router {
 \treturn &Router{}
 }
 
-func (r *Router) HandleFunc(pattern string, handler func()) {}
+func (r *Router) POST(pattern string, handler func()) {}
 
 func (h *Handler) CreateUser() {}
 
-func Register(mux *Router, h *Handler) {
-\tmux.HandleFunc("POST /users", h.CreateUser)
+func Register(router *Router, h *Handler) {
+\trouter.POST("/users", h.CreateUser)
 }
 '''
 
@@ -342,8 +342,8 @@ def ex_01() -> Optional[str]:
             item
             for item in results
             if item.get("path", "").endswith("router.go")
-            and "POST /users" in item.get("anchor", "")
-            and "HandleFunc" in item.get("snippet", "")
+            and '"/users"' in item.get("anchor", "")
+            and "router.POST" in item.get("snippet", "")
         ]
         return expect(bool(matches), "route registration site is absent: " + repr(results)[:800])
 
