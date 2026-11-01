@@ -39,3 +39,12 @@ fi
 if [[ -f "$SCRIPT_DIR/validate-guidelines.py" ]]; then
   copy_missing "$SCRIPT_DIR/validate-guidelines.py" "$TARGET_DIR/validate-guidelines.py"
 fi
+
+mkdir -p "$TARGET_DIR/lint"
+while IFS= read -r source; do
+  copy_missing "$source" "$TARGET_DIR/lint/$(basename "$source")"
+done < <(find "$SCRIPT_DIR/lint" -maxdepth 1 -type f \( -name '*.py' \) | sort)
+
+if [[ -f "$SCRIPT_DIR/lint/generate.py" ]]; then
+  python3 "$TARGET_DIR/lint/generate.py" --target "$TARGET_ROOT"
+fi
