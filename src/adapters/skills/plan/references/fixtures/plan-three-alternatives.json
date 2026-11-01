@@ -36,14 +36,14 @@
     {
       "component": "CreateProduct",
       "layer": "application",
-      "path": "internal/application/product/command/create_product_handler.go",
+      "path": "internal/application/product/command/create_product_command_handler.go",
       "change": "Add the command handler that persists a new product.",
       "why": "The source names CreateProduct as the application artifact."
     },
     {
       "component": "CreateProductEndpoint",
       "layer": "adapters",
-      "path": "internal/adapters/http/products_handler.go",
+      "path": "internal/adapters/http/handler/products_http_handler.go",
       "change": "Translate POST /products into CreateProduct and map catalog errors.",
       "why": "The source names CreateProductEndpoint as the HTTP artifact."
     }
@@ -97,6 +97,7 @@
           "path": "internal/domain/product/product.go",
           "action": "create",
           "kind": "aggregate",
+          "role": "aggregate",
           "guideline": "aggregate.md",
           "contract": {
             "fields": ["ID string", "Name string", "Price int"],
@@ -123,9 +124,10 @@
       "acceptance": ["go test ./internal/application/product/..."],
       "files": [
         {
-          "path": "internal/application/product/command/create_product_handler.go",
+          "path": "internal/application/product/command/create_product_command_handler.go",
           "action": "create",
           "kind": "command-handler",
+          "role": "handler",
           "guideline": "command-handler.md",
           "contract": {
             "fields": ["repository ProductRepository"],
@@ -138,7 +140,7 @@
       ],
       "tests": [
         {
-          "path": "internal/application/product/command/create_product_handler_test.go",
+          "path": "internal/application/product/command/create_product_command_handler_test.go",
           "kind": "application-test",
           "spec": [
             "Handle saves a valid product through the repository.",
@@ -155,9 +157,10 @@
       "acceptance": ["go test ./internal/adapters/http/..."],
       "files": [
         {
-          "path": "internal/adapters/http/products_handler.go",
+          "path": "internal/adapters/http/handler/products_http_handler.go",
           "action": "create",
           "kind": "http-endpoint",
+          "role": "handler",
           "guideline": "http-endpoint.md",
           "contract": {
             "fields": ["handler *CreateProductHandler"],
@@ -170,8 +173,8 @@
       ],
       "tests": [
         {
-          "path": "internal/adapters/http/products_handler_test.go",
-          "kind": "adapter-test",
+          "path": "internal/adapters/http/products_http_handler_test.go",
+          "kind": "http-endpoint-test",
           "spec": [
             "POST /products returns 201 for a valid product.",
             "A missing product returns 404 from the error catalog.",

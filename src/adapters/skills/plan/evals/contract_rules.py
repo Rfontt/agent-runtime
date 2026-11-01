@@ -99,7 +99,7 @@ def an_ambiguous_anchor_is_rejected() -> Optional[str]:
     plan = _fixture("plan-anchor-ambiguous.json")
     with tempfile.TemporaryDirectory(prefix="plan-anchor-") as directory:
         root = Path(directory)
-        target = root / "internal" / "adapters" / "http" / "products_handler.go"
+        target = root / "internal" / "adapters" / "http" / "handler" / "products_http_handler.go"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(
             "package http\n\n"
@@ -123,7 +123,7 @@ def an_ambiguous_anchor_is_rejected() -> Optional[str]:
             capture_output=True,
             text=True,
         )
-    expected = "tasks[2].files[0].contract.ops[0].anchor: ambiguous (2 matches in internal/adapters/http/products_handler.go)"
+    expected = "tasks[2].files[0].contract.ops[0].anchor: ambiguous (2 matches in internal/adapters/http/handler/products_http_handler.go)"
     return expect(
         completed.returncode == 2 and expected in completed.stdout,
         "expected exit 2 and {expected!r}; got exit {code}, stdout {stdout!r}, stderr {stderr!r}".format(
@@ -132,6 +132,20 @@ def an_ambiguous_anchor_is_rejected() -> Optional[str]:
             stdout=completed.stdout,
             stderr=completed.stderr,
         ),
+    )
+
+
+def an_unknown_role_is_rejected() -> Optional[str]:
+    return _expected_error(
+        "plan-unknown-role.json",
+        "tasks[0].files[0].role: unknown role widget for kind aggregate",
+    )
+
+
+def a_role_path_mismatch_names_the_actual_role() -> Optional[str]:
+    return _expected_error(
+        "plan-role-path-mismatch.json",
+        "tasks[2].files[0].path: role request path does not match; path matches role handler of kind http-endpoint",
     )
 
 
@@ -146,4 +160,6 @@ RULES = (
     ("CONTRACT-07", "a create file that carries a body is rejected", a_create_file_with_a_body_is_rejected),
     ("CONTRACT-08", "an uncorrected errorCatalog drift is rejected", error_catalog_drift_is_rejected),
     ("CONTRACT-09", "an anchor resolving more than once is rejected", an_ambiguous_anchor_is_rejected),
+    ("CONTRACT-10", "an unknown file role is rejected with the role named", an_unknown_role_is_rejected),
+    ("CONTRACT-11", "a role path mismatch names the role it matched", a_role_path_mismatch_names_the_actual_role),
 )

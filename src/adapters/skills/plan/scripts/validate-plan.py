@@ -19,6 +19,7 @@ from plan_result import (
     guideline_errors,
     layer_errors,
     load_schema,
+    role_errors,
     schema_errors,
     source_errors,
     team_relation_errors,
@@ -63,6 +64,7 @@ def main() -> None:
 
     errors.extend(alternative_errors(plan))
     errors.extend(guideline_errors(plan, planning))
+    errors.extend(role_errors(plan, planning))
     errors.extend(layer_errors(plan, planning))
     errors.extend(file_contract_errors(plan))
     errors.extend(files_read_errors(plan))

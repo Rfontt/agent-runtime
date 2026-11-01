@@ -5,7 +5,7 @@ type, const, enum, required, properties, additionalProperties, items, minItems,
 maxItems, minLength, pattern, minimum, maximum, format and local $ref lookups.
 
 ``validate_result(result, planning, target_root=None, source=None)`` validates the
-schema first, then the seven cross-field invariants. ``target_root`` enables anchor
+schema first, then the eight cross-field invariants. ``target_root`` enables anchor
 resolution and supplies the root for affected-path containment. ``source`` enables
 source fidelity for team, errorCatalog and isolation; it is skipped when omitted.
 The function always returns ``['path: message', ...]``.
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import posixpath
 import re
 import subprocess
 from pathlib import Path
@@ -88,6 +89,7 @@ def invariant_errors(
     errors.extend(alternative_errors(result))
     errors.extend(affected_path_errors(result, effective_root))
     errors.extend(guideline_errors(result, planning))
+    errors.extend(role_errors(result, planning))
     errors.extend(layer_errors(result, planning))
     errors.extend(file_contract_errors(result))
     errors.extend(source_errors(result, source))
@@ -228,6 +230,76 @@ def guideline_errors(result: dict, planning: dict) -> List[str]:
                 errors.append(_fail(
                     "decisions[{position}].guideline".format(position=position),
                     "unknown guideline " + guideline,
+                ))
+    return errors
+
+
+def role_errors(result: dict, planning: dict) -> List[str]:
+    kinds = _planning_kinds(planning)
+    tasks = result.get("tasks")
+    if not isinstance(tasks, list):
+        return []
+
+    errors: List[str] = []
+    for task_position, task in enumerate(tasks):
+        if not isinstance(task, dict) or not isinstance(task.get("files"), list):
+            continue
+        for file_position, task_file in enumerate(task["files"]):
+            if not isinstance(task_file, dict):
+                continue
+            kind = task_file.get("kind")
+            entry = kinds.get(kind) if isinstance(kind, str) else None
+            if not isinstance(entry, dict):
+                continue
+
+            role = task_file.get("role")
+            path = task_file.get("path")
+            if not isinstance(role, str) or not isinstance(path, str):
+                continue
+
+            family = entry.get("files")
+            roles = [
+                candidate
+                for candidate in family
+                if isinstance(candidate, dict) and isinstance(candidate.get("role"), str)
+            ] if isinstance(family, list) else []
+            intended = next((candidate for candidate in roles if candidate.get("role") == role), None)
+            if intended is None:
+                errors.append(_fail(
+                    "tasks[{task}].files[{file}].role".format(
+                        task=task_position, file=file_position
+                    ),
+                    "unknown role {role} for kind {kind}".format(role=role, kind=kind),
+                ))
+                continue
+
+            pattern = intended.get("path")
+            if not isinstance(pattern, str) or not pattern:
+                continue
+            normalised = _normalise_for_match(path)
+            if _matches_role_path(pattern, normalised):
+                continue
+
+            matches = [
+                candidate.get("role")
+                for candidate in roles
+                if isinstance(candidate.get("path"), str)
+                and _matches_role_path(candidate["path"], normalised)
+            ]
+            error_path = "tasks[{task}].files[{file}].path".format(
+                task=task_position, file=file_position
+            )
+            if matches:
+                errors.append(_fail(
+                    error_path,
+                    "role {role} path does not match; path matches role {actual} of kind {kind}".format(
+                        role=role, actual=matches[0], kind=kind
+                    ),
+                ))
+            else:
+                errors.append(_fail(
+                    error_path,
+                    "does not match role {role} of kind {kind}".format(role=role, kind=kind),
                 ))
     return errors
 
@@ -605,6 +677,27 @@ def _resolve_guideline(guideline: str, kinds: set, guideline_kinds: Dict[str, st
     if name.endswith(".md") and name[:-3] in kinds:
         return True
     return False
+
+
+def _normalise_for_match(path: str) -> str:
+    return posixpath.normpath(path.replace("\\", "/"))
+
+
+def _matches_role_path(pattern: str, path: str) -> bool:
+    placeholders = {
+        "slug": r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*",
+        "name": r"[A-Z][A-Za-z0-9]*",
+        "name_snake": r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*",
+    }
+    pattern = _normalise_for_match(pattern)
+    pieces = re.split(r"(\{[a-z_]+\})", pattern)
+    rendered = []
+    for piece in pieces:
+        if piece.startswith("{") and piece.endswith("}"):
+            rendered.append(placeholders.get(piece[1:-1], re.escape(piece)))
+        else:
+            rendered.append(re.escape(piece))
+    return re.fullmatch("".join(rendered), path) is not None
 
 
 def _target_root(result: dict) -> Optional[str]:
