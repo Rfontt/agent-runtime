@@ -13,7 +13,8 @@ from pathlib import Path
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 SKILL_FILE = SKILL_ROOT / "SKILL.md"
 MAX_DESCRIPTION = 1024
-MAX_BODY_WORDS = 5000
+MAX_BODY_WORDS = 600
+MAX_REFERENCE_LINES = 120
 LINKED = re.compile(r"`((?:references|scripts|assets)/[^`\s]+)`")
 
 
@@ -55,16 +56,31 @@ def _description_says_what_and_when() -> str | None:
     return None
 
 
-def _body_is_small() -> str | None:
-    _fields, body = _frontmatter()
-    words = len(body.split())
-    return None if words <= MAX_BODY_WORDS else f"SKILL.md body has {words} words, over {MAX_BODY_WORDS}"
+def _frontmatter_is_complete() -> str | None:
+    fields, _body = _frontmatter()
+    missing = [key for key in ("name", "description") if not fields.get(key)]
+    return f"frontmatter is missing {', '.join(missing)}" if missing else None
 
 
 def _linked_files_exist() -> str | None:
     _fields, body = _frontmatter()
     missing = [link for link in sorted(set(LINKED.findall(body))) if not (SKILL_ROOT / link).exists()]
     return f"SKILL.md links files that do not exist: {', '.join(missing)}" if missing else None
+
+
+def _entry_stays_an_entry() -> str | None:
+    _fields, body = _frontmatter()
+    words = len(body.split())
+    return None if words <= MAX_BODY_WORDS else f"SKILL.md body has {words} words; the limit is {MAX_BODY_WORDS} — move detail to references/"
+
+
+def _no_reference_is_a_manual() -> str | None:
+    fat = [
+        f"{path.relative_to(SKILL_ROOT)} ({len(path.read_text(encoding='utf-8').splitlines())})"
+        for path in sorted((SKILL_ROOT / "references").rglob("*.md"))
+        if len(path.read_text(encoding="utf-8").splitlines()) > MAX_REFERENCE_LINES
+    ]
+    return f"one file doing too much: {', '.join(fat)}" if fat else None
 
 
 def _no_readme() -> str | None:
@@ -76,7 +92,9 @@ RULES = (
     ("SKILL-01", "SKILL.md exists at the skill root", _entry_exists),
     ("SKILL-02", "name is kebab-case and matches the folder", _name_matches_folder),
     ("SKILL-03", "the description says what it does, when to use it, and stays under 1024 chars", _description_says_what_and_when),
-    ("SKILL-04", "the body stays under 5000 words", _body_is_small),
+    ("SKILL-04", "the frontmatter carries the fields the loader requires", _frontmatter_is_complete),
     ("SKILL-05", "every references/, scripts/ and assets/ path named in SKILL.md exists", _linked_files_exist),
     ("SKILL-06", "the skill folder carries no README.md", _no_readme),
+    ("SKILL-07", "SKILL.md stays an entry point (under 600 words of body)", _entry_stays_an_entry),
+    ("SKILL-08", f"no reference file passes {MAX_REFERENCE_LINES} lines", _no_reference_is_a_manual),
 )
