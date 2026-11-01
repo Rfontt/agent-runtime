@@ -15,9 +15,8 @@ Both files use package `http`, the package that owns the router and HTTP tests.
 
 ## Contents
 
-- `template.md` — the shape of both roles, with no bodies
+- `test` — template `templates/test.md`; example `examples/test.go`
+- `fixtures` — template `templates/fixtures.md`; example `examples/fixtures.go`
 - `rules.md` — the HTTP adapter test rules
 - `anti-patterns.md` — what is rejected
 - `test-shape.md` — the behaviours the tests must prove
-- `examples/test.go` — the router-driven handler test and fake use case
-- `examples/fixtures.go` — the payload and result builders

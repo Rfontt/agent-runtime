@@ -1,16 +1,4 @@
-# template — command-handler
-
-## command
-
-```go
-type {Action}{Aggregate}Command struct {
-	OwnerID  string
-	Currency string
-	Price    float64
-}
-```
-
-## handler
+# templates — handler
 
 ```go
 type {Action}{Aggregate}Result struct {
@@ -31,14 +19,4 @@ type {Action}{Aggregate}CommandHandler struct {
 func New{Action}{Aggregate}CommandHandler(products {aggregate}.{Aggregate}Repository) *{Action}{Aggregate}CommandHandler
 
 func (h *{Action}{Aggregate}CommandHandler) Handle(ctx context.Context, cmd {Action}{Aggregate}Command) (*{Action}{Aggregate}Result, error)
-```
-
-## errors
-
-```go
-var Err{Aggregate}AlreadyExists error
-
-var Err{Aggregate}NotFound error
-
-var ErrInvalid{Aggregate}ID error
 ```

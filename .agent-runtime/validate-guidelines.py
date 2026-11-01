@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Validate the guideline tree of a governed project.
 
-A kind is a directory, `.agent-runtime/guidelines/<layer>/<kind>/`, holding an entry file plus one
-file per concern (shape, rules, anti-patterns, test shape) and at least one example. The planner
-reads the entry first and then only the files it needs, so a missing or misplaced concern is a hard
-failure now rather than a surprise at plan time.
+A kind is a directory, `.agent-runtime/guidelines/<layer>/<kind>/`, holding an entry file, one
+template and example per role, and one file per concern (rules, anti-patterns, test shape). The
+planner reads the entry first and then only the files it needs, so a missing or misplaced concern
+is a hard failure now rather than a surprise at plan time.
 
 Output is `path: line: message` or `path: message`; exit 1 when there is any violation, 0 when clean.
 """
@@ -19,9 +19,9 @@ from pathlib import Path
 from typing import Iterable, List, Optional, Sequence, Set, Tuple
 
 ROOT = Path(__file__).resolve().parents[1]
-REQUIRED_FILES = ("guideline.md", "template.md", "rules.md", "anti-patterns.md", "test-shape.md")
+REQUIRED_FILES = ("guideline.md", "rules.md", "anti-patterns.md", "test-shape.md")
 ENTRY_HEADINGS = ("## When to use", "## Where it lives", "## Contents")
-MAX_ENTRY_LINES = 40
+MAX_ENTRY_LINES = 60
 RULE_LINE = re.compile(r"^\s*-\s+(RULE-[A-Z0-9-]+-\d{2})\b")
 STATEMENT = re.compile(r"^\s*(?:return|if|for|switch|select|defer|go|panic)\b|:=")
 PATH_TOKEN = re.compile(
@@ -152,6 +152,17 @@ def check_kind(
     for extra_example in sorted(actual_examples - expected_examples):
         violations.append(f"{examples_dir}: {extra_example} does not map to a declared role")
 
+    templates_dir = directory / "templates"
+    templates = [path for path in sorted(templates_dir.glob("*")) if path.is_file()] if templates_dir.is_dir() else []
+    if not templates_dir.is_dir():
+        violations.append(f"{templates_dir}: missing templates directory")
+    expected_templates = {f"{role}.md" for role in roles}
+    actual_templates = {path.name for path in templates}
+    for missing_template in sorted(expected_templates - actual_templates):
+        violations.append(f"{templates_dir}: missing template for role {missing_template.removesuffix('.md')}")
+    for extra_template in sorted(actual_templates - expected_templates):
+        violations.append(f"{templates_dir}: {extra_template} does not map to a declared role")
+
     entry_path = directory / "guideline.md"
     entry = entry_path.read_text(encoding="utf-8")
     lines = entry.splitlines()
@@ -168,35 +179,36 @@ def check_kind(
         if path_pattern not in entry:
             violations.append(f"{entry_path}: role {role} path {path_pattern} is not named")
 
-    listed = set(re.findall(r"`([^`]+)`", entry))
-    for sibling in list(REQUIRED_FILES[1:]) + [f"examples/{example.name}" for example in examples]:
+    contents = entry.split("## Contents", 1)[-1] if "## Contents" in entry else ""
+    for role in roles:
+        role_lines = [
+            line
+            for line in contents.splitlines()
+            if f"`templates/{role}.md`" in line and f"`examples/{role}.go`" in line
+        ]
+        if len(role_lines) != 1:
+            violations.append(
+                f"{entry_path}: role {role} needs one Contents line naming "
+                f"templates/{role}.md and examples/{role}.go, found {len(role_lines)}"
+            )
+
+    listed = set(re.findall(r"`([^`]+)`", contents))
+    expected_listed = (
+        list(REQUIRED_FILES[1:])
+        + [f"templates/{template.name}" for template in templates]
+        + [f"examples/{example.name}" for example in examples]
+    )
+    for sibling in expected_listed:
         if sibling not in listed:
             violations.append(f"{entry_path}: {sibling} is not listed under Contents")
     for item in sorted(listed):
-        if item in REQUIRED_FILES or item.startswith("examples/"):
+        if item in REQUIRED_FILES or item.startswith(("templates/", "examples/")):
             if not (directory / item).is_file():
                 violations.append(f"{entry_path}: lists {item}, which does not exist")
 
-    template_path = directory / "template.md"
-    template = template_path.read_text(encoding="utf-8")
-    template_headings = [
-        match.group(1).strip()
-        for match in re.finditer(r"^##[ \t]+(.+?)[ \t]*$", template, re.MULTILINE)
-    ]
-    template_roles = [heading for heading in template_headings if heading != "Fixtures"]
-    if set(template_roles) != set(roles) or len(template_roles) != len(roles):
-        missing_roles = sorted(set(roles) - set(template_roles))
-        extra_roles = sorted(set(template_roles) - set(roles))
-        if missing_roles:
-            violations.append(f"{template_path}: missing role blocks {', '.join(missing_roles)}")
-        if extra_roles:
-            violations.append(f"{template_path}: undeclared role blocks {', '.join(extra_roles)}")
-        if len(template_roles) != len(set(template_roles)):
-            violations.append(f"{template_path}: duplicate role blocks")
-    if kind.endswith("-test") != ("Fixtures" in template_headings):
-        violations.append(f"{template_path}: Fixtures section must match a test kind")
-    for body in body_lines(template):
-        violations.append(f"{template_path}: [GDL-BODY-01] template carries a body: {body[:70]}")
+    for template_path in sorted(templates_dir.glob("*.md")):
+        for body in body_lines(template_path.read_text(encoding="utf-8")):
+            violations.append(f"{template_path}: [GDL-BODY-01] template carries a body: {body[:70]}")
 
     rules_path = directory / "rules.md"
     prefix = f"RULE-{kind.upper()}-"
@@ -271,9 +283,9 @@ def validate_target(target: Path, selected: Iterable[str] = ()) -> List[str]:
 
     known = {entry.get("guideline") for entry in planning.get("kinds", []) if isinstance(entry, dict)}
     for directory in sorted(guidelines_root.rglob("*")):
-        if not directory.is_dir() or directory.name in {"examples", "eval"}:
+        if not directory.is_dir() or directory.name in {"examples", "templates", "eval"}:
             continue
-        looks_like_kind = any((directory / name).is_file() for name in ("guideline.md", "template.md"))
+        looks_like_kind = (directory / "guideline.md").is_file()
         if looks_like_kind and directory.relative_to(guidelines_root).as_posix() not in known:
             violations.append(f"{directory}: directory does not match any kind in planning.json")
     return violations

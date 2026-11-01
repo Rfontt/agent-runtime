@@ -16,12 +16,11 @@ application command; it is not an aggregate, persistence, or retry-policy concer
 
 ## Contents
 
-- `template.md` — the shape of every role, with no bodies
+- `handler` — template `templates/handler.md`; example `examples/handler.go`
+- `request` — template `templates/request.md`; example `examples/request.go`
+- `response` — template `templates/response.md`; example `examples/response.go`
+- `error-handler` — template `templates/error-handler.md`; example `examples/error-handler.go`
+- `router` — template `templates/router.md`; example `examples/router.go`
 - `rules.md` — the HTTP endpoint rules
 - `anti-patterns.md` — what is rejected
 - `test-shape.md` — the behaviours the HTTP test must prove
-- `examples/handler.go` — the Gin handler
-- `examples/request.go` — the request DTO
-- `examples/response.go` — the response DTO and constructor
-- `examples/error-handler.go` — the shared error envelope and status mapping
-- `examples/router.go` — the additive route registration

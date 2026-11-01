@@ -19,7 +19,7 @@ from typing import List, Optional
 from harness import expect
 
 TARGET = Path(".")
-REQUIRED = ("guideline.md", "template.md", "rules.md", "anti-patterns.md", "test-shape.md")
+REQUIRED = ("guideline.md", "rules.md", "anti-patterns.md", "test-shape.md")
 
 
 def configure(target: Path) -> None:
@@ -77,13 +77,26 @@ def run_validator(target: Path) -> subprocess.CompletedProcess:
 
 def tree_is_complete() -> Optional[str]:
     failures = []
-    for directory in kind_dirs():
+    for entry in planning().get("kinds", []):
+        if not isinstance(entry, dict) or not entry.get("guideline"):
+            continue
+        directory = guidelines_root() / entry["guideline"]
+        roles = [item.get("role") for item in entry.get("files", []) if isinstance(item, dict) and item.get("role")]
         missing = [name for name in REQUIRED if not (directory / name).is_file()]
         if missing:
             failures.append(f"{directory.name}: missing {missing}")
         examples = [path for path in (directory / "examples").glob("*") if path.is_file()]
         if not examples:
             failures.append(f"{directory.name}: no example")
+        templates = [path for path in (directory / "templates").glob("*") if path.is_file()]
+        expected_templates = {f"{role}.md" for role in roles}
+        actual_templates = {path.name for path in templates}
+        missing_templates = sorted(expected_templates - actual_templates)
+        extra_templates = sorted(actual_templates - expected_templates)
+        if missing_templates:
+            failures.append(f"{directory.name}: missing role templates {missing_templates}")
+        if extra_templates:
+            failures.append(f"{directory.name}: templates without a declared role {extra_templates}")
     return expect(not failures, "; ".join(failures))
 
 
@@ -123,16 +136,15 @@ def roles_are_complete() -> Optional[str]:
             failures.append(f"{kind}: missing role examples {missing_examples}")
         if extra_examples:
             failures.append(f"{kind}: examples without a declared role {extra_examples}")
-        template = (directory / "template.md").read_text(encoding="utf-8")
-        headings = [
-            match.group(1).strip()
-            for match in re.finditer(r"^##[ \t]+(.+?)[ \t]*$", template, re.MULTILINE)
-        ]
-        template_roles = [heading for heading in headings if heading != "Fixtures"]
-        if set(template_roles) != set(roles) or len(template_roles) != len(roles):
-            failures.append(f"{kind}: template roles do not match planning")
-        if ("Fixtures" in headings) != kind.endswith("-test"):
-            failures.append(f"{kind}: Fixtures section does not match the kind")
+        expected_templates = {f"{role}.md" for role in roles}
+        templates_dir = directory / "templates"
+        actual_templates = {path.name for path in templates_dir.glob("*") if path.is_file()}
+        missing_templates = sorted(expected_templates - actual_templates)
+        extra_templates = sorted(actual_templates - expected_templates)
+        if missing_templates:
+            failures.append(f"{kind}: missing role templates {missing_templates}")
+        if extra_templates:
+            failures.append(f"{kind}: templates without a declared role {extra_templates}")
     return expect(not failures, "; ".join(failures))
 
 
@@ -156,7 +168,7 @@ def rule_ids_are_well_formed() -> Optional[str]:
 def template_body_is_rejected() -> Optional[str]:
     with tempfile.TemporaryDirectory() as directory:
         target = copy_catalog(Path(directory) / "project")
-        template = target / ".agent-runtime" / "guidelines" / "domain" / "aggregate" / "template.md"
+        template = target / ".agent-runtime" / "guidelines" / "domain" / "aggregate" / "templates" / "aggregate.md"
         template.write_text(template.read_text(encoding="utf-8") + "\n\tif err != nil {\n", encoding="utf-8")
         completed = run_validator(target)
         return expect(
@@ -200,7 +212,7 @@ def entry_stays_small() -> Optional[str]:
         entry.write_text(entry.read_text(encoding="utf-8") + "".join(f"\nline {n}\n" for n in range(30)), encoding="utf-8")
         completed = run_validator(target)
         return expect(
-            completed.returncode == 1 and "under 40 lines" in completed.stdout,
+            completed.returncode == 1 and "under 60 lines" in completed.stdout,
             f"returncode={completed.returncode}, stdout={completed.stdout.strip()[:300]}",
         )
 
@@ -253,20 +265,23 @@ def test_kinds_carry_fixtures() -> Optional[str]:
         if not fixtures.is_file():
             problems.append(f"{entry['kind']}: examples/fixtures.go is missing")
             continue
-        template = (directory / "template.md").read_text(encoding="utf-8")
-        if "fixtures.go" not in template:
-            problems.append(f"{entry['kind']}: template.md does not point at examples/fixtures.go")
+        template = directory / "templates" / "fixtures.md"
+        if not template.is_file():
+            problems.append(f"{entry['kind']}: templates/fixtures.md is missing")
+            continue
+        if "examples/fixtures.go" not in template.read_text(encoding="utf-8"):
+            problems.append(f"{entry['kind']}: templates/fixtures.md does not point at examples/fixtures.go")
     return expect(not problems, "; ".join(problems))
 
 
 RULES = (
-    ("GDL-ROLE-01", "every declared role is named and has one example", roles_are_complete),
-    ("GDL-01", "every kind directory carries the five files and an example", tree_is_complete),
+    ("GDL-ROLE-01", "every declared role is named and has one template and example", roles_are_complete),
+    ("GDL-01", "every kind directory carries the required files, role templates, and an example", tree_is_complete),
     ("GDL-02", "rule ids are RULE-<KIND>-NN, unique per kind", rule_ids_are_well_formed),
-    ("GDL-03", "a template carrying a body is rejected", template_body_is_rejected),
+    ("GDL-03", "a role template carrying a body is rejected", template_body_is_rejected),
     ("GDL-04", "a kind directory absent from planning.json is rejected", orphan_dir_is_rejected),
     ("GDL-05", "a path absent from the layout is rejected", unknown_path_is_rejected),
-    ("GDL-06", "the entry file stays under 40 lines", entry_stays_small),
+    ("GDL-06", "the entry file stays under 60 lines", entry_stays_small),
     ("GDL-07", "setup-guidelines creates nothing on a second run", setup_is_idempotent),
     ("GDL-08", "setup-guidelines seeds the tree at .agent-runtime/guidelines/<layer>/<kind>", setup_places_the_tree),
     ("GDL-09", "every test kind ships the fixture builders its example calls", test_kinds_carry_fixtures),

@@ -15,9 +15,8 @@ Both files use the handler's `command` package. Doubles stay private to that pac
 
 ## Contents
 
-- `template.md` — the shape of both roles, with no bodies
+- `test` — template `templates/test.md`; example `examples/test.go`
+- `fixtures` — template `templates/fixtures.md`; example `examples/fixtures.go`
 - `rules.md` — the application-test rules
 - `anti-patterns.md` — what is rejected
 - `test-shape.md` — the behaviours the tests must prove
-- `examples/test.go` — the command-handler test and its fake port
-- `examples/fixtures.go` — the hardcoded command, result, and aggregate builders

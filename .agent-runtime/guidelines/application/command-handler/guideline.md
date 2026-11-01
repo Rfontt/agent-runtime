@@ -16,10 +16,9 @@ All roles use package `command`.
 
 ## Contents
 
-- `template.md` — the shape of every role, with no bodies
+- `command` — template `templates/command.md`; example `examples/command.go`
+- `handler` — template `templates/handler.md`; example `examples/handler.go`
+- `errors` — template `templates/errors.md`; example `examples/errors.go`
 - `rules.md` — the command-handler rules
 - `anti-patterns.md` — what is rejected
 - `test-shape.md` — the behaviours the application test must prove
-- `examples/command.go` — the command input
-- `examples/handler.go` — the result, interface, handler, and constructor
-- `examples/errors.go` — the application-owned errors

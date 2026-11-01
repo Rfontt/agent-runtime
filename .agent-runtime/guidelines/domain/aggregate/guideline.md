@@ -15,11 +15,10 @@ case, or transport concern.
 
 ## Contents
 
-- `template.md` — the shape of every role, with no bodies
+- `aggregate` — template `templates/aggregate.md`; example `examples/aggregate.go`
+- `exceptions` — template `templates/exceptions.md`; example `examples/exceptions.go`
+- `repository-port` — template `templates/repository-port.md`; example `examples/repository-port.go`
+- `domain-event` — template `templates/domain-event.md`; example `examples/domain-event.go`
 - `rules.md` — the aggregate family rules
 - `anti-patterns.md` — what is rejected
 - `test-shape.md` — the behaviours the domain test must prove
-- `examples/aggregate.go` — the aggregate root
-- `examples/exceptions.go` — the domain errors
-- `examples/repository-port.go` — the repository interface
-- `examples/domain-event.go` — the domain events

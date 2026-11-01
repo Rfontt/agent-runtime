@@ -15,9 +15,8 @@ Both files use the production package and the aggregate name.
 
 ## Contents
 
-- `template.md` — the shape of both roles, with no bodies
+- `test` — template `templates/test.md`; example `examples/test.go`
+- `fixtures` — template `templates/fixtures.md`; example `examples/fixtures.go`
 - `rules.md` — the domain-test rules
 - `anti-patterns.md` — what is rejected
 - `test-shape.md` — the behaviours the tests must prove
-- `examples/test.go` — the table-driven test file
-- `examples/fixtures.go` — the fixed builders and UUID constants

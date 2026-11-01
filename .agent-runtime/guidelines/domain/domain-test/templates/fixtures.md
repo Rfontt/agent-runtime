@@ -1,16 +1,4 @@
-# template — domain-test
-
-## test
-
-```go
-func TestNew{Name}(t *testing.T)
-
-func Test{Name}_CanTransact(t *testing.T)
-
-func Test{Name}_RejectsInvalid{Field}(t *testing.T)
-```
-
-## fixtures
+# templates — fixtures
 
 ```go
 const PRODUCT_ID = "550e8400-e29b-41d4-a716-446655440001"
@@ -21,8 +9,6 @@ func a{Name}() {Name}
 
 func a{Name}ID() ID
 ```
-
-## Fixtures
 
 Fixtures are builders, not data. Keep UUID constants and one builder per shape in the
 fixtures role. Builders return a complete value with hardcoded fields, no branching, and no
