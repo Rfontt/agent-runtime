@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "planning.schema.json",
   "title": ".agent-runtime/planning.json — how a governed project is laid out",
-  "description": "The layout knowledge the planner reads: layers, the default team, and one entry per artifact kind (where it lives, its test path, its guideline). It lives at .agent-runtime/planning.json inside the governed project, is seeded by setup-guidelines from the runtime defaults, and is the single source: the planner never hardcodes a path and never reads a per-project variant from anywhere else. One kind ↔ one path pattern ↔ one guideline.",
+  "description": "The layout knowledge the planner reads: layers, the default team, and one entry per artifact kind. A kind is a CONCEPT, not a file: it declares a family of files, each with a role, because the governed project splits one concept across several files (an HTTP endpoint is a handler, a request DTO, a response DTO, an error mapper and a router entry). The planner may only create or update a path a role declares; the validator rejects anything else. It lives at .agent-runtime/planning.json inside the governed project, is seeded by setup-guidelines from the runtime defaults, and is the single source: the planner never hardcodes a path and never reads a per-project variant from anywhere else.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "layers", "layerSkills", "kinds", "mirrorSkip", "verification", "limits"],
@@ -41,24 +41,49 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["kind", "layer", "path", "guideline"],
+        "required": ["kind", "layer", "files", "guideline"],
         "properties": {
           "kind": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]{1,31}$",
-            "description": "Lowercase kebab. The same name as .agent-runtime/guidelines/<kind>.md."
+            "description": "Lowercase kebab, unique in this array. The same name as its directory under .agent-runtime/guidelines/."
           },
           "layer": { "type": "string", "minLength": 1 },
-          "path": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Path pattern. Placeholders: {slug} kebab, {name} PascalCase, {name_snake} snake_case."
+          "files": {
+            "type": "array",
+            "minItems": 1,
+            "description": "The file family of this kind. One entry per file the concept produces, each with a role the plan cites. A path may use the placeholders {slug} kebab, {name} PascalCase and {name_snake} snake_case.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["role", "path"],
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{1,31}$",
+                  "description": "What this file is inside the concept: handler, request, response, error-handler, router, command, aggregate, exceptions, repository-port, test, fixtures."
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Path pattern for this role. It may also point at a file the project already has and this kind only edits (for example the router)."
+                },
+                "testPath": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Test file of this role, when the role carries tests of its own."
+                },
+                "optional": {
+                  "type": "boolean",
+                  "description": "True when a change of this kind may leave the file absent (a domain event file, a router entry that already exists)."
+                }
+              }
+            }
           },
-          "testPath": { "type": "string", "minLength": 1 },
           "guideline": {
             "type": "string",
-            "pattern": "^[a-z][a-z0-9-]{1,31}\\.md$",
-            "description": "File name under .agent-runtime/guidelines. A kind whose file is absent is a hard failure at plan time."
+            "pattern": "^[a-z][a-z0-9-]*\\/[a-z0-9-]+\\/[a-z][a-z0-9-]*$",
+            "description": "Directory under .agent-runtime/guidelines: <layer>/<kind> or <layer>/<adapter>/<kind>. It must start with the kind's layer and end with the kind's name, and a kind whose directory or entry file is absent is a hard failure at plan time."
           },
           "description": { "type": "string" }
         }

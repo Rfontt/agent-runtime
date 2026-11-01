@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "plan-result-v2.schema.json",
   "title": "PLANNING phase result v2 — the design",
-  "description": "The design a planner agent authors for an approved GRILLING contract. It states WHAT changes and the CONTRACT of each change; it never carries code bodies, which are authored in IMPLEMENTING. Field names are camelCase on purpose: this contract is new, so it follows the runtime's TypeScript surface instead of the snake_case of the retired v1. Cross-field invariants the schema cannot express, all enforced by scripts/validate-plan.py: (1) alternatives holds at most 2 entries and exactly one is chosen; (2) every affected[].path is under target.root or is created by a task; (3) every files[].kind and every decisions[].guideline resolves to a guideline under .agent-runtime/guidelines; (4) every tasks[].layer agrees with the decision that placed that component; (5) an update file carries at least one op whose anchor resolves exactly once, while a create file carries a contract and never a body; (6) team, errorCatalog and isolation equal the source grill result except the fields named in corrections; (7) context.filesRead is non-empty whenever a task updates an existing file.",
+  "description": "The design a planner agent authors for an approved GRILLING contract. It states WHAT changes and the CONTRACT of each change; it never carries code bodies, which are authored in IMPLEMENTING. Field names are camelCase on purpose: this contract is new, so it follows the runtime's TypeScript surface instead of the snake_case of the retired v1. Cross-field invariants the schema cannot express, all enforced by scripts/validate-plan.py: (1) alternatives holds at most 2 entries and exactly one is chosen; (2) every affected[].path is under target.root or is created by a task; (3) every files[].kind and every decisions[].guideline resolves to a guideline under .agent-runtime/guidelines, and every files[].role exists in that kind's files[] family with a matching path; (4) every tasks[].layer agrees with the decision that placed that component; (5) an update file carries at least one op whose anchor resolves exactly once, while a create file carries a contract and never a body; (6) team, errorCatalog and isolation equal the source grill result except the fields named in corrections; (7) context.filesRead is non-empty whenever a task updates an existing file.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -192,7 +192,7 @@
     "taskFile": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "action", "kind", "guideline", "contract"],
+      "required": ["path", "action", "kind", "role", "guideline", "contract"],
       "properties": {
         "path": { "type": "string", "minLength": 1 },
         "action": { "enum": ["create", "update"] },
@@ -200,6 +200,11 @@
           "type": "string",
           "minLength": 1,
           "description": "A kind from .agent-runtime/planning.json."
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The role this file plays inside its kind (handler, request, router, test…). It must exist in that kind's files[] family, and the path must match that role's pattern."
         },
         "guideline": { "type": "string", "minLength": 1 },
         "contract": { "$ref": "#/definitions/contract" }
