@@ -19,12 +19,15 @@ never an invention.
   domain/
     aggregate/
       guideline.md          entry: when to use, where it lives, and the index of this directory
-      template.md           the shape of the artifact: signatures, fields, interfaces — no bodies
+      templates/
+        aggregate.md        the shape of ONE file of the family: signatures, fields — no bodies
+        exceptions.md       … one file per role declared in planning.json
+        repository-port.md
       rules.md              the layer rules, one `RULE-<KIND>-NN` per line
       anti-patterns.md      what the eval rejects, one line each
       test-shape.md         which behaviours the tests must prove, and how they are named
       examples/
-        aggregate.go        one complete file that follows the rules
+        aggregate.go        one complete file per role, following that role's template
     domain-test/
   application/
     command-handler/
@@ -47,15 +50,27 @@ the reason a kind can be found without consulting anything but its own directory
 | File | Required | Content | Why the planner needs it |
 |---|---|---|---|
 | `guideline.md` | yes | the kind's title, `## When to use` (triggers and the boundary — what this kind is *not*), `## Where it lives` (path pattern + test path), and `## Contents` (a one-line index of the sibling files, so the planner knows what it may read) | placement decisions; it is the only file the planner must read |
-| `template.md` | yes | struct fields, function signatures, interface methods, constructor signature — **the contract, never the body** | `tasks[].files[].contract` |
+| `templates/<role>.md` | yes, one per role | that role's shape: struct fields, function signatures, interface methods, constructor signature — **never a body** | `tasks[].files[].contract` for a file of that role |
 | `rules.md` | yes | one `RULE-<KIND>-NN` per line, one sentence, testable | `decisions[]` cites one |
 | `anti-patterns.md` | yes | what the eval rejects, one line each | stops the "clever" variant |
 | `test-shape.md` | yes | the behaviours the tests must prove, table-driven or not, fixture naming | `tasks[].tests[].spec` |
 | `examples/<role>.go` | yes (one per role) | one complete file per role of the family, following that role's rules | the pattern the planner copies for that file |
 
-Splitting the sections into files is not cosmetic: the planner reads `guideline.md` first and then only
-the files it needs (`rules.md` for a decision, `template.md` for a contract), which is what keeps its
-context budget under control.
+## Progressive disclosure
+
+The guideline is read in layers, and the planner reads exactly as deep as the change requires:
+
+| Step | File | Cost |
+|---|---|---|
+| 1. decide whether this kind applies | `guideline.md` (≤ 60 lines: when to use, where it lives, index) | always |
+| 2. cite a rule in `decisions[]` | `rules.md` | when the plan states a decision |
+| 3. write the contract of a file | `templates/<role>.md`, only for the roles the change touches | when a task carries that role |
+| 4. know what the tests must prove | `test-shape.md` | when the change has tests |
+| 5. see the pattern | `examples/<role>.go`, only for those roles | when the shape is not obvious from the template |
+| 6. avoid the trap | `anti-patterns.md` | when a rule is ambiguous |
+
+That is why the sections are separate files and why one document holding all of them is a mistake: a
+150-line guideline forces the planner to read every section to use one.
 
 ## A kind is a family of files, not one file
 
@@ -80,15 +95,15 @@ declares that family per kind:
 }
 ```
 
-The guideline follows: `## Where it lives` states every role and where it lives, `template.md` gives the
-shape of **each** role, and `examples/` carries one file per role, named after the role
+The guideline follows: `## Where it lives` states every role and where it lives, `templates/<role>.md`
+gives the shape of **each** role, and `examples/` carries one file per role, named after the role
 (`examples/handler.go`, `examples/request.go`, …) so the planner can open exactly the pattern it needs.
 A kind that declares a role it does not describe, or describes a file the family does not declare, is a
 rejection (`GDL-ROLE-01`).
 
 ## Rules of the artifact itself
 
-1. `template.md` carries **signatures and fields only**. A body in it is a rejection (`GDL-BODY-01`):
+1. `templates/<role>.md` carries **signatures and fields only**. A body in any of them is a rejection (`GDL-BODY-01`):
    code is authored in IMPLEMENTING, from the contract the plan carries. Bodies are allowed in
    `examples/` only.
 2. Rule identifiers are stable and unique per kind. Removing or renumbering one is a breaking change for
@@ -127,7 +142,7 @@ The plan skill keeps a single gate rule (`GATE-GDL-01`) that runs that eval, so 
 covers everything in CI.
 
 Walks every kind directory named by `planning.json`, checks the required files, the rule numbering, the
-absence of bodies in `template.md`, the contents index, the kind ↔ `planning.json` mapping and the path
+absence of bodies in `templates/*.md`, the contents index, the kind ↔ `planning.json` mapping and the path
 patterns. Exit 1 with `path: message` per violation.
 
 ## v1 kinds
@@ -138,5 +153,5 @@ patterns. Exit 1 with `path: message` per violation.
 Their material comes from the retired catalog branch (`feat/grill-contract`, PR #5): the `Layer Rules`
 section of each `SKILL.md`, the `references/*.md` files (for example
 `test-domain/references/aggregate-testing.md`) and the `references/templates/*.tmpl` files. Re-cutting
-that material means: keep the rules and the signatures, turn every template into `template.md`,
+that material means: keep the rules and the signatures, turn every template into `templates/<role>.md`,
 promote one real file to `examples/`, and drop every scaffolding instruction.
