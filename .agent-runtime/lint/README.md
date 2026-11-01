@@ -7,14 +7,19 @@ ships `depguard` (import policy per package), `staticcheck`, `govet`, `errcheck`
 One config per layer, because a layer is judged on its own packages with its own policy:
 
 ```
-.agent-runtime/lint/generate.py             writes the configs from planning.json + the module path
-.agent-runtime/lint/run.py                  one golangci-lint run per layer, aggregated report
-.agent-runtime/lint/layers.json             generated: layer → {config, packages}
-.agent-runtime/lint/domain.yml              generated
-.agent-runtime/lint/application.yml         generated
-.agent-runtime/lint/adapters-http-request.yml   generated
-.agent-runtime/lint/adapters-http-response.yml  generated
-.agent-runtime/lint/eval/run_eval.py        proves each config rejects its violation
+.agent-runtime/lint/
+  generate.py     the CLI: reads the project, renders, writes, --check
+  policy.py       the only file that states a policy: BOUNDARIES + SCOPE + CONFIGS
+  template.py     the YAML shape and render()
+  project.py      module path and planning.json of the governed project
+  run.py          the CLI: one golangci-lint per layer, aggregated report
+  engine.py       one layer run + parsing the golangci-lint report
+  layers.json     generated: layer → {config, packages}
+  domain.yml · application.yml · adapters-http-request.yml · adapters-http-response.yml
+  eval/
+    cases.py      one violation per rule (data only)
+    fixture.py    a throwaway module per case, and the verdict
+    run_eval.py   the CLI: run the cases, print the contract
 ```
 
 ```bash

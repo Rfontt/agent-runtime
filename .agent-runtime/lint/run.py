@@ -11,10 +11,11 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict
+
+from engine import run_layer
 
 LINT_DIR = Path(".agent-runtime/lint")
 
@@ -24,60 +25,6 @@ def layers(lint_dir: Path) -> Dict[str, dict]:
     if not mapping.is_file():
         raise SystemExit(f"{mapping} is missing; run generate.py --target <root>")
     return json.loads(mapping.read_text(encoding="utf-8"))
-
-
-def payloads(stdout: str) -> List[dict]:
-    """golangci-lint prints one JSON document, compact or pretty; accept both."""
-    text = stdout.strip()
-    if not text:
-        return []
-    try:
-        return [json.loads(text)]
-    except json.JSONDecodeError:
-        documents = []
-        for line in text.splitlines():
-            line = line.strip()
-            if not line.startswith("{"):
-                continue
-            try:
-                documents.append(json.loads(line))
-            except json.JSONDecodeError:
-                continue
-        return documents
-
-
-def run_layer(target: Path, lint_dir: Path, name: str, entry: dict) -> dict:
-    command = [
-        "golangci-lint",
-        "run",
-        "--config",
-        str(lint_dir / entry["config"]),
-        "--output.json.path=stdout",
-        "--output.text.path=stderr",
-        "--output.text.colors=false",
-        *entry["packages"],
-    ]
-    completed = subprocess.run(command, cwd=target, capture_output=True, text=True, check=False)
-    issues: List[dict] = []
-    for payload in payloads(completed.stdout):
-        for issue in payload.get("Issues") or []:
-            issues.append(
-                {
-                    "layer": name,
-                    "linter": issue.get("FromLinter", ""),
-                    "path": str(issue.get("Pos", {}).get("Filename", "")).lstrip("./").replace("../../", ""),
-                    "line": issue.get("Pos", {}).get("Line", 0),
-                    "text": issue.get("Text", ""),
-                }
-            )
-    if completed.returncode not in (0, 1) and not issues:
-        return {"id": f"LINT-{name}", "status": "fail", "evidence": (completed.stderr or completed.stdout).strip()[:600]}
-    return {
-        "id": f"LINT-{name}",
-        "status": "pass" if not issues else "fail",
-        "evidence": "ok" if not issues else f"{len(issues)} issue(s)",
-        "issues": issues,
-    }
 
 
 def main() -> int:
