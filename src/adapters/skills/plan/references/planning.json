@@ -74,16 +74,16 @@
       "layer": "adapters",
       "path": "internal/adapters/http/{slug}_handler.go",
       "testPath": "internal/adapters/http/{slug}_handler_test.go",
-      "guideline": "adapters/http-endpoint",
+      "guideline": "adapters/http/http-endpoint",
       "description": "HTTP adapter that translates transport into a command."
     },
     {
-      "kind": "adapter-test",
+      "kind": "http-endpoint-test",
       "layer": "adapters",
       "path": "internal/adapters/http/{slug}_handler_test.go",
       "testPath": "internal/adapters/http/{slug}_handler_test.go",
-      "guideline": "adapters/adapter-test",
-      "description": "Behaviour tests for an adapter boundary."
+      "guideline": "adapters/http/http-endpoint-test",
+      "description": "HTTP adapter tests with real adapters and isolated infrastructure"
     }
   ],
   "mirrorSkip": [
