@@ -1,8 +1,9 @@
-"""Rules for the guideline tree.
+"""Rules for the guideline tree of a governed project.
 
-A kind is a directory: entry file, template, rules, anti-patterns, test shape, examples. These rules
-prove the tree is complete, the entry stays small, the template carries no body, the rules are well
-formed, the paths exist in the layout, and seeding reproduces the tree without overwriting anything.
+These live with the catalog, not with a skill: seeding a project seeds its eval too, so any project can
+prove its own guidelines are complete, small, body-free and consistent with its layout.
+
+The target is configured by run.py; every path below is derived from it.
 """
 
 from __future__ import annotations
@@ -12,37 +13,55 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
-from .harness import expect
+from harness import expect
 
-SKILL_ROOT = Path(__file__).resolve().parent.parent
-CATALOG = SKILL_ROOT.parent.parent.parent.parent / ".agent-runtime"
-GUIDELINES = CATALOG / "guidelines"
-PLANNING = CATALOG / "planning.json"
-SETUP = CATALOG / "setup-guidelines"
-VALIDATOR = SKILL_ROOT / "scripts" / "validate-guideline.py"
+TARGET = Path(".")
 REQUIRED = ("guideline.md", "template.md", "rules.md", "anti-patterns.md", "test-shape.md")
 
 
+def configure(target: Path) -> None:
+    global TARGET
+    TARGET = target.resolve()
+
+
+def catalog():
+    return TARGET / ".agent-runtime"
+
+
+def guidelines_root() -> Path:
+    return catalog() / "guidelines"
+
+
+def planning_path() -> Path:
+    return catalog() / "planning.json"
+
+
+def setup_path() -> Path:
+    return catalog() / "setup-guidelines"
+
+
+def validator_path() -> Path:
+    return catalog() / "validate-guidelines.py"
 def planning() -> dict:
-    return json.loads(PLANNING.read_text(encoding="utf-8"))
+    return json.loads(planning_path().read_text(encoding="utf-8"))
 
 
 def kind_dirs() -> list[Path]:
-    return sorted(path for path in GUIDELINES.glob("*/*") if path.is_dir())
+    return sorted(path for path in guidelines_root().glob("*/*") if path.is_dir())
 
 
 def copy_catalog(target: Path) -> Path:
     (target / ".agent-runtime").mkdir(parents=True, exist_ok=True)
-    shutil.copytree(GUIDELINES, target / ".agent-runtime" / "guidelines")
-    shutil.copy2(PLANNING, target / ".agent-runtime" / "planning.json")
+    shutil.copytree(guidelines_root(), target / ".agent-runtime" / "guidelines")
+    shutil.copy2(planning_path(), target / ".agent-runtime" / "planning.json")
     return target
 
 
 def run_validator(target: Path) -> subprocess.CompletedProcess:
     return subprocess.run(
-        ["python3", str(VALIDATOR), "--target", str(target)],
+        ["python3", str(validator_path()), "--target", str(target)],
         capture_output=True,
         text=True,
         check=False,
@@ -133,11 +152,11 @@ def entry_stays_small() -> Optional[str]:
 def setup_is_idempotent() -> Optional[str]:
     with tempfile.TemporaryDirectory() as directory:
         target = Path(directory) / "project"
-        first = subprocess.run(["bash", str(SETUP), str(target)], capture_output=True, text=True, check=False)
+        first = subprocess.run(["bash", str(setup_path()), str(target)], capture_output=True, text=True, check=False)
         if first.returncode != 0:
             return f"first run failed: {first.stderr.strip()}"
         before = sorted(str(path.relative_to(target)) for path in target.rglob("*") if path.is_file())
-        second = subprocess.run(["bash", str(SETUP), str(target)], capture_output=True, text=True, check=False)
+        second = subprocess.run(["bash", str(setup_path()), str(target)], capture_output=True, text=True, check=False)
         after = sorted(str(path.relative_to(target)) for path in target.rglob("*") if path.is_file())
         created = [line for line in second.stdout.splitlines() if line.startswith("created ")]
         return expect(second.returncode == 0 and not created and before == after, "second run changed the target")
@@ -146,7 +165,7 @@ def setup_is_idempotent() -> Optional[str]:
 def setup_places_the_tree() -> Optional[str]:
     with tempfile.TemporaryDirectory() as directory:
         target = Path(directory) / "project"
-        completed = subprocess.run(["bash", str(SETUP), str(target)], capture_output=True, text=True, check=False)
+        completed = subprocess.run(["bash", str(setup_path()), str(target)], capture_output=True, text=True, check=False)
         if completed.returncode != 0:
             return f"setup failed: {completed.stderr.strip()}"
         runtime = target / ".agent-runtime"
@@ -157,6 +176,10 @@ def setup_places_the_tree() -> Optional[str]:
                 failures.append(f"{entry['kind']}: not seeded at {entry['guideline']}")
         if not (runtime / "planning.json").is_file():
             failures.append("planning.json is not at .agent-runtime/planning.json")
+        if not (runtime / "validate-guidelines.py").is_file():
+            failures.append("the validator is not seeded at .agent-runtime/validate-guidelines.py")
+        if not (runtime / "guidelines" / "eval" / "run.py").is_file():
+            failures.append("the guideline eval is not seeded at .agent-runtime/guidelines/eval/run.py")
         stray = sorted(path.name for path in (runtime / "guidelines").glob("*.md"))
         if stray:
             failures.append(f"files left at the guidelines root: {stray}")

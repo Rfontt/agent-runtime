@@ -35,3 +35,7 @@ done < <(find "$SCRIPT_DIR/guidelines" -type f | sort)
 if [[ -f "$SCRIPT_DIR/planning.json" ]]; then
   copy_missing "$SCRIPT_DIR/planning.json" "$TARGET_DIR/planning.json"
 fi
+
+if [[ -f "$SCRIPT_DIR/validate-guidelines.py" ]]; then
+  copy_missing "$SCRIPT_DIR/validate-guidelines.py" "$TARGET_DIR/validate-guidelines.py"
+fi
