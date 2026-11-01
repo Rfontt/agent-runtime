@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+usage() {
+  echo "Usage: setup-guidelines <target>" >&2
+  exit 1
+}
+
+[[ $# -eq 1 && -n "$1" ]] || usage
+
+TARGET_ROOT="$1"
+TARGET_DIR="$TARGET_ROOT/.agent-runtime"
+
+mkdir -p "$TARGET_DIR/guidelines"
+
+copy_missing() {
+  local source="$1"
+  local destination="$2"
+  if [[ -e "$destination" ]]; then
+    echo "skipped $destination"
+    return 0
+  fi
+  mkdir -p "$(dirname "$destination")"
+  cp "$source" "$destination"
+  echo "created $destination"
+}
+
+while IFS= read -r source; do
+  relative="${source#"$SCRIPT_DIR"/}"
+  copy_missing "$source" "$TARGET_DIR/$relative"
+done < <(find "$SCRIPT_DIR/guidelines" -type f | sort)
+
+if [[ -f "$SCRIPT_DIR/planning.json" ]]; then
+  copy_missing "$SCRIPT_DIR/planning.json" "$TARGET_DIR/planning.json"
+fi
+
+if [[ -f "$SCRIPT_DIR/validate-guidelines.py" ]]; then
+  copy_missing "$SCRIPT_DIR/validate-guidelines.py" "$TARGET_DIR/validate-guidelines.py"
+fi
