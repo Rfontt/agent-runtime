@@ -171,6 +171,31 @@ def setup_is_idempotent() -> Optional[str]:
         )
 
 
+def setup_places_files_correctly() -> Optional[str]:
+    with tempfile.TemporaryDirectory() as directory:
+        target = Path(directory) / "project"
+        completed = subprocess.run(
+            ["bash", str(SETUP_PATH), str(target)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if completed.returncode != 0:
+            return f"setup failed: {completed.stderr.strip()}"
+        runtime = target / ".agent-runtime"
+        expected = {path.name for path in guideline_paths()}
+        placed = {path.name for path in (runtime / "guidelines").glob("*.md")}
+        stray = sorted(path.name for path in runtime.glob("*.md"))
+        failures = []
+        if placed != expected:
+            failures.append(f"guidelines directory has {sorted(placed)}, expected {sorted(expected)}")
+        if stray:
+            failures.append(f"guidelines left outside guidelines/: {stray}")
+        if not (runtime / "planning.json").is_file():
+            failures.append("planning.json is not at .agent-runtime/planning.json")
+        return expect(not failures, "; ".join(failures))
+
+
 RULES = (
     ("GDL-01", "every guideline carries the seven required sections", sections_present),
     ("GDL-02", "rule ids are well formed and unique per guideline", rule_ids_valid_and_unique),
@@ -178,4 +203,9 @@ RULES = (
     ("GDL-04", "kinds and guideline files mirror each other", kinds_and_guidelines_mirror),
     ("GDL-05", "a path absent from the planning layout is rejected", unknown_path_rejected),
     ("GDL-06", "setup-guidelines creates nothing on a second run", setup_is_idempotent),
+    (
+        "GDL-07",
+        "setup-guidelines places guidelines under .agent-runtime/guidelines and the layout at its root",
+        setup_places_files_correctly,
+    ),
 )

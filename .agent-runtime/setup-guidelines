@@ -15,9 +15,9 @@ TARGET_DIR="$TARGET_ROOT/.agent-runtime"
 
 mkdir -p "$TARGET_DIR/guidelines"
 
-for source in "$SCRIPT_DIR"/guidelines/*.md "$SCRIPT_DIR/planning.json"; do
+for source in "$SCRIPT_DIR"/guidelines/*.md; do
   [[ -f "$source" ]] || continue
-  destination="$TARGET_DIR/$(basename "$source")"
+  destination="$TARGET_DIR/guidelines/$(basename "$source")"
   if [[ -e "$destination" ]]; then
     echo "skipped $destination"
     continue
@@ -25,3 +25,13 @@ for source in "$SCRIPT_DIR"/guidelines/*.md "$SCRIPT_DIR/planning.json"; do
   cp "$source" "$destination"
   echo "created $destination"
 done
+
+if [[ -f "$SCRIPT_DIR/planning.json" ]]; then
+  destination="$TARGET_DIR/planning.json"
+  if [[ -e "$destination" ]]; then
+    echo "skipped $destination"
+  else
+    cp "$SCRIPT_DIR/planning.json" "$destination"
+    echo "created $destination"
+  fi
+fi
