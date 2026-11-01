@@ -1,13 +1,15 @@
-package handler
+package http
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
 
+	"project/internal/adapters/http/response"
 	"project/internal/application/product/command"
 
 	"github.com/gin-gonic/gin"
@@ -19,42 +21,27 @@ func TestMain(m *testing.M) {
 }
 
 type fakeCreateProductUseCase struct {
-	result command.CreateProductResult
+	result *command.CreateProductResult
 	err    error
 	calls  []command.CreateProductCommand
 }
 
 func (f *fakeCreateProductUseCase) Handle(_ context.Context, received command.CreateProductCommand) (*command.CreateProductResult, error) {
 	f.calls = append(f.calls, received)
-	if f.err != nil {
-		return nil, f.err
-	}
-	return &f.result, nil
+	return f.result, f.err
 }
 
 func TestProductHTTPHandler_Create(t *testing.T) {
 	useCase := &fakeCreateProductUseCase{result: aCreateProductResult()}
-	router := gin.New()
-	router.POST("/products", NewProductHTTPHandler(useCase).Create)
+	router := NewRouter(useCase)
 
 	tests := []struct {
 		name     string
 		body     string
 		wantCode int
-		wantBody string
 	}{
-		{
-			name:     "valid payload",
-			body:     `{"description":"keyboard","price":49.9}`,
-			wantCode: http.StatusCreated,
-			wantBody: `{"id":"` + PRODUCT_ID + `"}`,
-		},
-		{
-			name:     "malformed json",
-			body:     `{"description":`,
-			wantCode: http.StatusBadRequest,
-			wantBody: `{"error":"invalid request body"}`,
-		},
+		{name: "valid payload", body: aCreateProductPayload(), wantCode: http.StatusCreated},
+		{name: "malformed json", body: `{"owner_id":`, wantCode: http.StatusBadRequest},
 	}
 
 	for _, test := range tests {
@@ -66,10 +53,17 @@ func TestProductHTTPHandler_Create(t *testing.T) {
 			router.ServeHTTP(recorder, request)
 
 			if recorder.Code != test.wantCode {
-				t.Errorf("POST /products with %s: status = %d, want %d", test.body, recorder.Code, test.wantCode)
+				t.Fatalf("POST /products with %s: status = %d, want %d", test.body, recorder.Code, test.wantCode)
 			}
-			if got := strings.TrimSpace(recorder.Body.String()); got != test.wantBody {
-				t.Errorf("POST /products with %s: body = %s, want %s", test.body, got, test.wantBody)
+			if test.wantCode != http.StatusCreated {
+				return
+			}
+			var got response.CreateProductResponse
+			if err := json.Unmarshal(recorder.Body.Bytes(), &got); err != nil {
+				t.Fatalf("Unmarshal(body) error = %v, want nil", err)
+			}
+			if got.ID != PRODUCT_ID || got.OwnerID != OWNER_ID {
+				t.Errorf("POST /products response = %+v, want ID %s and OwnerID %s", got, PRODUCT_ID, OWNER_ID)
 			}
 		})
 	}

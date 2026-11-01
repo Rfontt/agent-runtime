@@ -14,3 +14,4 @@
 - RULE-HTTP-ENDPOINT-TEST-12 Never assert SQL text or the exact bytes the adapter wrote; assert what a subsequent read through the adapter returns.
 - RULE-HTTP-ENDPOINT-TEST-13 Every adapter test passes alone and with `-count=2`; leave no shared state behind.
 - RULE-HTTP-ENDPOINT-TEST-14 Never modify production code to make a test pass; report the adapter or seam defect instead.
+- RULE-HTTP-ENDPOINT-TEST-15 Put payload and result builders in `internal/adapters/http/{slug}_http_fixtures_test.go` in package `http`.

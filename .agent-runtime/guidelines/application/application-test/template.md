@@ -1,47 +1,37 @@
 # template — application-test
 
-```go
-func Test{Action}{Aggregate}Handler_Handle(t *testing.T)
+## test
 
-type spy{Aggregate}Repository struct {
-	saved   []{aggregate}.{Aggregate}
-	findErr error
-	saveErr error
-	lookups int
+```go
+func Test{Action}{Aggregate}CommandHandler_Handle(t *testing.T)
+
+type fake{Aggregate}Repository struct {
+	items  map[uuid.UUID]*{aggregate}.{Aggregate}
+	addErr error
 }
 
-func (s *spy{Aggregate}Repository) Add(ctx context.Context, aggregate {aggregate}.{Aggregate}) error
+func (f *fake{Aggregate}Repository) Add(ctx context.Context, aggregate *{aggregate}.{Aggregate}) error
 
-func (s *spy{Aggregate}Repository) ByID(ctx context.Context, id {aggregate}.ID) ({aggregate}.{Aggregate}, error)
+func (f *fake{Aggregate}Repository) ByID(ctx context.Context, id {aggregate}.ID) (*{aggregate}.{Aggregate}, error)
 
-func (s *spy{Aggregate}Repository) savedCount() int
-
-func a{Action}{Aggregate}Command() {Action}{Aggregate}Command
-
-func a{Action}{Aggregate}Result() {Action}{Aggregate}Result
-
-func a{Aggregate}() {aggregate}.{Aggregate}
+func (f *fake{Aggregate}Repository) All(ctx context.Context) ([]*{aggregate}.{Aggregate}, error)
 ```
 
-The handler is constructed with a port interface. The spy implements that interface and
-records observable writes; a fake may hold a map when the test must read data back through
-the port. The real aggregate remains in the call path.
-
-## Fixtures
-
-Fixtures are builders, not data: one file per package, `{slug}_test_fixtures_test.go`, holding the
-constants and one builder per shape the tests need. Builders return a complete value with hardcoded
-fields and contain no logic. The tests call them by name, so the failure message points at the test.
+## fixtures
 
 ```go
 const PRODUCT_ID = "550e8400-e29b-41d4-a716-446655440001"
 
-func a{Name}() {Name}
+const OWNER_ID = "550e8400-e29b-41d4-a716-446655440002"
 
-func anOther{Name}() {Name}
+func a{Action}{Aggregate}Command() {Action}{Aggregate}Command
 
-func a{Name}ID() {Name}ID
+func a{Aggregate}() *{aggregate}.{Aggregate}
 ```
 
-A complete fixture file, with bodies, is in `examples/fixtures.go` — the example test uses exactly
-these builders.
+## Fixtures
+
+Keep command, result, and aggregate builders in `command_test_fixtures_test.go`. Builders
+are hardcoded, have no branches, and never derive expected values from the command, the
+actual Result, or a generated ID. The fake port is a test double; the aggregate is real.
+A complete fixture file is `examples/fixtures.go`.

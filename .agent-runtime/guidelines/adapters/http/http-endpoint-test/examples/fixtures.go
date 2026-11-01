@@ -1,21 +1,21 @@
-package handler
+package http
 
 import "project/internal/application/product/command"
 
 const (
-	PRODUCT_ID         = "550e8400-e29b-41d4-a716-446655440001"
-	MISSING_PRODUCT_ID = "550e8400-e29b-41d4-a716-446655440099"
+	PRODUCT_ID = "550e8400-e29b-41d4-a716-446655440001"
+	OWNER_ID   = "550e8400-e29b-41d4-a716-446655440002"
 )
 
-func aCreateProductResult() command.CreateProductResult {
-	return command.CreateProductResult{
-		ID: PRODUCT_ID,
+func aCreateProductResult() *command.CreateProductResult {
+	return &command.CreateProductResult{
+		ID:       PRODUCT_ID,
+		OwnerID:  OWNER_ID,
+		Currency: "BRL",
+		Price:    100,
 	}
 }
 
-func aCreateProductCommand() command.CreateProductCommand {
-	return command.CreateProductCommand{
-		Description: "keyboard",
-		Price:       49.90,
-	}
+func aCreateProductPayload() string {
+	return `{"owner_id":"` + OWNER_ID + `","currency":"BRL","price":100}`
 }

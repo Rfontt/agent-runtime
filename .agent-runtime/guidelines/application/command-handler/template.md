@@ -1,12 +1,23 @@
 # template — command-handler
 
+## command
+
 ```go
 type {Action}{Aggregate}Command struct {
-	{Field} {Type}
+	OwnerID  string
+	Currency string
+	Price    float64
 }
+```
 
+## handler
+
+```go
 type {Action}{Aggregate}Result struct {
-	{Field} {Type}
+	ID       string
+	OwnerID  string
+	Currency string
+	Price    float64
 }
 
 type {Action}{Aggregate}UseCase interface {
@@ -14,16 +25,20 @@ type {Action}{Aggregate}UseCase interface {
 }
 
 type {Action}{Aggregate}CommandHandler struct {
-	repo {aggregate}.{Aggregate}Repository
+	products {aggregate}.{Aggregate}Repository
 }
 
-func New{Action}{Aggregate}CommandHandler(repo {aggregate}.{Aggregate}Repository) *{Action}{Aggregate}CommandHandler
+func New{Action}{Aggregate}CommandHandler(products {aggregate}.{Aggregate}Repository) *{Action}{Aggregate}CommandHandler
 
 func (h *{Action}{Aggregate}CommandHandler) Handle(ctx context.Context, cmd {Action}{Aggregate}Command) (*{Action}{Aggregate}Result, error)
-
-var Err{Aggregate}NotFound error
 ```
 
-The handler struct contains only domain ports required by the use case. The command and
-result are plain structs with no behavior. The use-case interface is the adapter-facing
-contract and always takes `context.Context` first.
+## errors
+
+```go
+var Err{Aggregate}AlreadyExists error
+
+var Err{Aggregate}NotFound error
+
+var ErrInvalid{Aggregate}ID error
+```

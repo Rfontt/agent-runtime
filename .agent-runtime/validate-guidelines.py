@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 from typing import Iterable, List, Optional, Sequence, Set, Tuple
 
-ROOT = Path(__file__).resolve().parents[5]
+ROOT = Path(__file__).resolve().parents[1]
 REQUIRED_FILES = ("guideline.md", "template.md", "rules.md", "anti-patterns.md", "test-shape.md")
 ENTRY_HEADINGS = ("## When to use", "## Where it lives", "## Contents")
 MAX_ENTRY_LINES = 40
@@ -62,7 +62,7 @@ def read_planning(target: Path) -> Tuple[Optional[dict], List[str]]:
         if not isinstance(entry, dict):
             violations.append(f"{path}: kinds[{index}] must be an object")
             continue
-        missing = [key for key in ("kind", "layer", "path", "guideline") if not entry.get(key)]
+        missing = [key for key in ("kind", "layer", "files", "guideline") if not entry.get(key)]
         if missing:
             violations.append(f"{path}: kinds[{index}] missing {', '.join(missing)}")
             continue
@@ -75,6 +75,29 @@ def read_planning(target: Path) -> Tuple[Optional[dict], List[str]]:
             violations.append(
                 f"{path}: kind {kind} must name '{entry['layer']}/…/{kind}' as its guideline, got {guideline!r}"
             )
+        files = entry["files"]
+        if not isinstance(files, list) or not files:
+            violations.append(f"{path}: kind {kind} must declare a non-empty files array")
+            continue
+        roles: Set[str] = set()
+        for file_index, file_entry in enumerate(files):
+            if not isinstance(file_entry, dict):
+                violations.append(f"{path}: kind {kind} files[{file_index}] must be an object")
+                continue
+            file_missing = [key for key in ("role", "path") if not file_entry.get(key)]
+            if file_missing:
+                violations.append(
+                    f"{path}: kind {kind} files[{file_index}] missing {', '.join(file_missing)}"
+                )
+                continue
+            role = file_entry["role"]
+            if role in roles:
+                violations.append(f"{path}: kind {kind} repeats role {role}")
+            roles.add(role)
+            if not re.fullmatch(r"[a-z][a-z0-9-]{1,31}", role):
+                violations.append(f"{path}: kind {kind} has invalid role {role!r}")
+            if "optional" in file_entry and not isinstance(file_entry["optional"], bool):
+                violations.append(f"{path}: kind {kind} role {role} optional must be boolean")
     return planning, violations
 
 
@@ -100,7 +123,13 @@ def body_lines(text: str) -> List[str]:
     return problems
 
 
-def check_kind(directory: Path, kind: str, layouts: Sequence[str]) -> List[str]:
+def check_kind(
+    directory: Path,
+    kind: str,
+    layouts: Sequence[str],
+    roles: Sequence[str],
+    role_paths: Sequence[Tuple[str, str]],
+) -> List[str]:
     violations: List[str] = []
     if not directory.is_dir():
         return [f"{directory}: missing kind directory"]
@@ -116,6 +145,12 @@ def check_kind(directory: Path, kind: str, layouts: Sequence[str]) -> List[str]:
     examples = [path for path in sorted(examples_dir.glob("*")) if path.is_file()] if examples_dir.is_dir() else []
     if not examples:
         violations.append(f"{examples_dir}: missing an example file")
+    expected_examples = {f"{role}.go" for role in roles}
+    actual_examples = {path.name for path in examples}
+    for missing_example in sorted(expected_examples - actual_examples):
+        violations.append(f"{examples_dir}: missing example for role {missing_example.removesuffix('.go')}")
+    for extra_example in sorted(actual_examples - expected_examples):
+        violations.append(f"{examples_dir}: {extra_example} does not map to a declared role")
 
     entry_path = directory / "guideline.md"
     entry = entry_path.read_text(encoding="utf-8")
@@ -127,6 +162,11 @@ def check_kind(directory: Path, kind: str, layouts: Sequence[str]) -> List[str]:
             violations.append(f"{entry_path}: missing {heading}")
     if len(lines) > MAX_ENTRY_LINES:
         violations.append(f"{entry_path}: entry must stay under {MAX_ENTRY_LINES} lines, has {len(lines)}")
+    for role, path_pattern in role_paths:
+        if f"`{role}`" not in entry:
+            violations.append(f"{entry_path}: role {role} is not named")
+        if path_pattern not in entry:
+            violations.append(f"{entry_path}: role {role} path {path_pattern} is not named")
 
     listed = set(re.findall(r"`([^`]+)`", entry))
     for sibling in list(REQUIRED_FILES[1:]) + [f"examples/{example.name}" for example in examples]:
@@ -138,7 +178,24 @@ def check_kind(directory: Path, kind: str, layouts: Sequence[str]) -> List[str]:
                 violations.append(f"{entry_path}: lists {item}, which does not exist")
 
     template_path = directory / "template.md"
-    for body in body_lines(template_path.read_text(encoding="utf-8")):
+    template = template_path.read_text(encoding="utf-8")
+    template_headings = [
+        match.group(1).strip()
+        for match in re.finditer(r"^##[ \t]+(.+?)[ \t]*$", template, re.MULTILINE)
+    ]
+    template_roles = [heading for heading in template_headings if heading != "Fixtures"]
+    if set(template_roles) != set(roles) or len(template_roles) != len(roles):
+        missing_roles = sorted(set(roles) - set(template_roles))
+        extra_roles = sorted(set(template_roles) - set(roles))
+        if missing_roles:
+            violations.append(f"{template_path}: missing role blocks {', '.join(missing_roles)}")
+        if extra_roles:
+            violations.append(f"{template_path}: undeclared role blocks {', '.join(extra_roles)}")
+        if len(template_roles) != len(set(template_roles)):
+            violations.append(f"{template_path}: duplicate role blocks")
+    if kind.endswith("-test") != ("Fixtures" in template_headings):
+        violations.append(f"{template_path}: Fixtures section must match a test kind")
+    for body in body_lines(template):
         violations.append(f"{template_path}: [GDL-BODY-01] template carries a body: {body[:70]}")
 
     rules_path = directory / "rules.md"
@@ -177,12 +234,23 @@ def validate_target(target: Path, selected: Iterable[str] = ()) -> List[str]:
 
     guidelines_root = target / ".agent-runtime" / "guidelines"
     layouts: List[str] = []
+    kind_files = {}
     for entry in planning.get("kinds", []):
         if not isinstance(entry, dict):
             continue
-        for key in ("path", "testPath"):
-            if isinstance(entry.get(key), str):
-                layouts.append(entry[key])
+        files = entry.get("files", [])
+        file_roles = []
+        for item in files:
+            if not isinstance(item, dict):
+                continue
+            role = item.get("role")
+            path = item.get("path")
+            if isinstance(role, str) and isinstance(path, str):
+                file_roles.append((role, path))
+            for key in ("path", "testPath"):
+                if isinstance(item.get(key), str):
+                    layouts.append(item[key])
+        kind_files[entry.get("kind")] = file_roles
 
     chosen = list(selected)
     if chosen:
@@ -198,7 +266,8 @@ def validate_target(target: Path, selected: Iterable[str] = ()) -> List[str]:
     if not entries:
         violations.append(f"{guidelines_root}: no kinds to check")
     for kind, directory in entries:
-        violations.extend(check_kind(directory, kind, layouts))
+        file_roles = kind_files.get(kind, [])
+        violations.extend(check_kind(directory, kind, layouts, [role for role, _ in file_roles], file_roles))
 
     known = {entry.get("guideline") for entry in planning.get("kinds", []) if isinstance(entry, dict)}
     for directory in sorted(guidelines_root.rglob("*")):

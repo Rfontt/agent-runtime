@@ -1,56 +1,60 @@
 package product
 
 import (
-	"errors"
-	"fmt"
+	"strings"
+	"time"
 
 	"project/internal/domain"
 )
 
-type ID domain.AggregateID
+type ProductStatus string
 
-var (
-	ErrEmptyDescription = errors.New("description is required")
-	ErrNegativePrice    = errors.New("price must not be negative")
+const (
+	ACTIVE  ProductStatus = "active"
+	BLOCKED ProductStatus = "blocked"
+	CLOSED  ProductStatus = "closed"
 )
 
+type ID domain.AggregateID
+
 type Product struct {
-	ID          ID
-	Description string
-	Price       float64
+	ID        ID
+	OwnerID   string
+	Price     domain.MonetaryAmount
+	Status    ProductStatus
+	CreatedAt time.Time
 }
 
-func NewProduct(id ID, description string, price float64) (*Product, error) {
-	product := Product{ID: id, Description: description, Price: price}
-	if err := product.validate(); err != nil {
+func NewProduct(id ID, ownerID string, price domain.MonetaryAmount) (*Product, error) {
+	product := &Product{
+		ID:        id,
+		OwnerID:   ownerID,
+		Price:     price,
+		Status:    ACTIVE,
+		CreatedAt: time.Now(),
+	}
+	if err := product.validateFields(); err != nil {
 		return nil, err
 	}
-	return &product, nil
+	return product, nil
 }
 
-func (p Product) Rename(description string) (Product, error) {
-	renamed := p
-	renamed.Description = description
-	if err := renamed.validate(); err != nil {
-		return p, err
+func (p *Product) validateFields() error {
+	currency := strings.TrimSpace(p.Price.Currency)
+	if currency == "" {
+		return &domain.ConstraintValidationError{Field: "currency"}
 	}
-	return renamed, nil
-}
-
-func (p Product) validate() error {
-	if p.Description == "" {
-		return ErrEmptyDescription
+	if p.Price.Value < 0 {
+		return &domain.ConstraintValidationError{Field: "price"}
 	}
-	if p.Price < 0 {
-		return ErrNegativePrice
-	}
+	p.Price = domain.MonetaryAmount{Currency: currency, Value: p.Price.Value}
 	return nil
 }
 
-type ProductAlreadyExistsError struct {
-	ID ID
+func (p Product) CanTransact() bool {
+	return p.Status == ACTIVE
 }
 
-func (e *ProductAlreadyExistsError) Error() string {
-	return fmt.Sprintf("product %s already exists", e.ID)
+func (p Product) HasValue(amount domain.MonetaryAmount) bool {
+	return p.Price.Value >= amount.Value
 }

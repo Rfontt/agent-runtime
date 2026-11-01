@@ -1,11 +1,10 @@
 # test shape — domain-test
 
-The constructor has one valid case and one case per rejection rule in a single table. The
-factory identity test proves the supplied ID is retained. Every mutation gets a test that
-asserts the new value, preserves the original, and compares any error with `errors.Is`.
-Every forbidden transition starts from a fixture already in that state, asserts the domain
-sentinel, and proves the value did not change.
+The constructor has one valid case and one case per rejection rule in a single table. Each
+invalid case asserts `domain.ConstraintValidationError` and its field with `errors.As`; the
+valid case checks identity, status, and normalized fields. Read-only predicates receive a
+small direct test using a fixture.
 
 Use SCREAMING_SNAKE_CASE UUID constants and colour each failure with the function and its
-actual inputs. Aggregate tests cover invariants; value-object, entity, service, and policy
-tests follow the same table and fixture rules without repeating an aggregate invariant.
+actual inputs. Fixtures come from `internal/domain/{slug}/{slug}_test_fixtures_test.go` and
+never derive an expected value from the value under test.

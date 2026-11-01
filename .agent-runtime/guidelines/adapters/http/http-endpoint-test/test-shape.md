@@ -1,11 +1,11 @@
 # test shape — http-endpoint-test
 
 Use one table case per request shape or error branch and compare the exact status and
-envelope. For a larger payload, decode into the response DTO and compare the full struct
-with a hardcoded fixture. For persistence, write through the real adapter and read back
-through the real adapter before comparing the complete aggregate with `cmp.Diff`.
+envelope. For a successful payload, decode into the response DTO and compare the complete
+DTO with a hardcoded fixture. Set `gin.SetMode(gin.TestMode)` in `TestMain`, set
+`Content-Type: application/json` explicitly, and never compare `recorder.Result()` deeply.
 
-Request and response builders live in `{adapter}_test_fixtures_test.go`; raw payloads live
-under `testdata` and are read relative to the package. Writable paths come from
-`t.TempDir()`, and every fixture is hardcoded, has no branches, and never derives its
-expected value from the response under test.
+Request payloads and result builders live in
+`internal/adapters/http/{slug}_http_fixtures_test.go`. Raw golden files belong under
+`testdata`; writable paths come from `t.TempDir()`. Every fixture is hardcoded and never
+derives its expected value from the response.

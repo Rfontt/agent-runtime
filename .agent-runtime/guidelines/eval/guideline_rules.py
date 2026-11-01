@@ -9,6 +9,7 @@ The target is configured by run.py; every path below is derived from it.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -44,6 +45,8 @@ def setup_path() -> Path:
 
 def validator_path() -> Path:
     return catalog() / "validate-guidelines.py"
+
+
 def planning() -> dict:
     return json.loads(planning_path().read_text(encoding="utf-8"))
 
@@ -81,6 +84,55 @@ def tree_is_complete() -> Optional[str]:
         examples = [path for path in (directory / "examples").glob("*") if path.is_file()]
         if not examples:
             failures.append(f"{directory.name}: no example")
+    return expect(not failures, "; ".join(failures))
+
+
+def roles_are_complete() -> Optional[str]:
+    failures = []
+    for entry in planning().get("kinds", []):
+        if not isinstance(entry, dict) or not entry.get("guideline"):
+            continue
+        kind = entry.get("kind", "")
+        files = entry.get("files", [])
+        roles = [item.get("role") for item in files if isinstance(item, dict) and item.get("role")]
+        if not roles:
+            failures.append(f"{kind}: no roles declared")
+            continue
+        if len(roles) != len(set(roles)):
+            failures.append(f"{kind}: duplicate declared role")
+        directory = guidelines_root() / entry["guideline"]
+        guideline = (directory / "guideline.md").read_text(encoding="utf-8")
+        where = guideline.split("## Where it lives", 1)[-1].split("## Contents", 1)[0]
+        named_roles = set()
+        for line in where.splitlines():
+            tokens = re.findall(r"`([^`]+)`", line)
+            if line.lstrip().startswith("- ") and tokens:
+                named_roles.add(tokens[0])
+        missing_named = sorted(set(roles) - named_roles)
+        extra_named = sorted(named_roles - set(roles))
+        if missing_named:
+            failures.append(f"{kind}: guideline does not name roles {missing_named}")
+        if extra_named:
+            failures.append(f"{kind}: guideline names undeclared roles {extra_named}")
+        expected_examples = {f"{role}.go" for role in roles}
+        examples_dir = directory / "examples"
+        actual_examples = {path.name for path in examples_dir.glob("*") if path.is_file()}
+        missing_examples = sorted(expected_examples - actual_examples)
+        extra_examples = sorted(actual_examples - expected_examples)
+        if missing_examples:
+            failures.append(f"{kind}: missing role examples {missing_examples}")
+        if extra_examples:
+            failures.append(f"{kind}: examples without a declared role {extra_examples}")
+        template = (directory / "template.md").read_text(encoding="utf-8")
+        headings = [
+            match.group(1).strip()
+            for match in re.finditer(r"^##[ \t]+(.+?)[ \t]*$", template, re.MULTILINE)
+        ]
+        template_roles = [heading for heading in headings if heading != "Fixtures"]
+        if set(template_roles) != set(roles) or len(template_roles) != len(roles):
+            failures.append(f"{kind}: template roles do not match planning")
+        if ("Fixtures" in headings) != kind.endswith("-test"):
+            failures.append(f"{kind}: Fixtures section does not match the kind")
     return expect(not failures, "; ".join(failures))
 
 
@@ -208,6 +260,7 @@ def test_kinds_carry_fixtures() -> Optional[str]:
 
 
 RULES = (
+    ("GDL-ROLE-01", "every declared role is named and has one example", roles_are_complete),
     ("GDL-01", "every kind directory carries the five files and an example", tree_is_complete),
     ("GDL-02", "rule ids are RULE-<KIND>-NN, unique per kind", rule_ids_are_well_formed),
     ("GDL-03", "a template carrying a body is rejected", template_body_is_rejected),

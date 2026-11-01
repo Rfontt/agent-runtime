@@ -2,25 +2,26 @@
 
 ## When to use
 
-Use when a change adds or modifies an inbound HTTP surface: a route, Gin handler, request
-DTO, response DTO, status mapping, or error envelope. Trigger phrases include "create an
-endpoint", "add a route", "expose the use case", and "map this error to HTTP".
-
-An endpoint translates transport into an application command or query and translates the
-result back. It is not a place for aggregate rules, persistence queries, or retry policy.
+Use when a change adds or modifies an inbound HTTP surface: its handler, request DTO,
+response DTO, error mapping, or router registration. It translates transport into an
+application command; it is not an aggregate, persistence, or retry-policy concern.
 
 ## Where it lives
 
-The handler and its package-local DTOs, response constructor, and error mapping contract
-live at `internal/adapters/http/handler/{slug}_http_handler.go`. The handler test lives at
-`internal/adapters/http/{slug}_http_handler_test.go`. Route registration stays in the existing
-router function and adds one method-and-path registration for this handler.
+- handler directory: `handler` — `internal/adapters/http/handler/{slug}_http_handler.go`; test `internal/adapters/http/{slug}_http_handler_test.go`
+- handler directory: `error-handler` — `internal/adapters/http/handler/error_handler.go` (optional)
+- request directory: `request` — `internal/adapters/http/request/create_{slug}_request.go`
+- response directory: `response` — `internal/adapters/http/response/create_{slug}_response.go`
+- router: `router` — `internal/adapters/http/router.go` (optional)
 
 ## Contents
 
-- `template.md` — the shape: signatures and fields, no bodies
-- `rules.md` — the layer rules, one `RULE-HTTP-ENDPOINT-NN` per line
-- `test-shape.md` — the behaviours the tests must prove
+- `template.md` — the shape of every role, with no bodies
+- `rules.md` — the HTTP endpoint rules
 - `anti-patterns.md` — what is rejected
-- `examples/http-endpoint.go` — one complete file that follows the rules
-- `examples/notes.md` — what the example demonstrates
+- `test-shape.md` — the behaviours the HTTP test must prove
+- `examples/handler.go` — the Gin handler
+- `examples/request.go` — the request DTO
+- `examples/response.go` — the response DTO and constructor
+- `examples/error-handler.go` — the shared error envelope and status mapping
+- `examples/router.go` — the additive route registration
