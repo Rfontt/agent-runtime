@@ -13,7 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_knowledge import (  # noqa: E402
     JsonArgumentParser,
     ensure_governed,
-    guideline_path,
+    guideline_files,
+    guideline_provided,
     guideline_relative,
     load_planning,
     require_kind,
@@ -60,7 +61,8 @@ def main() -> None:
         "path": entry["path"],
         "testPath": entry.get("testPath", ""),
         "guidelinePath": guideline_relative(entry),
-        "provided": guideline_path(target, entry).is_file(),
+        "provided": guideline_provided(target, entry),
+        "files": guideline_files(target, entry),
     }
     print(json.dumps(document, indent=2, ensure_ascii=False))
     print(
@@ -78,7 +80,8 @@ def _list_item(target: Path, entry: dict) -> dict:
         "kind": entry["kind"],
         "layer": entry["layer"],
         "guidelinePath": guideline_relative(entry),
-        "provided": guideline_path(target, entry).is_file(),
+        "provided": guideline_provided(target, entry),
+        "files": guideline_files(target, entry),
     }
 
 

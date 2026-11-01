@@ -213,6 +213,26 @@ def guideline_path(target: Path, entry: dict) -> Path:
     return target / guideline_relative(entry)
 
 
+GUIDELINE_PARTS = ("guideline.md", "template.md", "rules.md", "anti-patterns.md", "test-shape.md")
+
+
+def guideline_provided(target: Path, entry: dict) -> bool:
+    """A kind is provided when its directory carries the entry file the planner reads first."""
+    return (guideline_path(target, entry) / "guideline.md").is_file()
+
+
+def guideline_files(target: Path, entry: dict) -> List[str]:
+    """Every file the planner may read for this kind, relative to the kind directory."""
+    directory = guideline_path(target, entry)
+    if not directory.is_dir():
+        return []
+    files = [name for name in GUIDELINE_PARTS if (directory / name).is_file()]
+    files.extend(
+        sorted("examples/" + path.name for path in (directory / "examples").glob("*") if path.is_file())
+    )
+    return files
+
+
 def require_kind(target: Path, planning: dict, kind: str) -> dict:
     entry = kind_index(planning).get(kind)
     if entry is None:
@@ -223,11 +243,11 @@ def require_kind(target: Path, planning: dict, kind: str) -> dict:
                 kind=kind, known=", ".join(sorted(kind_index(planning)))
             ),
         )
-    if not guideline_path(target, entry).is_file():
+    if not guideline_provided(target, entry):
         raise KnowledgeError(
             "GUIDELINE_MISSING",
             EXIT_GUIDELINE_MISSING,
-            "guideline for {kind} is missing: {path}".format(
+            "guideline for {kind} is missing: {path}/guideline.md".format(
                 kind=kind, path=guideline_relative(entry)
             ),
         )

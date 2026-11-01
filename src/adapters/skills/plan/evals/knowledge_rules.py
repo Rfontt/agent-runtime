@@ -34,28 +34,28 @@ def _planning() -> dict:
                 "layer": "domain",
                 "path": "internal/domain/{slug}/{slug}.go",
                 "testPath": "internal/domain/{slug}/{slug}_test.go",
-                "guideline": "aggregate.md",
+                "guideline": "domain/aggregate",
             },
             {
                 "kind": "http-endpoint",
                 "layer": "adapters",
                 "path": "internal/adapters/http/{slug}.go",
                 "testPath": "internal/adapters/http/{slug}_test.go",
-                "guideline": "http-endpoint.md",
+                "guideline": "adapters/http-endpoint",
             },
             {
                 "kind": "command-handler",
                 "layer": "application",
                 "path": "internal/application/{slug}/command/{slug}.go",
                 "testPath": "internal/application/{slug}/command/{slug}_test.go",
-                "guideline": "command-handler.md",
+                "guideline": "application/command-handler",
             },
             {
                 "kind": "policy",
                 "layer": "domain",
                 "path": "internal/domain/policy/policy.go",
                 "testPath": "internal/domain/policy/policy_test.go",
-                "guideline": "policy.md",
+                "guideline": "domain/policy",
             },
         ],
         "mirrorSkip": [".git", "node_modules", ".agent-runtime"],
@@ -121,7 +121,12 @@ func Register(router *Router, h *Handler) {
 }
 '''
 
-GUIDELINES = ("aggregate.md", "http-endpoint.md", "command-handler.md", "policy.md")
+GUIDELINES = (
+    "domain/aggregate",
+    "adapters/http-endpoint",
+    "application/command-handler",
+    "domain/policy",
+)
 
 
 @contextmanager
@@ -161,7 +166,11 @@ def _write_project(root: Path, missing_guideline: Optional[str]) -> None:
     for name in GUIDELINES:
         if name == missing_guideline:
             continue
-        _write(root / ".agent-runtime/guidelines" / name, "# " + name[:-3] + "\n")
+        kind_dir = root / ".agent-runtime" / "guidelines" / name
+        _write(kind_dir / "guideline.md", "# " + name.rsplit("/", 1)[-1] + "\n")
+        for part in ("template.md", "rules.md", "anti-patterns.md", "test-shape.md"):
+            _write(kind_dir / part, "# " + part[:-3] + "\n")
+        _write(kind_dir / "examples" / "example.go", "package example\n")
 
     if shutil.which("go") is not None:
         _run_command(["go", "mod", "init", "example.com/project"], root)
@@ -387,7 +396,7 @@ def desc_01() -> Optional[str]:
 
 
 def desc_02() -> Optional[str]:
-    with project(missing_guideline="policy.md") as root:
+    with project(missing_guideline="domain/policy") as root:
         proc = _run("describe-kind.py", "--target", str(root), "--kind", "policy")
         return expect(
             proc.returncode == 4,
