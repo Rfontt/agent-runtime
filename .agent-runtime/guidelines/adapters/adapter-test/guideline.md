@@ -23,4 +23,5 @@ golden files, and read-only seed data live under `testdata`; writable directorie
 - `test-shape.md` — the behaviours the tests must prove
 - `anti-patterns.md` — what is rejected
 - `examples/adapter-test.go` — one complete file that follows the rules
+- `examples/fixtures.go` — the fixture file: constants and builders the tests use
 - `examples/notes.md` — what the example demonstrates

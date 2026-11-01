@@ -186,6 +186,23 @@ def setup_places_the_tree() -> Optional[str]:
         return expect(not failures, "; ".join(failures))
 
 
+def test_kinds_carry_fixtures() -> Optional[str]:
+    """A test kind is only usable if the builders its example calls actually exist."""
+    problems = []
+    for entry in planning().get("kinds", []):
+        if not str(entry.get("kind", "")).endswith("-test"):
+            continue
+        directory = guidelines_root() / entry["guideline"]
+        fixtures = directory / "examples" / "fixtures.go"
+        if not fixtures.is_file():
+            problems.append(f"{entry['kind']}: examples/fixtures.go is missing")
+            continue
+        template = (directory / "template.md").read_text(encoding="utf-8")
+        if "fixtures.go" not in template:
+            problems.append(f"{entry['kind']}: template.md does not point at examples/fixtures.go")
+    return expect(not problems, "; ".join(problems))
+
+
 RULES = (
     ("GDL-01", "every kind directory carries the five files and an example", tree_is_complete),
     ("GDL-02", "rule ids are RULE-<KIND>-NN, unique per kind", rule_ids_are_well_formed),
@@ -195,4 +212,5 @@ RULES = (
     ("GDL-06", "the entry file stays under 40 lines", entry_stays_small),
     ("GDL-07", "setup-guidelines creates nothing on a second run", setup_is_idempotent),
     ("GDL-08", "setup-guidelines seeds the tree at .agent-runtime/guidelines/<layer>/<kind>", setup_places_the_tree),
+    ("GDL-09", "every test kind ships the fixture builders its example calls", test_kinds_carry_fixtures),
 )
