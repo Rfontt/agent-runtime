@@ -48,16 +48,16 @@
     {
       "kind": "command-handler",
       "layer": "application",
-      "path": "internal/application/{slug}/command/{name_snake}_handler.go",
-      "testPath": "internal/application/{slug}/command/{name_snake}_handler_test.go",
+      "path": "internal/application/{slug}/command/{name_snake}_command_handler.go",
+      "testPath": "internal/application/{slug}/command/{name_snake}_command_handler_test.go",
       "guideline": "command-handler.md",
       "description": "Command use case, its result and application orchestration"
     },
     {
       "kind": "http-endpoint",
       "layer": "adapters",
-      "path": "internal/adapters/http/{slug}_handler.go",
-      "testPath": "internal/adapters/http/{slug}_handler_test.go",
+      "path": "internal/adapters/http/handler/{slug}_http_handler.go",
+      "testPath": "internal/adapters/http/{slug}_http_handler_test.go",
       "guideline": "http-endpoint.md",
       "description": "Gin HTTP handler, request and response DTOs, error mapping and route registration"
     },
@@ -72,16 +72,16 @@
     {
       "kind": "application-test",
       "layer": "application",
-      "path": "internal/application/{slug}/command/{name_snake}_handler_test.go",
-      "testPath": "internal/application/{slug}/command/{name_snake}_handler_test.go",
+      "path": "internal/application/{slug}/command/{name_snake}_command_handler_test.go",
+      "testPath": "internal/application/{slug}/command/{name_snake}_command_handler_test.go",
       "guideline": "application-test.md",
       "description": "Command handler tests with real aggregates and doubled ports"
     },
     {
       "kind": "adapter-test",
       "layer": "adapters",
-      "path": "internal/adapters/http/{slug}_handler_test.go",
-      "testPath": "internal/adapters/http/{slug}_handler_test.go",
+      "path": "internal/adapters/http/{slug}_http_handler_test.go",
+      "testPath": "internal/adapters/http/{slug}_http_handler_test.go",
       "guideline": "adapter-test.md",
       "description": "Adapter integration tests with real adapters and isolated infrastructure"
     }

@@ -12,8 +12,8 @@ result back. It is not a place for aggregate rules, persistence queries, or retr
 ## Where it lives
 
 The handler and its package-local DTOs, response constructor, and error mapping contract
-live at `internal/adapters/http/{slug}_handler.go`. The handler test lives at
-`internal/adapters/http/{slug}_handler_test.go`. Route registration stays in the existing
+live at `internal/adapters/http/handler/{slug}_http_handler.go`. The handler test lives at
+`internal/adapters/http/{slug}_http_handler_test.go`. Route registration stays in the existing
 router function and adds one method-and-path registration for this handler.
 
 ## Shape
@@ -50,7 +50,7 @@ effect is an additive `router.{Method}("{route}", handler.{Action})` registratio
 
 ## Rules
 
-- RULE-HTTP-ENDPOINT-01 Place the handler at `internal/adapters/http/{slug}_handler.go` and keep its test at `internal/adapters/http/{slug}_handler_test.go`.
+- RULE-HTTP-ENDPOINT-01 Place the handler at `internal/adapters/http/handler/{slug}_http_handler.go` and keep its test at `internal/adapters/http/{slug}_http_handler_test.go`.
 - RULE-HTTP-ENDPOINT-02 The handler struct holds use-case interfaces only and is constructed through `New{Name}HTTPHandler`.
 - RULE-HTTP-ENDPOINT-03 Delegate all decisions to the use case; the handler maps transport input and output and contains no business rules.
 - RULE-HTTP-ENDPOINT-04 Never access a database, repository implementation, filesystem, or outbound client from an HTTP handler.

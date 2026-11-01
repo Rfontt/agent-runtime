@@ -12,7 +12,7 @@ invariants, and it is not an adapter or HTTP integration test.
 ## Where it lives
 
 Command handler tests live at
-`internal/application/{slug}/command/{name_snake}_handler_test.go` in the same package as
+`internal/application/{slug}/command/{name_snake}_command_handler_test.go` in the same package as
 the handler. Their command, result, and aggregate builders live in
 `{package}_test_fixtures_test.go`. Application test doubles stay private to the test package
 that uses them.
@@ -48,7 +48,7 @@ the port. The real aggregate remains in the call path.
 
 ## Rules
 
-- RULE-APPLICATION-TEST-01 Place handler tests at `internal/application/{slug}/command/{name_snake}_handler_test.go` in the handler package.
+- RULE-APPLICATION-TEST-01 Place handler tests at `internal/application/{slug}/command/{name_snake}_command_handler_test.go` in the handler package.
 - RULE-APPLICATION-TEST-02 Use the real aggregate in every application test; double only repository, gateway, clock, publisher, and other application ports.
 - RULE-APPLICATION-TEST-03 Prefer a hand-written spy or fake; never mock the aggregate, value objects, Result, or standard library.
 - RULE-APPLICATION-TEST-04 Pass `context.Background()` to every handler call and add a cancellation case only when the handler actually observes the context.

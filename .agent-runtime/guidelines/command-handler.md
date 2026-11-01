@@ -15,9 +15,9 @@ domain; status codes and JSON stay in adapters.
 
 The command, result, use-case interface, handler, and application-owned errors live in one
 application command package at
-`internal/application/{slug}/command/{name_snake}_handler.go`. The package is named
+`internal/application/{slug}/command/{name_snake}_command_handler.go`. The package is named
 `command`; its test lives at
-`internal/application/{slug}/command/{name_snake}_handler_test.go`.
+`internal/application/{slug}/command/{name_snake}_command_handler_test.go`.
 
 ## Shape
 
@@ -51,7 +51,7 @@ contract and always takes `context.Context` first.
 
 ## Rules
 
-- RULE-COMMAND-HANDLER-01 Place the use case at `internal/application/{slug}/command/{name_snake}_handler.go` in package `command`.
+- RULE-COMMAND-HANDLER-01 Place the use case at `internal/application/{slug}/command/{name_snake}_command_handler.go` in package `command`.
 - RULE-COMMAND-HANDLER-02 Keep Command and Result as plain data structs with exported fields and no methods.
 - RULE-COMMAND-HANDLER-03 Define the use-case interface with `Handle(ctx context.Context, cmd {Action}{Aggregate}Command) (*{Action}{Aggregate}Result, error)`.
 - RULE-COMMAND-HANDLER-04 The `Handle` method receives `context.Context` as its first parameter and forwards it to every port call.

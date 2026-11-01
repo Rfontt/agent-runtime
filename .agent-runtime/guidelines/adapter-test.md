@@ -11,7 +11,7 @@ is never doubled; only the inner use case or port on the other side is replaced.
 
 ## Where it lives
 
-An HTTP adapter test lives at `internal/adapters/http/{slug}_handler_test.go` in the same
+An HTTP adapter test lives at `internal/adapters/http/{slug}_http_handler_test.go` in the same
 package as the handler. Payload builders live in `{adapter}_test_fixtures_test.go`; raw JSON,
 golden files, and read-only seed data live under `testdata`; writable directories come from
 `t.TempDir()`.
@@ -46,7 +46,7 @@ asserts the status, decoded DTO, or round-tripped aggregate.
 
 ## Rules
 
-- RULE-ADAPTER-TEST-01 Place HTTP adapter tests at `internal/adapters/http/{slug}_handler_test.go` in the same package as the adapter.
+- RULE-ADAPTER-TEST-01 Place HTTP adapter tests at `internal/adapters/http/{slug}_http_handler_test.go` in the same package as the adapter.
 - RULE-ADAPTER-TEST-02 Exercise the real adapter and double only the inner use case, repository, broker, clock, or remote service.
 - RULE-ADAPTER-TEST-03 Never mock the adapter under test or the standard library; use `httptest.Server` for an outbound HTTP dependency.
 - RULE-ADAPTER-TEST-04 Put writable paths under `t.TempDir()` and cleanup under `t.Cleanup`; never use an absolute, shared, or developer-machine path.
