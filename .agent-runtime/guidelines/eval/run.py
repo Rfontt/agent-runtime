@@ -13,16 +13,17 @@ EVAL_ROOT = Path(__file__).resolve().parent
 if str(EVAL_ROOT) not in sys.path:
     sys.path.insert(0, str(EVAL_ROOT))
 
-import guideline_rules  # noqa: E402
+import support  # noqa: E402
 from harness import run  # noqa: E402
+from rules import RULES  # noqa: E402
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", default=".", help="governed project root")
     args = parser.parse_args()
-    guideline_rules.configure(Path(args.target))
-    run(guideline_rules.RULES)
+    support.configure(Path(args.target))
+    run(RULES)
 
 
 if __name__ == "__main__":
