@@ -30,12 +30,17 @@ never an invention.
     command-handler/
     application-test/
   adapters/
-    http-endpoint/
-    adapter-test/
+    http/
+      http-endpoint/
+      http-endpoint-test/
+    kafka/            (when a kafka adapter exists: kafka-consumer, kafka-consumer-test)
 ```
 
-The path is `<layer>/<kind>/`, and `planning.json` records it without the extension or a trailing slash
-(`"guideline": "domain/aggregate"`).
+The path is `<layer>/[<adapter>/]<kind>/`: a domain or application kind sits directly under its layer, an
+adapter kind is namespaced by the adapter it belongs to (`adapters/http/http-endpoint`), because a
+project has several. `planning.json` records the path without a trailing slash, and the path must start
+with the kind's layer and end with the kind's name — that is the invariant the validator enforces, and
+the reason a kind can be found without consulting anything but its own directory.
 
 ## Required files
 
