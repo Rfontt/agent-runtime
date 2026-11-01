@@ -12,131 +12,31 @@ project needs a different convention, the default is wrong and the default gets 
 guideline directory`. A kind whose directory or entry file is missing is a hard failure at plan time —
 never an invention.
 
-## The tree
+## This contract is read in layers too
 
-```
-.agent-runtime/guidelines/
-  domain/
-    aggregate/
-      guideline.md          entry: when to use, where it lives, and the index of this directory
-      template.md           the shape of the artifact: signatures, fields, interfaces — no bodies
-      rules.md              the layer rules, one `RULE-<KIND>-NN` per line
-      anti-patterns.md      what the eval rejects, one line each
-      test-shape.md         which behaviours the tests must prove, and how they are named
-      examples/
-        aggregate.go        one complete file that follows the rules
-    domain-test/
-  application/
-    command-handler/
-    application-test/
-  adapters/
-    http/
-      http-endpoint/
-      http-endpoint-test/
-    kafka/            (when a kafka adapter exists: kafka-consumer, kafka-consumer-test)
-```
+It used to be one long document, and that was the same mistake it warns against: reading it cost the
+planner every section to use one. Read what the step you are in needs, nothing else.
 
-The path is `<layer>/[<adapter>/]<kind>/`: a domain or application kind sits directly under its layer, an
-adapter kind is namespaced by the adapter it belongs to (`adapters/http/http-endpoint`), because a
-project has several. `planning.json` records the path without a trailing slash, and the path must start
-with the kind's layer and end with the kind's name — that is the invariant the validator enforces, and
-the reason a kind can be found without consulting anything but its own directory.
+| You are about to | Read |
+|---|---|
+| place a new kind in the tree, or check a path | `contract/tree.md` |
+| know which files a kind directory must carry | `contract/files.md` |
+| handle a kind that spans several files | `contract/roles.md` |
+| write or review a guideline directory | `contract/rules.md` |
+| seed or validate a project | `contract/lifecycle.md` |
+| cut a new kind from scratch | `contract/cutting-a-kind.md` |
 
-## Required files
+The reading order inside a kind is a separate question, and it is answered by the catalog itself:
+`guideline.md` (≤ 60 lines, always) → `rules.md` when a decision cites one → `templates/<role>.md` only
+for the roles the change touches → `test-shape.md` when the change has tests → `examples/<role>.go` when
+the shape is not obvious → `anti-patterns.md` when a rule is ambiguous.
 
-| File | Required | Content | Why the planner needs it |
-|---|---|---|---|
-| `guideline.md` | yes | the kind's title, `## When to use` (triggers and the boundary — what this kind is *not*), `## Where it lives` (path pattern + test path), and `## Contents` (a one-line index of the sibling files, so the planner knows what it may read) | placement decisions; it is the only file the planner must read |
-| `template.md` | yes | struct fields, function signatures, interface methods, constructor signature — **the contract, never the body** | `tasks[].files[].contract` |
-| `rules.md` | yes | one `RULE-<KIND>-NN` per line, one sentence, testable | `decisions[]` cites one |
-| `anti-patterns.md` | yes | what the eval rejects, one line each | stops the "clever" variant |
-| `test-shape.md` | yes | the behaviours the tests must prove, table-driven or not, fixture naming | `tasks[].tests[].spec` |
-| `examples/<role>.go` | yes (one per role) | one complete file per role of the family, following that role's rules | the pattern the planner copies for that file |
-
-Splitting the sections into files is not cosmetic: the planner reads `guideline.md` first and then only
-the files it needs (`rules.md` for a decision, `template.md` for a contract), which is what keeps its
-context budget under control.
-
-## A kind is a family of files, not one file
-
-The governed project splits one concept across several files — an HTTP endpoint is a handler, a request
-DTO, a response DTO, an error mapper and a router entry, each in its own directory. `planning.json`
-declares that family per kind:
-
-```jsonc
-{
-  "kind": "http-endpoint",
-  "layer": "adapters",
-  "guideline": "adapters/http/http-endpoint",
-  "files": [
-    { "role": "handler",       "path": "internal/adapters/http/handler/{slug}_http_handler.go",
-                               "testPath": "internal/adapters/http/{slug}_http_handler_test.go" },
-    { "role": "request",       "path": "internal/adapters/http/request/create_{slug}_request.go" },
-    { "role": "response",      "path": "internal/adapters/http/response/create_{slug}_response.go" },
-    { "role": "error-handler", "path": "internal/adapters/http/handler/error_handler.go",
-                               "optional": true },
-    { "role": "router",        "path": "internal/adapters/http/router.go", "optional": true }
-  ]
-}
-```
-
-The guideline follows: `## Where it lives` states every role and where it lives, `template.md` gives the
-shape of **each** role, and `examples/` carries one file per role, named after the role
-(`examples/handler.go`, `examples/request.go`, …) so the planner can open exactly the pattern it needs.
-A kind that declares a role it does not describe, or describes a file the family does not declare, is a
-rejection (`GDL-ROLE-01`).
-
-## Rules of the artifact itself
-
-1. `template.md` carries **signatures and fields only**. A body in it is a rejection (`GDL-BODY-01`):
-   code is authored in IMPLEMENTING, from the contract the plan carries. Bodies are allowed in
-   `examples/` only.
-2. Rule identifiers are stable and unique per kind. Removing or renumbering one is a breaking change for
-   every plan that cited it.
-3. The example must compile in a project generated from `planning.json` — the guideline eval builds that
-   project and runs `go build ./...` on the example.
-4. Every path mentioned anywhere in the directory must match a `kinds[].path` pattern in
-   `planning.json`. A guideline that names a path the layout does not have is a rejection
-   (`GDL-PATH-01`).
-5. `guideline.md` names the kind on its first heading (`# aggregate`) and the kind must exist in
-   `planning.json` (`GDL-KIND-01`).
-6. `guideline.md` stays short (≤ 40 lines): it is the entry point, not a second copy of the directory.
-7. Every sibling file is listed in `## Contents`, and every file listed there exists (`GDL-INDEX-01`).
-
-## Seeding
+## The two commands
 
 ```bash
-.agent-runtime/setup-guidelines <target>
+.agent-runtime/setup-guidelines <target>                  # seed
+python3 .agent-runtime/validate-guidelines.py --target .  # judge
 ```
 
-Copies every missing kind directory and `.agent-runtime/planning.json` from the runtime defaults into
-`<target>`, preserving the `guidelines/<layer>/<kind>/` tree. It **never overwrites** an existing file,
-and prints what it skipped. Re-running it on a project that already has the files is a no-op.
-
-## Validation
-
-Both live with the catalog, not with a skill: seeding a project seeds the rules that judge its
-guidelines.
-
-```bash
-python3 .agent-runtime/validate-guidelines.py --target .
-python3 .agent-runtime/guidelines/eval/run.py --target .      # {results, passed, failed, total}
-```
-
-The plan skill keeps a single gate rule (`GATE-GDL-01`) that runs that eval, so one command still
-covers everything in CI.
-
-Walks every kind directory named by `planning.json`, checks the required files, the rule numbering, the
-absence of bodies in `template.md`, the contents index, the kind ↔ `planning.json` mapping and the path
-patterns. Exit 1 with `path: message` per violation.
-
-## v1 kinds
-
-`domain/aggregate`, `domain/domain-test`, `application/command-handler`, `application/application-test`,
-`adapters/http-endpoint`, `adapters/adapter-test`.
-
-Their material comes from the retired catalog branch (`feat/grill-contract`, PR #5): the `Layer Rules`
-section of each `SKILL.md`, the `references/*.md` files (for example
-`test-domain/references/aggregate-testing.md`) and the `references/templates/*.tmpl` files. Re-cutting
-that material means: keep the rules and the signatures, turn every template into `template.md`,
-promote one real file to `examples/`, and drop every scaffolding instruction.
+Both live with the catalog, not with a skill, so seeding a project seeds the rules that judge it.
+Details, exit codes and the `GATE-GDL-01` gate: `contract/lifecycle.md`.
