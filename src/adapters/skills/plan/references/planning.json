@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "layers": ["domain", "application", "adapters"],
+  "layerSkills": {
+    "domain": {
+      "role": "domain implementer",
+      "skills": ["create-aggregate", "test-domain"],
+      "waitsFor": []
+    },
+    "application": {
+      "role": "application implementer",
+      "skills": ["create-command-handler", "test-application"],
+      "waitsFor": ["domain"]
+    },
+    "adapters": {
+      "role": "adapter implementer",
+      "skills": ["http-create-endpoint", "test-adapter"],
+      "waitsFor": ["domain", "application"]
+    }
+  },
+  "kinds": [
+    {
+      "kind": "aggregate",
+      "layer": "domain",
+      "path": "internal/domain/{slug}/{slug}.go",
+      "testPath": "internal/domain/{slug}/{slug}_test.go",
+      "guideline": "aggregate.md",
+      "description": "Domain aggregate root and its invariants."
+    },
+    {
+      "kind": "domain-test",
+      "layer": "domain",
+      "path": "internal/domain/{slug}/{slug}_test.go",
+      "testPath": "internal/domain/{slug}/{slug}_test.go",
+      "guideline": "domain-test.md",
+      "description": "Table-driven tests for a domain aggregate."
+    },
+    {
+      "kind": "command-handler",
+      "layer": "application",
+      "path": "internal/application/{slug}/command/create_{slug}_handler.go",
+      "testPath": "internal/application/{slug}/command/create_{slug}_handler_test.go",
+      "guideline": "command-handler.md",
+      "description": "Write-side use case with its command and result."
+    },
+    {
+      "kind": "application-test",
+      "layer": "application",
+      "path": "internal/application/{slug}/command/create_{slug}_handler_test.go",
+      "testPath": "internal/application/{slug}/command/create_{slug}_handler_test.go",
+      "guideline": "application-test.md",
+      "description": "Behaviour tests for an application command handler."
+    },
+    {
+      "kind": "http-endpoint",
+      "layer": "adapters",
+      "path": "internal/adapters/http/{slug}_handler.go",
+      "testPath": "internal/adapters/http/{slug}_handler_test.go",
+      "guideline": "http-endpoint.md",
+      "description": "HTTP adapter that translates transport into a command."
+    },
+    {
+      "kind": "adapter-test",
+      "layer": "adapters",
+      "path": "internal/adapters/http/{slug}_handler_test.go",
+      "testPath": "internal/adapters/http/{slug}_handler_test.go",
+      "guideline": "adapter-test.md",
+      "description": "Behaviour tests for an adapter boundary."
+    }
+  ],
+  "mirrorSkip": [".git", "node_modules", ".agent-runtime"],
+  "verification": {
+    "format": ["gofmt", "-w", "."],
+    "build": ["go", "build", "./..."],
+    "test": ["go", "test", "./..."]
+  },
+  "limits": {
+    "filesRead": 20,
+    "alternatives": 2
+  }
+}
