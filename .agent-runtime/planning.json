@@ -58,7 +58,7 @@
       "layer": "adapters",
       "path": "internal/adapters/http/handler/{slug}_http_handler.go",
       "testPath": "internal/adapters/http/{slug}_http_handler_test.go",
-      "guideline": "adapters/http-endpoint",
+      "guideline": "adapters/http/http-endpoint",
       "description": "Gin HTTP handler, request and response DTOs, error mapping and route registration"
     },
     {
@@ -78,12 +78,12 @@
       "description": "Command handler tests with real aggregates and doubled ports"
     },
     {
-      "kind": "adapter-test",
+      "kind": "http-endpoint-test",
       "layer": "adapters",
       "path": "internal/adapters/http/{slug}_http_handler_test.go",
       "testPath": "internal/adapters/http/{slug}_http_handler_test.go",
-      "guideline": "adapters/adapter-test",
-      "description": "Adapter integration tests with real adapters and isolated infrastructure"
+      "guideline": "adapters/http/http-endpoint-test",
+      "description": "HTTP adapter tests with real adapters and isolated infrastructure"
     }
   ],
   "mirrorSkip": [

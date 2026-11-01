@@ -1,4 +1,4 @@
-# template — adapter-test
+# template — http-endpoint-test
 
 ```go
 func TestMain(m *testing.M)

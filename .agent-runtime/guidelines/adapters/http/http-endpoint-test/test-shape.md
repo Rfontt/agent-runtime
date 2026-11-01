@@ -1,4 +1,4 @@
-# test shape — adapter-test
+# test shape — http-endpoint-test
 
 Use one table case per request shape or error branch and compare the exact status and
 envelope. For a larger payload, decode into the response DTO and compare the full struct

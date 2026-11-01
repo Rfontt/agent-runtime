@@ -70,10 +70,10 @@ def read_planning(target: Path) -> Tuple[Optional[dict], List[str]]:
         if kind in seen:
             violations.append(f"{path}: duplicate kind {kind}")
         seen.add(kind)
-        expected = f"{entry['layer']}/{kind}"
-        if entry["guideline"] != expected:
+        guideline = entry["guideline"]
+        if not (guideline.startswith(f"{entry['layer']}/") and guideline.endswith(f"/{kind}")):
             violations.append(
-                f"{path}: kind {kind} must name {expected!r} as its guideline, got {entry['guideline']!r}"
+                f"{path}: kind {kind} must name '{entry['layer']}/…/{kind}' as its guideline, got {guideline!r}"
             )
     return planning, violations
 
@@ -201,8 +201,11 @@ def validate_target(target: Path, selected: Iterable[str] = ()) -> List[str]:
         violations.extend(check_kind(directory, kind, layouts))
 
     known = {entry.get("guideline") for entry in planning.get("kinds", []) if isinstance(entry, dict)}
-    for directory in sorted(guidelines_root.glob("*/*")):
-        if directory.is_dir() and directory.relative_to(guidelines_root).as_posix() not in known:
+    for directory in sorted(guidelines_root.rglob("*")):
+        if not directory.is_dir() or directory.name in {"examples", "eval"}:
+            continue
+        looks_like_kind = any((directory / name).is_file() for name in ("guideline.md", "template.md"))
+        if looks_like_kind and directory.relative_to(guidelines_root).as_posix() not in known:
             violations.append(f"{directory}: directory does not match any kind in planning.json")
     return violations
 

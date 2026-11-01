@@ -1,4 +1,4 @@
-# adapter-test
+# http-endpoint-test
 
 ## When to use
 
@@ -19,9 +19,9 @@ golden files, and read-only seed data live under `testdata`; writable directorie
 ## Contents
 
 - `template.md` — the shape: signatures and fields, no bodies
-- `rules.md` — the layer rules, one `RULE-ADAPTER-TEST-NN` per line
+- `rules.md` — the layer rules, one `RULE-HTTP-ENDPOINT-TEST-NN` per line
 - `test-shape.md` — the behaviours the tests must prove
 - `anti-patterns.md` — what is rejected
-- `examples/adapter-test.go` — one complete file that follows the rules
+- `examples/http-endpoint-test.go` — one complete file that follows the rules
 - `examples/fixtures.go` — the fixture file: constants and builders the tests use
 - `examples/notes.md` — what the example demonstrates

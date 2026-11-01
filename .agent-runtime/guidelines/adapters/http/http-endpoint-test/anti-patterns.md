@@ -1,4 +1,4 @@
-# anti-patterns — adapter-test
+# anti-patterns — http-endpoint-test
 
 - Mocking `ProductHTTPHandler` and proving only that the mock was called.
 - A hand-written `http.Client` double instead of `httptest.Server` for an outbound client.

@@ -49,7 +49,11 @@ def planning() -> dict:
 
 
 def kind_dirs() -> list[Path]:
-    return sorted(path for path in guidelines_root().glob("*/*") if path.is_dir())
+    directories = set()
+    for entry in planning().get("kinds", []):
+        if isinstance(entry, dict) and entry.get("guideline"):
+            directories.add(guidelines_root() / entry["guideline"])
+    return sorted(directories)
 
 
 def copy_catalog(target: Path) -> Path:
