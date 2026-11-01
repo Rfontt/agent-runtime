@@ -30,6 +30,7 @@ export const findWorkflowCall = (
         phaseType: phase.phaseType,
         state: phase.state,
         result: phase.result,
+        feedback: phase.feedback,
       })),
     }),
     isError: false,

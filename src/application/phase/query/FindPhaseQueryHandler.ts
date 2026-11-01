@@ -29,6 +29,7 @@ export class FindPhaseQueryHandler {
         phaseType: phase.type,
         state: phase.state,
         result: phase.result,
+        feedback: phase.feedback,
       },
     };
   }
