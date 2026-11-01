@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 2,
+  "workflowId": "11111111-1111-4111-8111-111111111111",
+  "phaseId": "33333333-3333-4333-8333-333333333333",
+  "sourcePhaseId": "22222222-2222-4222-8222-222222222222",
+  "target": {
+    "root": "/tmp/plan-design-validator-fixture",
+    "baseCommit": "0000000000000000000000000000000000000000"
+  },
+  "context": {
+    "mapVersion": 1,
+    "filesRead": [
+      {
+        "path": "internal/domain/catalog/catalog.go",
+        "why": "Confirmed the existing aggregate constructor and validation style."
+      },
+      {
+        "path": "internal/adapters/http/router.go",
+        "why": "Confirmed how routes are registered and errors are mapped."
+      }
+    ],
+    "guidelinesUsed": [
+      {"kind": "aggregate", "path": ".agent-runtime/guidelines/aggregate.md"},
+      {"kind": "command-handler", "path": ".agent-runtime/guidelines/command-handler.md"},
+      {"kind": "http-endpoint", "path": ".agent-runtime/guidelines/http-endpoint.md"}
+    ]
+  },
+  "affected": [
+    {
+      "component": "Product",
+      "layer": "domain",
+      "path": "internal/domain/product/product.go",
+      "change": "Add the aggregate root and its creation invariant.",
+      "why": "The contract requires a product identity and validated price."
+    },
+    {
+      "component": "CreateProduct",
+      "layer": "application",
+      "path": "internal/application/product/command/create_product_command_handler.go",
+      "change": "Add the command handler that persists a new product.",
+      "why": "The source names CreateProduct as the application artifact."
+    },
+    {
+      "component": "CreateProductEndpoint",
+      "layer": "adapters",
+      "path": "internal/adapters/http/handler/products_http_handler.go",
+      "change": "Translate POST /products into CreateProduct and map catalog errors.",
+      "why": "The source names CreateProductEndpoint as the HTTP artifact."
+    }
+  ],
+  "alternatives": [
+    {
+      "option": "Use a dedicated Product aggregate with a command handler and HTTP adapter.",
+      "tradeoff": "Adds three explicit layers but keeps each contract small and testable.",
+      "cost": "Three implementation tasks and one integration test task.",
+      "chosen": true
+    },
+    {
+      "option": "Extend the existing catalog aggregate with product-specific methods.",
+      "tradeoff": "Fewer files, but the catalog aggregate would acquire an unrelated responsibility.",
+      "cost": "Smaller initial diff with a higher long-term coupling cost.",
+      "chosen": false
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Place Product in the domain layer as an aggregate root.",
+      "rationale": "Identity and price invariants belong to the business model, not transport or persistence.",
+      "guideline": "aggregate"
+    },
+    {
+      "decision": "Place CreateProduct in the application layer as a command handler.",
+      "rationale": "The use case coordinates the repository port without owning domain rules.",
+      "guideline": "command-handler"
+    },
+    {
+      "decision": "Place CreateProductEndpoint in the adapters layer as an HTTP endpoint.",
+      "rationale": "Transport parsing and status mapping are adapter responsibilities.",
+      "guideline": "http-endpoint"
+    }
+  ],
+  "tasks": [
+    {
+      "order": 1,
+      "layer": "domain",
+      "agent": "domain",
+      "goal": "Create the Product aggregate with its constructor and validation rule.",
+      "acceptance": ["go test ./internal/domain/product/..."],
+      "files": [
+        {
+          "path": "internal/domain/product/product.go",
+          "action": "create",
+          "kind": "aggregate",
+          "role": "aggregate",
+          "guideline": "aggregate.md",
+          "contract": {
+            "fields": ["ID string", "Name string", "Price int"],
+            "signatures": ["NewProduct(id string, name string, price int) (Product, error)"]
+          }
+        }
+      ],
+      "tests": [
+        {
+          "path": "internal/domain/product/product_test.go",
+          "kind": "domain-test",
+          "spec": [
+            "NewProduct rejects an empty name.",
+            "NewProduct rejects a non-positive price."
+          ]
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "layer": "application",
+      "agent": "application",
+      "goal": "Create the CreateProduct command handler against the repository port.",
+      "acceptance": ["go test ./internal/application/product/..."],
+      "files": [
+        {
+          "path": "internal/application/product/command/create_product_command_handler.go",
+          "action": "create",
+          "kind": "command-handler",
+          "role": "handler",
+          "guideline": "command-handler.md",
+          "contract": {
+            "fields": ["repository ProductRepository"],
+            "signatures": [
+              "NewCreateProductHandler(repository ProductRepository) *CreateProductHandler",
+              "Handle(ctx context.Context, command CreateProduct) error"
+            ],
+            "body": "func (h *CreateProductHandler) Handle(ctx context.Context, command CreateProduct) error { return nil }"
+          }
+        }
+      ],
+      "tests": [
+        {
+          "path": "internal/application/product/command/create_product_command_handler_test.go",
+          "kind": "application-test",
+          "spec": [
+            "Handle saves a valid product through the repository.",
+            "Handle returns the aggregate validation error unchanged."
+          ]
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "layer": "adapters",
+      "agent": "adapters",
+      "goal": "Create the POST /products endpoint and its error mapping.",
+      "acceptance": ["go test ./internal/adapters/http/..."],
+      "files": [
+        {
+          "path": "internal/adapters/http/handler/products_http_handler.go",
+          "action": "create",
+          "kind": "http-endpoint",
+          "role": "handler",
+          "guideline": "http-endpoint.md",
+          "contract": {
+            "fields": ["handler *CreateProductHandler"],
+            "signatures": [
+              "NewProductsHandler(handler *CreateProductHandler) *ProductsHandler",
+              "ServeHTTP(w http.ResponseWriter, r *http.Request)"
+            ]
+          }
+        }
+      ],
+      "tests": [
+        {
+          "path": "internal/adapters/http/products_http_handler_test.go",
+          "kind": "http-endpoint-test",
+          "spec": [
+            "POST /products returns 201 for a valid product.",
+            "A missing product returns 404 from the error catalog.",
+            "An existing product returns 409 from the error catalog."
+          ]
+        }
+      ]
+    }
+  ],
+  "team": [
+    {
+      "agent": "domain",
+      "layer": "domain",
+      "skills": ["create-aggregate", "test-domain"],
+      "waitsFor": []
+    },
+    {
+      "agent": "application",
+      "layer": "application",
+      "skills": ["create-command-handler", "test-application"],
+      "waitsFor": ["domain"]
+    },
+    {
+      "agent": "adapters",
+      "layer": "adapters",
+      "skills": ["http-create-endpoint", "test-adapter"],
+      "waitsFor": ["domain", "application"]
+    }
+  ],
+  "isolation": "Each agent runs as an ISOLATED subagent; the only context handed to a later phase is the CONTRACT.",
+  "errorCatalog": [
+    {"error": "PRODUCT_NOT_FOUND", "status": 404, "message": "Product not found"},
+    {"error": "PRODUCT_ALREADY_EXISTS", "status": 409, "message": "Product already exists"}
+  ],
+  "corrections": [],
+  "createdAt": "2026-10-31T12:30:00Z"
+}
