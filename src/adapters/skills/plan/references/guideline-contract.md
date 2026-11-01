@@ -81,9 +81,16 @@ and prints what it skipped. Re-running it on a project that already has the file
 
 ## Validation
 
+Both live with the catalog, not with a skill: seeding a project seeds the rules that judge its
+guidelines.
+
 ```bash
-python3 scripts/validate-guideline.py --target .
+python3 .agent-runtime/validate-guidelines.py --target .
+python3 .agent-runtime/guidelines/eval/run.py --target .      # {results, passed, failed, total}
 ```
+
+The plan skill keeps a single gate rule (`GATE-GDL-01`) that runs that eval, so one command still
+covers everything in CI.
 
 Walks every kind directory named by `planning.json`, checks the required files, the rule numbering, the
 absence of bodies in `template.md`, the contents index, the kind ↔ `planning.json` mapping and the path
