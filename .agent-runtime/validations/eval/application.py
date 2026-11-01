@@ -73,40 +73,8 @@ def _application_single_type_accepts():
     )
 
 
-def _application_design_accepts():
-    good_handler = """package command
-
-type CreateOrderCommandHandler struct{}
-
-func (h *CreateOrderCommandHandler) Handle() {
-}
-"""
-    broken_handler = """package command
-
-import \"example.test/project/internal/domain/order\"
-
-type CreateOrderCommandHandler struct{}
-
-func (h *CreateOrderCommandHandler) Handle() {
-\t_, _ = order.NewOrder(\"id\")
-}
-"""
-    return assert_rejection(
-        "APPLICATION-DESIGN-01",
-        {
-            "internal/domain/order/order.go": _ORDER,
-            "internal/application/order/command/create_order_command_handler.go": good_handler,
-        },
-        {
-            "internal/domain/order/order.go": _ORDER,
-            "internal/application/order/command/create_order_command_handler.go": broken_handler,
-        },
-    )
-
-
 RULES = (
     ("VCONF-APPLICATION-01", "a command declared in its handler file is rejected", _application_structure_accepts_embedded_command),
     ("VCONF-APPLICATION-02", "a handler without its command file is rejected", _application_structure_rejects_missing_command),
     ("VCONF-APPLICATION-03", "a handler file with two handler types is rejected", _application_single_type_accepts),
-    ("VCONF-APPLICATION-04", "a handler constructing an aggregate with New<Name> is rejected", _application_design_accepts),
 )

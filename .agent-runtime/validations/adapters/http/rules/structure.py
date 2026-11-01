@@ -30,6 +30,7 @@ def _evaluate():
 
 RULES = ((
     "ADAPTERS-HTTP-STRUCT-01",
+    "RULE-HTTP-ENDPOINT-01, RULE-HTTP-ENDPOINT-05, RULE-HTTP-ENDPOINT-06",
     "handler, request DTO and response DTO live in their planned directories",
     _evaluate,
 ),)

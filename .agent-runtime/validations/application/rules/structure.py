@@ -47,11 +47,13 @@ def _evaluate_one_type_per_file():
 RULES = (
     (
         "APPLICATION-STRUCT-01",
+        "RULE-COMMAND-HANDLER-01, RULE-COMMAND-HANDLER-03",
         "every command handler has its command in a separate planned file",
         _evaluate_command_handler_split,
     ),
     (
         "APPLICATION-STRUCT-02",
+        "RULE-COMMAND-HANDLER-01, RULE-COMMAND-HANDLER-03",
         "a handler file declares one handler type and a command file declares one command type",
         _evaluate_one_type_per_file,
     ),

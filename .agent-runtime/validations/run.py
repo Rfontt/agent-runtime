@@ -11,8 +11,8 @@ import support
 ROOT = Path(__file__).resolve().parent
 LAYER_MODULES = {
     "domain": ("structure", "design"),
-    "application": ("structure", "design"),
-    "adapters": ("http.rules.structure",),
+    "application": ("structure",),
+    "adapters": ("http.rules.structure", "http.rules.design"),
 }
 LAYER_ORDER = ("domain", "application", "adapters")
 

@@ -32,6 +32,7 @@ def _evaluate():
 
 RULES = ((
     "DOMAIN-DESIGN-01",
+    "RULE-AGGREGATE-03, RULE-AGGREGATE-04, RULE-AGGREGATE-05",
     "every aggregate has New<Name> and an unexported validation method, with no exported setters",
     _evaluate,
 ),)

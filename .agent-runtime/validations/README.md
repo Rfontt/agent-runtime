@@ -36,39 +36,28 @@ order — domain, application, adapters — and concatenates.
 | `DESIGN` | the design commitments: invariants in the domain, no business rules in a handler, one mapper for errors |
 | `CONV` | conversions across a boundary: request → command, result → response, and what must never leak |
 
-## v1 rules
+## Rule sources — a rule without one does not exist
 
-### domain
+Every rule declares the guideline rule it comes from (`source`), and `run.py` prints it next to the
+result. A rule whose source cannot be read in `.agent-runtime/guidelines/**` or in the project's written
+conventions is an opinion, and opinions do not belong in a gate: they make the tool argue with the code it
+serves. This is why `APPLICATION-DESIGN-01` ("a command handler must not construct an aggregate") was
+removed — `RULE-COMMAND-HANDLER-08` states the opposite: the handler delegates business rules to the
+aggregate and persists the result.
 
-- `DOMAIN-STRUCT-01` — the package of an aggregate declares the aggregate, its exceptions and its
-  repository port in separate files (a `{slug}.go` holding the port, or a `{slug}_repository.go` holding
-  the aggregate, is a failure).
-- `DOMAIN-ARCH-01` — the domain imports neither `application`, `adapters`, `net/http`, `database/sql` nor
-  `github.com/gin-gonic/gin`.
-- `DOMAIN-DESIGN-01` — every exported aggregate has an unexported `validate()` and a `New<Name>` factory;
-  no exported field-mutating setter.
+## The Python rules
 
-### application
+| Rule id | Source | Judges |
+|---|---|---|
+| `DOMAIN-STRUCT-01` | RULE-AGGREGATE-01/10/11 | aggregate, exceptions and repository port in separate planned files |
+| `DOMAIN-DESIGN-01` | RULE-AGGREGATE-03/04/05 | `New<Name>`, unexported validation, no exported setter |
+| `APPLICATION-STRUCT-01` | RULE-COMMAND-HANDLER-01/03 | a command and its handler in **different files** |
+| `APPLICATION-STRUCT-02` | RULE-COMMAND-HANDLER-01/03 | one handler type per handler file, one command type per command file |
+| `ADAPTERS-HTTP-STRUCT-01` | RULE-HTTP-ENDPOINT-01/05/06 | handler, request and response in their planned directories; no DTO in the handler file |
+| `ADAPTERS-HTTP-DESIGN-02` | RULE-HTTP-ENDPOINT-02/03/04 | the HTTP handler decides nothing: no aggregate construction, no repository |
 
-- `APPLICATION-STRUCT-01` — a command and its handler live in **different files**: for every
-  `{name}_command_handler.go`, the `{name}_command.go` must exist and the handler file must not declare
-  the command type. *(the case Rita raised)*
-- `APPLICATION-STRUCT-02` — a handler file declares exactly one handler type, and a command file exactly
-  one command type.
-- `APPLICATION-ARCH-01` — the application imports neither `adapters`, `net/http`, `github.com/gin-gonic/gin`
-  nor `database/sql`.
-- `APPLICATION-DESIGN-01` — a command handler does not construct aggregates: no `New<Aggregate>(` call
-  inside the handler body (that belongs to the domain factory it calls through the port).
-
-### adapters/http
-
-- `ADAPTERS-HTTP-STRUCT-01` — handler, request DTO and response DTO live in their own directories
-  (`http/handler/`, `http/request/`, `http/response/`); a handler file that also declares a DTO is a
-  failure.
-- `ADAPTERS-HTTP-CONV-01` — a request or response DTO never carries a domain or application type: no
-  import of `internal/domain/…` or `internal/application/…` in `request/` or `response/`.
-- `ADAPTERS-HTTP-DESIGN-01` — the handler does not write an HTTP status for a use case error: every error
-  path goes through the single error mapper (`writeError`), so no second `ctx.JSON(…5xx…)` for an error.
+The import boundaries (`DOMAIN-ARCH-01`, `APPLICATION-ARCH-01`, `ADAPTERS-HTTP-CONV-01`) live in
+golangci-lint, one config per layer — see `../lint/README.md`.
 
 ## How it runs
 

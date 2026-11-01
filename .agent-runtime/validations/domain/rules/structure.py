@@ -31,6 +31,7 @@ def _evaluate():
 
 RULES = ((
     "DOMAIN-STRUCT-01",
+    "RULE-AGGREGATE-01, RULE-AGGREGATE-10, RULE-AGGREGATE-11",
     "aggregate, exceptions and repository port are declared in separate planned files",
     _evaluate,
 ),)
