@@ -213,9 +213,6 @@ def guideline_path(target: Path, entry: dict) -> Path:
     return target / guideline_relative(entry)
 
 
-GUIDELINE_PARTS = ("guideline.md", "template.md", "rules.md", "anti-patterns.md", "test-shape.md")
-
-
 def guideline_provided(target: Path, entry: dict) -> bool:
     """A kind is provided when its directory carries the entry file the planner reads first."""
     return (guideline_path(target, entry) / "guideline.md").is_file()
@@ -226,11 +223,11 @@ def guideline_files(target: Path, entry: dict) -> List[str]:
     directory = guideline_path(target, entry)
     if not directory.is_dir():
         return []
-    files = [name for name in GUIDELINE_PARTS if (directory / name).is_file()]
-    files.extend(
-        sorted("examples/" + path.name for path in (directory / "examples").glob("*") if path.is_file())
+    return sorted(
+        path.relative_to(directory).as_posix()
+        for path in directory.rglob("*")
+        if path.is_file()
     )
-    return files
 
 
 def require_kind(target: Path, planning: dict, kind: str) -> dict:
@@ -283,54 +280,74 @@ def apply_pattern(pattern: str, values: Dict[str, str]) -> str:
     )
 
 
-def literal_dir(pattern: str) -> str:
-    """Return the directory before the first placeholder, or of a concrete path."""
+def family(entry: dict) -> List[dict]:
+    """The declared files of a kind; one entry per role."""
 
-    marker = pattern.find("{")
-    prefix = pattern if marker < 0 else pattern[:marker]
-    if "/" not in prefix:
-        return ""
-    directory = prefix.rsplit("/", 1)[0]
-    return directory + "/" if directory else ""
+    roles = entry.get("files")
+    if not isinstance(roles, list):
+        return []
+    return [role for role in roles if isinstance(role, dict)]
+
+
+def match_role(entry: dict, path: str) -> Optional[str]:
+    """Return the role whose path pattern matches a concrete path, if any."""
+
+    for role in family(entry):
+        pattern = role.get("path")
+        name = role.get("role")
+        if isinstance(pattern, str) and isinstance(name, str):
+            if match_pattern(pattern, path) is not None:
+                return name
+    return None
+
+
+def artifact_entries(planning: dict) -> Iterable[dict]:
+    """Yield one artifact entry per (kind, role), before HEAD enrichment."""
+
+    for entry in planning.get("kinds", []):
+        if not isinstance(entry, dict) or not isinstance(entry.get("kind"), str):
+            continue
+        for role in family(entry):
+            yield {
+                "kind": entry["kind"],
+                "role": role.get("role", ""),
+                "path": role.get("path", ""),
+                "testPath": role.get("testPath", ""),
+                "optional": bool(role.get("optional", False)),
+            }
 
 
 def build_artifacts(planning: dict, files: Sequence[str]) -> List[dict]:
-    """Inventory every planning kind at HEAD, including kinds not on disk yet."""
+    """Inventory every role at HEAD, with one row per (kind, role)."""
 
     existing = set(files)
     artifacts: List[dict] = []
-    for entry in planning.get("kinds", []):
+    for entry in artifact_entries(planning):
         pattern = entry["path"]
-        test_pattern = entry.get("testPath", "")
-        matched: List[Tuple[str, Dict[str, str]]] = []
+        test_pattern = entry["testPath"]
+        values_found: List[Dict[str, str]] = []
         for path in files:
             values = match_pattern(pattern, path)
             if values is not None:
-                matched.append((path, values))
-        if matched:
-            for path, values in sorted(matched):
-                test_path = (
-                    apply_pattern(test_pattern, values) if test_pattern else ""
-                )
-                artifacts.append(
-                    {
-                        "kind": entry["kind"],
-                        "path": path,
-                        "exists": True,
-                        "testPath": test_path,
-                        "testExists": bool(test_path and test_path in existing),
-                    }
-                )
-        else:
-            artifacts.append(
-                {
-                    "kind": entry["kind"],
-                    "path": pattern,
-                    "exists": False,
-                    "testPath": test_pattern,
-                    "testExists": False,
-                }
+                values_found.append(values)
+        test_exists = bool(
+            test_pattern
+            and any(
+                apply_pattern(test_pattern, values) in existing
+                for values in values_found
             )
+        )
+        artifacts.append(
+            {
+                "kind": entry["kind"],
+                "role": entry["role"],
+                "path": pattern,
+                "exists": bool(values_found),
+                "testPath": test_pattern,
+                "testExists": test_exists,
+                "optional": entry["optional"],
+            }
+        )
     return artifacts
 
 

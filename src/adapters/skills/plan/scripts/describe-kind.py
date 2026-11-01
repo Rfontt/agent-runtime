@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_knowledge import (  # noqa: E402
     JsonArgumentParser,
     ensure_governed,
+    family,
     guideline_files,
     guideline_provided,
     guideline_relative,
@@ -58,11 +59,10 @@ def main() -> None:
     document = {
         "kind": entry["kind"],
         "layer": entry["layer"],
-        "path": entry["path"],
-        "testPath": entry.get("testPath", ""),
         "guidelinePath": guideline_relative(entry),
         "provided": guideline_provided(target, entry),
-        "files": guideline_files(target, entry),
+        "files": _family(entry),
+        "guidelineFiles": guideline_files(target, entry),
     }
     print(json.dumps(document, indent=2, ensure_ascii=False))
     print(
@@ -81,8 +81,21 @@ def _list_item(target: Path, entry: dict) -> dict:
         "layer": entry["layer"],
         "guidelinePath": guideline_relative(entry),
         "provided": guideline_provided(target, entry),
-        "files": guideline_files(target, entry),
+        "files": _family(entry),
+        "guidelineFiles": guideline_files(target, entry),
     }
+
+
+def _family(entry: dict) -> list:
+    return [
+        {
+            "role": role.get("role", ""),
+            "path": role.get("path", ""),
+            "testPath": role.get("testPath", ""),
+            "optional": bool(role.get("optional", False)),
+        }
+        for role in family(entry)
+    ]
 
 
 if __name__ == "__main__":

@@ -81,8 +81,9 @@ def main() -> None:
             )
         for artifact in artifacts:
             print(
-                "artifact {kind} {path} {status}".format(
+                "artifact {kind} {role} {path} {status}".format(
                     kind=artifact["kind"],
+                    role=artifact["role"],
                     path=artifact["path"],
                     status="exists" if artifact["exists"] else "missing",
                 )

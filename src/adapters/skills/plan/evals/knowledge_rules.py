@@ -32,29 +32,58 @@ def _planning() -> dict:
             {
                 "kind": "aggregate",
                 "layer": "domain",
-                "path": "internal/domain/{slug}/{slug}.go",
-                "testPath": "internal/domain/{slug}/{slug}_test.go",
+                "files": [
+                    {
+                        "role": "aggregate",
+                        "path": "internal/domain/{slug}/{slug}.go",
+                        "testPath": "internal/domain/{slug}/{slug}_test.go",
+                    }
+                ],
                 "guideline": "domain/aggregate",
             },
             {
                 "kind": "http-endpoint",
                 "layer": "adapters",
-                "path": "internal/adapters/http/{slug}.go",
-                "testPath": "internal/adapters/http/{slug}_test.go",
-                "guideline": "adapters/http-endpoint",
+                "files": [
+                    {
+                        "role": "handler",
+                        "path": "internal/adapters/http/handler/{slug}_http_handler.go",
+                        "testPath": "internal/adapters/http/{slug}_http_handler_test.go",
+                    },
+                    {
+                        "role": "request",
+                        "path": "internal/adapters/http/request/{slug}_request.go",
+                    },
+                    {
+                        "role": "router",
+                        "path": "internal/adapters/http/router.go",
+                        "optional": True,
+                    },
+                ],
+                "guideline": "adapters/http/http-endpoint",
             },
             {
                 "kind": "command-handler",
                 "layer": "application",
-                "path": "internal/application/{slug}/command/{slug}.go",
-                "testPath": "internal/application/{slug}/command/{slug}_test.go",
+                "files": [
+                    {
+                        "role": "command",
+                        "path": "internal/application/{slug}/command/{slug}.go",
+                        "testPath": "internal/application/{slug}/command/{slug}_test.go",
+                    }
+                ],
                 "guideline": "application/command-handler",
             },
             {
                 "kind": "policy",
                 "layer": "domain",
-                "path": "internal/domain/policy/policy.go",
-                "testPath": "internal/domain/policy/policy_test.go",
+                "files": [
+                    {
+                        "role": "policy",
+                        "path": "internal/domain/policy/policy.go",
+                        "testPath": "internal/domain/policy/policy_test.go",
+                    }
+                ],
                 "guideline": "domain/policy",
             },
         ],
@@ -102,31 +131,52 @@ func NewOrder(id string) (*Order, error) {
 }
 '''
 
-ROUTER = '''package http
+HTTP_HANDLER = '''package handler
 
 type Handler struct{}
 
-type Router struct{}
-
-func NewRouter() *Router {
-\treturn &Router{}
+func NewHandler() *Handler {
+\treturn &Handler{}
 }
+
+func (h *Handler) CreateUser() {}
+'''
+
+HTTP_REQUEST = '''package request
+
+type CreateUserRequest struct {
+\tName string
+}
+'''
+
+ROUTER = '''package http
+
+type Handler interface {
+\tCreateUser()
+}
+
+type Router struct{}
 
 func (r *Router) POST(pattern string, handler func()) {}
 
-func (h *Handler) CreateUser() {}
-
-func Register(router *Router, h *Handler) {
-\trouter.POST("/users", h.CreateUser)
+func Register(router *Router, handler Handler) {
+\trouter.POST("/users", handler.CreateUser)
 }
 '''
 
 GUIDELINES = (
     "domain/aggregate",
-    "adapters/http-endpoint",
+    "adapters/http/http-endpoint",
     "application/command-handler",
     "domain/policy",
 )
+
+EXAMPLES = {
+    "domain/aggregate": ("aggregate.go",),
+    "adapters/http/http-endpoint": ("handler.go", "request.go", "router.go"),
+    "application/command-handler": ("command.go",),
+    "domain/policy": ("policy.go",),
+}
 
 
 @contextmanager
@@ -158,19 +208,27 @@ def _write_project(root: Path, missing_guideline: Optional[str]) -> None:
     _write(root / "internal/domain/product/product.go", PRODUCT)
     _write(root / "internal/domain/product/product_test.go", PRODUCT_TEST)
     _write(root / "internal/domain/order/order.go", ORDER)
+    _write(
+        root / "internal/adapters/http/handler/create-user_http_handler.go",
+        HTTP_HANDLER,
+    )
+    _write(
+        root / "internal/adapters/http/request/create-user_request.go",
+        HTTP_REQUEST,
+    )
     _write(root / "internal/adapters/http/router.go", ROUTER)
     _write(
         root / ".agent-runtime/planning.json",
         json.dumps(_planning(), indent=2),
     )
     for name in GUIDELINES:
-        if name == missing_guideline:
-            continue
         kind_dir = root / ".agent-runtime" / "guidelines" / name
-        _write(kind_dir / "guideline.md", "# " + name.rsplit("/", 1)[-1] + "\n")
+        if name != missing_guideline:
+            _write(kind_dir / "guideline.md", "# " + name.rsplit("/", 1)[-1] + "\n")
         for part in ("template.md", "rules.md", "anti-patterns.md", "test-shape.md"):
             _write(kind_dir / part, "# " + part[:-3] + "\n")
-        _write(kind_dir / "examples" / "example.go", "package example\n")
+        for example in EXAMPLES[name]:
+            _write(kind_dir / "examples" / example, "package example\n")
 
     if shutil.which("go") is not None:
         _run_command(["go", "mod", "init", "example.com/project"], root)
@@ -292,23 +350,52 @@ def idx_02() -> Optional[str]:
         if proc.returncode != 0:
             return "index-project failed: " + _exit_detail(proc)
         document = _json(proc, "index-project")
-        artifacts = {item["path"]: item for item in document.get("artifacts", [])}
+        artifacts = {
+            (item["kind"], item["role"]): item
+            for item in document.get("artifacts", [])
+        }
+        declared = {
+            (entry["kind"], role["role"]): role
+            for entry in _planning()["kinds"]
+            for role in entry["files"]
+        }
         expected = {
-            "internal/domain/product/product.go": (True, True),
-            "internal/domain/order/order.go": (True, False),
-            "internal/domain/policy/policy.go": (False, False),
+            ("aggregate", "aggregate"): (True, True, False),
+            ("http-endpoint", "handler"): (True, False, False),
+            ("http-endpoint", "request"): (True, False, False),
+            ("http-endpoint", "router"): (True, False, True),
+            ("command-handler", "command"): (False, False, False),
+            ("policy", "policy"): (False, False, False),
         }
         problems = []
-        for path, (exists, test_exists) in expected.items():
-            artifact = artifacts.get(path)
+        for key, (exists, test_exists, optional) in expected.items():
+            artifact = artifacts.get(key)
             if artifact is None:
-                problems.append("{0} is absent from artifacts".format(path))
+                problems.append("{0}/{1} is absent from artifacts".format(*key))
                 continue
             if artifact.get("exists") is not exists:
-                problems.append("{0} exists is {1}".format(path, artifact.get("exists")))
+                problems.append(
+                    "{0}/{1} exists is {2}".format(
+                        key[0], key[1], artifact.get("exists")
+                    )
+                )
             if artifact.get("testExists") is not test_exists:
                 problems.append(
-                    "{0} testExists is {1}".format(path, artifact.get("testExists"))
+                    "{0}/{1} testExists is {2}".format(
+                        key[0], key[1], artifact.get("testExists")
+                    )
+                )
+            if artifact.get("optional") is not optional:
+                problems.append(
+                    "{0}/{1} optional is {2}".format(
+                        key[0], key[1], artifact.get("optional")
+                    )
+                )
+            if artifact.get("path") != declared[key]["path"]:
+                problems.append(
+                    "{0}/{1} carries path {2}".format(
+                        key[0], key[1], artifact.get("path")
+                    )
                 )
         if any(item.get("kind") == "policy" and item.get("exists") for item in document["artifacts"]):
             problems.append("a planned but absent policy is reported as existing")
@@ -339,6 +426,28 @@ def idx_04() -> Optional[str]:
         )
 
 
+def idx_05() -> Optional[str]:
+    with project(require_go=True) as root:
+        proc = _run("index-project.py", "--target", str(root))
+        if proc.returncode != 0:
+            return "index-project failed: " + _exit_detail(proc)
+        document = _json(proc, "index-project")
+        endpoint = next(
+            entry for entry in _planning()["kinds"] if entry["kind"] == "http-endpoint"
+        )
+        declared_roles = [role["role"] for role in endpoint["files"]]
+        rows = [
+            item
+            for item in document.get("artifacts", [])
+            if item.get("kind") == "http-endpoint"
+        ]
+        actual_roles = [item.get("role") for item in rows]
+        return expect(
+            actual_roles == declared_roles,
+            "expected one row per role {0}, got {1}".format(declared_roles, actual_roles),
+        )
+
+
 def ex_01() -> Optional[str]:
     with project() as root:
         proc = _run("find-examples.py", "--target", str(root), "--kind", "http-endpoint")
@@ -350,7 +459,8 @@ def ex_01() -> Optional[str]:
         matches = [
             item
             for item in results
-            if item.get("path", "").endswith("router.go")
+            if item.get("role") == "router"
+            and item.get("path", "").endswith("router.go")
             and '"/users"' in item.get("anchor", "")
             and "router.POST" in item.get("snippet", "")
         ]
@@ -373,6 +483,36 @@ def ex_03() -> Optional[str]:
             return "expected exit 0 for a known kind without instances; " + _exit_detail(proc)
         results = _json(proc, "find-examples")
         return expect(results == [], "expected [], got: " + repr(results)[:500])
+
+
+def ex_04() -> Optional[str]:
+    with project() as root:
+        proc = _run(
+            "find-examples.py",
+            "--target",
+            str(root),
+            "--kind",
+            "http-endpoint",
+            "--role",
+            "router",
+        )
+        if proc.returncode != 0:
+            return "find-examples --role failed: " + _exit_detail(proc)
+        results = _json(proc, "find-examples --role")
+        if not isinstance(results, list) or not results:
+            return "expected a non-empty router result list; got: " + repr(results)[:500]
+        problems = []
+        wrong_roles = [item.get("role") for item in results if item.get("role") != "router"]
+        if wrong_roles:
+            problems.append("non-router roles returned: " + ", ".join(map(str, wrong_roles)))
+        wrong_paths = [
+            item.get("path")
+            for item in results
+            if not item.get("path", "").endswith("router.go")
+        ]
+        if wrong_paths:
+            problems.append("non-router paths returned: " + ", ".join(map(str, wrong_paths)))
+        return expect(not problems, "; ".join(problems))
 
 
 def desc_01() -> Optional[str]:
@@ -404,6 +544,35 @@ def desc_02() -> Optional[str]:
         )
 
 
+def desc_03() -> Optional[str]:
+    with project() as root:
+        proc = _run(
+            "describe-kind.py", "--target", str(root), "--kind", "http-endpoint"
+        )
+        if proc.returncode != 0:
+            return "describe-kind --kind failed: " + _exit_detail(proc)
+        document = _json(proc, "describe-kind --kind")
+        endpoint = next(
+            entry for entry in _planning()["kinds"] if entry["kind"] == "http-endpoint"
+        )
+        declared = [
+            {
+                "role": role["role"],
+                "path": role["path"],
+                "testPath": role.get("testPath", ""),
+                "optional": bool(role.get("optional", False)),
+            }
+            for role in endpoint["files"]
+        ]
+        files = document.get("files")
+        if files != declared:
+            return "files is {0}, expected {1}".format(files, declared)
+        guideline_files = document.get("guidelineFiles", [])
+        if "guideline.md" not in guideline_files:
+            return "guidelineFiles does not carry guideline.md: " + repr(guideline_files)
+        return None
+
+
 RULES = (
     (
         "IDX-01",
@@ -417,6 +586,7 @@ RULES = (
     ),
     ("IDX-03", "exit 2 on a non-Go target", idx_03),
     ("IDX-04", "exit 5 when planning.json is missing", idx_04),
+    ("IDX-05", "index-project prints one artifact row per role", idx_05),
     (
         "EX-01",
         "find-examples returns the existing route registration site for http-endpoint",
@@ -424,10 +594,20 @@ RULES = (
     ),
     ("EX-02", "unknown kind exits 3", ex_02),
     ("EX-03", "a known kind with no instance exits 0 with []", ex_03),
+    (
+        "EX-04",
+        "find-examples --role router returns only router files",
+        ex_04,
+    ),
     ("DESC-01", "--list returns every kind with provided: true", desc_01),
     (
         "DESC-02",
         "a kind present in planning.json whose guideline file is absent exits 4",
         desc_02,
+    ),
+    (
+        "DESC-03",
+        "describe-kind --kind returns every declared role in files",
+        desc_03,
     ),
 )
