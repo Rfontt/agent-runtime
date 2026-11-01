@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "layers": [
+    "domain",
+    "application",
+    "adapters"
+  ],
+  "layerSkills": {
+    "domain": {
+      "role": "domain specialist - aggregate roots, domain events, value objects, repository ports",
+      "skills": [
+        "create-aggregate",
+        "test-domain"
+      ],
+      "waitsFor": []
+    },
+    "application": {
+      "role": "application specialist - command/query/event handlers",
+      "skills": [
+        "create-command-handler",
+        "test-application"
+      ],
+      "waitsFor": [
+        "domain"
+      ]
+    },
+    "adapters": {
+      "role": "adapter specialist - HTTP endpoints, downstream clients",
+      "skills": [
+        "http-create-endpoint",
+        "test-adapter",
+        "test-go-advanced"
+      ],
+      "waitsFor": [
+        "domain"
+      ]
+    }
+  },
+  "kinds": [
+    {
+      "kind": "aggregate",
+      "layer": "domain",
+      "path": "internal/domain/{slug}/{slug}.go",
+      "testPath": "internal/domain/{slug}/{slug}_test.go",
+      "guideline": "aggregate.md",
+      "description": "Immutable DDD aggregate root, its factory and domain errors"
+    },
+    {
+      "kind": "command-handler",
+      "layer": "application",
+      "path": "internal/application/{slug}/command/{name_snake}_handler.go",
+      "testPath": "internal/application/{slug}/command/{name_snake}_handler_test.go",
+      "guideline": "command-handler.md",
+      "description": "Command use case, its result and application orchestration"
+    },
+    {
+      "kind": "http-endpoint",
+      "layer": "adapters",
+      "path": "internal/adapters/http/{slug}_handler.go",
+      "testPath": "internal/adapters/http/{slug}_handler_test.go",
+      "guideline": "http-endpoint.md",
+      "description": "Gin HTTP handler, request and response DTOs, error mapping and route registration"
+    },
+    {
+      "kind": "domain-test",
+      "layer": "domain",
+      "path": "internal/domain/{slug}/{slug}_test.go",
+      "testPath": "internal/domain/{slug}/{slug}_test.go",
+      "guideline": "domain-test.md",
+      "description": "Aggregate tests with fixed fixtures and no doubles"
+    },
+    {
+      "kind": "application-test",
+      "layer": "application",
+      "path": "internal/application/{slug}/command/{name_snake}_handler_test.go",
+      "testPath": "internal/application/{slug}/command/{name_snake}_handler_test.go",
+      "guideline": "application-test.md",
+      "description": "Command handler tests with real aggregates and doubled ports"
+    },
+    {
+      "kind": "adapter-test",
+      "layer": "adapters",
+      "path": "internal/adapters/http/{slug}_handler_test.go",
+      "testPath": "internal/adapters/http/{slug}_handler_test.go",
+      "guideline": "adapter-test.md",
+      "description": "Adapter integration tests with real adapters and isolated infrastructure"
+    }
+  ],
+  "mirrorSkip": [
+    ".git",
+    "node_modules",
+    ".agent-runtime"
+  ],
+  "verification": {
+    "format": [
+      "gofmt",
+      "-l"
+    ],
+    "build": [
+      "go",
+      "build",
+      "./..."
+    ],
+    "test": [
+      "go",
+      "test",
+      "./..."
+    ]
+  },
+  "limits": {
+    "filesRead": 25,
+    "alternatives": 2
+  }
+}
