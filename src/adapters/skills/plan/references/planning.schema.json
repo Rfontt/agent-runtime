@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "planning.schema.json",
+  "title": ".agent-runtime/planning.json — how a governed project is laid out",
+  "description": "The layout knowledge the planner reads: layers, the default team, and one entry per artifact kind (where it lives, its test path, its guideline). It lives at .agent-runtime/planning.json inside the governed project, is seeded by setup-guidelines from the runtime defaults, and is the single source: the planner never hardcodes a path and never reads a per-project variant from anywhere else. One kind ↔ one path pattern ↔ one guideline.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "layers", "layerSkills", "kinds", "mirrorSkip", "verification", "limits"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "layers": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "In order; a task may only carry one of these."
+    },
+    "layerSkills": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "The default team per layer. Keyed by layer name; the planner emits team[] from it and may only name agents that appear here.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "skills", "waitsFor"],
+        "properties": {
+          "role": { "type": "string", "minLength": 1 },
+          "skills": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "waitsFor": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "kinds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "layer", "path", "guideline"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,31}$",
+            "description": "Lowercase kebab. The same name as .agent-runtime/guidelines/<kind>.md."
+          },
+          "layer": { "type": "string", "minLength": 1 },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Path pattern. Placeholders: {slug} kebab, {name} PascalCase, {name_snake} snake_case."
+          },
+          "testPath": { "type": "string", "minLength": 1 },
+          "guideline": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,31}\\.md$",
+            "description": "File name under .agent-runtime/guidelines. A kind whose file is absent is a hard failure at plan time."
+          },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "mirrorSkip": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Never copied into the dry-run mirror: .git, node_modules, .agent-runtime."
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "build", "test"],
+      "description": "Argv arrays, run in target.root and in the mirror.",
+      "properties": {
+        "format": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "build": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "test": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["filesRead", "alternatives"],
+      "properties": {
+        "filesRead": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many files the planner may open before it must report the cap instead of reading more."
+        },
+        "alternatives": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2
+        }
+      }
+    }
+  }
+}
