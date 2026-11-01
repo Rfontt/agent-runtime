@@ -1,4 +1,4 @@
-"""Deterministic grill rules: triggers, gate, question selection, answer validation and team derivation.
+"""Deterministic grill rules: triggers, gate, question selection and answer validation.
 
 Every script of this skill (and the eval) reads its rules from here, so the behaviour
 lives in one place and `references/grill.json` stays the single source of truth.
@@ -9,14 +9,13 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = SKILL_ROOT / "references" / "grill.json"
-SCHEMA_PATH = SKILL_ROOT / "references" / "grill-result-v1.schema.json"
+SCHEMA_PATH = SKILL_ROOT / "references" / "grill-result-v2.schema.json"
 FIXTURES_PATH = SKILL_ROOT / "references" / "fixtures"
 
-LAYERS = ("domain", "application", "adapters")
 STRUCTURED = "structured"
 FREE_TEXT = "free_text"
 READABLE_STATE = "AWAITING_APPROVAL"
@@ -115,18 +114,6 @@ def gate(prompt: str, config: dict) -> dict:
         "reason": "triggers" if triggers else "no_triggers",
         "skippedBy": None,
     }
-
-
-def trigger_layers(triggers: Sequence[str], config: dict) -> List[str]:
-    layers = []
-    provided = set(triggers)
-    for trigger in config["triggers"]:
-        if trigger["term"] not in provided:
-            continue
-        for layer in trigger["layers"]:
-            if layer not in layers:
-                layers.append(layer)
-    return layers
 
 
 def validate_error_catalog(entries) -> List[str]:
@@ -260,38 +247,6 @@ def build_answers_list(answers: dict, config: dict) -> List[dict]:
             }
         )
     return collected
-
-
-def build_team(answers: dict, triggers: Sequence[str], config: dict) -> Tuple[List[dict], bool]:
-    implied = trigger_layers(triggers, config)
-    selected = []
-    for layer in LAYERS:
-        if layer not in config["layer_skills"]:
-            continue
-        answered = answers.get("touches_" + layer)
-        if answered == "yes":
-            selected.append(layer)
-        elif answered == "no":
-            continue
-        elif layer in implied:
-            selected.append(layer)
-
-    fallback = not selected
-    if fallback:
-        selected = [layer for layer in LAYERS if layer in config["layer_skills"]]
-
-    team = []
-    for layer in selected:
-        skill = config["layer_skills"][layer]
-        team.append(
-            {
-                "agent": layer,
-                "layer": layer,
-                "skills": list(skill["skills"]),
-                "waits_for": [dependency for dependency in skill["waits_for"] if dependency in selected],
-            }
-        )
-    return team, fallback
 
 
 def result_is_readable(state: str, result) -> bool:

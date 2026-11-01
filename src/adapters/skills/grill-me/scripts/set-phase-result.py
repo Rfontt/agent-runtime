@@ -1,7 +1,7 @@
 """Persist the grill result on the GRILLING phase through the MCP server.
 
 The result is read from --file or stdin, validated against
-references/grill-result-v1.schema.json and checked against the phase and workflow
+references/grill-result-v2.schema.json and checked against the phase and workflow
 ids passed on the command line, so a result can never land on the wrong phase.
 """
 

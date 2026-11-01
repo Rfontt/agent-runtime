@@ -92,18 +92,29 @@ Exit codes: `0` contract printed, `2` invalid answers (every violation is printe
 take them back to the user), `3` the contract itself is broken (a bug in the skill, not
 in the answers).
 
-The contract contains `schemaVersion: 1`, `workflowId`, `phaseId`, the answered
-questions in configuration order, the `team`, the `errorCatalog`, the `isolation` rule
-and `createdAt`. Rules applied:
+The contract contains `schemaVersion: 2`, `workflowId`, `phaseId`, the answered
+questions in configuration order, `artifacts`, the `errorCatalog`, the `isolation` rule,
+`createdAt` and `revision: 1`. The planner emits `artifacts: []`; the next step fills
+them. The `team` is not part of the contract — the `plan` skill builds it from the
+artifacts. Rules applied:
 
-- **team** — a layer enters when its `touches_<layer>` answer is `yes`, or when a trigger
-  maps to that layer and the question was not answered. `waits_for` is pruned to the
-  selected layers; when nothing is selected the full team is kept and a warning is
-  printed to stderr.
 - **errorCatalog** — when an endpoint is in scope (`endpoint` or `downstream` trigger,
   or `command_side=with_endpoint`) the `endpoint_errors` answer is mandatory and becomes
   the catalog; otherwise the catalog is empty and answering `endpoint_errors` is an
   error.
+
+### 4b. Name the artifacts
+
+```bash
+python3 .agents/skills/grill-me/scripts/add-artifacts.py --file contract.json --artifacts '[{"kind":"aggregate","name":"Product","slug":"product"}]'
+```
+
+Decide each artifact from the answers: `kind`, `name` (PascalCase), `slug` (the
+kebab-case of the name), plus `route` and `method` for `http_endpoint`. Read the names
+back to the user at the approval gate — they are what the change will create. Exit code
+2 rejects a slug that does not derive from the name, a duplicated name, or an
+`http_endpoint` without `route` and `method`. The merged contract goes to stdout, or to
+`--out`.
 
 ### 5. Persist the result (the phase moves to AWAITING_APPROVAL)
 
@@ -111,7 +122,7 @@ and `createdAt`. Rules applied:
 python3 .agents/skills/grill-me/scripts/set-phase-result.py <phaseId> <workflowId> --file result.json
 ```
 
-Validates the contract against `references/grill-result-v1.schema.json`, refuses a result
+Validates the contract against `references/grill-result-v2.schema.json`, refuses a result
 whose `workflowId`/`phaseId` differ from the arguments, then calls `phase.setResult`.
 
 The runtime writes the payload **and** moves the phase to `AWAITING_APPROVAL` in the same
@@ -124,9 +135,9 @@ file.
 
 ### 6. Human approval (gate)
 
-The contract is not executable before the user approves it. Present the summary — team
-with `waits_for`, error catalog, isolation rule — and ask for a decision. Never approve
-on the user's behalf.
+The contract is not executable before the user approves it. Present the summary —
+artifacts (kind, name, route/method), error catalog, isolation rule — and ask for a
+decision. Never approve on the user's behalf.
 
 Approve:
 
@@ -173,14 +184,14 @@ python3 .agents/skills/grill-me/scripts/eval.py
 ```
 
 The runner is thin: the rules live in `.agents/skills/grill-me/evals/`, one module per
-family (`contract_rules`, `answer_rules`, `team_rules`, `trigger_rules`,
+family (`contract_rules`, `artifact_rules`, `answer_rules`, `trigger_rules`,
 `question_rules`, `integration_rules`), and each module exports its own `RULES` tuple.
 Adding a rule edits one family file, never the runner.
 
-It runs the contract and rule checks (gate, triggers, question selection, team derivation,
-answer validation, state gate) plus two end-to-end checks against the real runtime
-(`workflow.create` → `phase.setResult` → `phase.approve` → `phase.create`, and the
-`phase.reject` path) in a temporary workspace. Exit code 1 when any rule fails; the JSON
+It runs the contract and rule checks (gate, triggers, question selection, artifact
+naming, answer validation, state gate) plus two end-to-end checks against the real
+runtime (`workflow.create` → `phase.setResult` → `phase.approve` → `phase.create`, and
+the `phase.reject` path) in a temporary workspace. Exit code 1 when any rule fails; the JSON
 output follows the skill family format `{results, passed, failed, total}`.
 
 ## Constraints
@@ -191,13 +202,13 @@ output follows the skill family format `{results, passed, failed, total}`.
 - The user decides whether the contract is approved — not the model.
 - `grill.json` is the only place where keywords, questions, layers and skills are
   defined. Edit it, never a script, to change the grilling behaviour.
-- `team[].skills[]` must use real catalog names from `src/adapters/skills/`:
-  `create-aggregate`, `create-command-handler`, `http-create-endpoint`, `test-domain`,
-  `test-application`, `test-adapter`, `test-go-advanced`. The schema rejects any other
-  value.
+- `artifacts[].name` is PascalCase and `artifacts[].slug` the kebab-case of that name;
+  `http_endpoint` artifacts also carry `route` and `method`. `add-artifacts.py` and the
+  schema reject anything else. The user approves these names at the gate — never invent
+  them after approval.
 - grill-me is stack-agnostic; the catalog skills are not. They scaffold Go projects
   (`internal/domain/...`, `go build`, `go vet`), so a workflow dispatched by this skill
   targets a Go codebase, not this TypeScript repository.
-- Consumers read the contract only when `schemaVersion === 1` and the phase is
+- Consumers read the contract only when `schemaVersion === 2` and the phase is
   `AWAITING_APPROVAL` with a non-null `result`. `APPROVED` means the contract was accepted
   and the workflow moved on.

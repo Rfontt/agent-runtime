@@ -1,8 +1,9 @@
 """Build the grill result contract from the collected answers.
 
 Reads the answers file, validates every answer against references/grill.json,
-derives the team from the answers (with the triggers as fallback) and prints the
-result, validating it against references/grill-result-v1.schema.json before exiting.
+builds the v2 contract with an empty artifacts list (filled by add-artifacts.py and
+confirmed by the user at the gate) and prints the result, validating it against
+references/grill-result-v2.schema.json before exiting.
 Exit codes: 0 ok, 2 invalid input, 3 the built result violates the contract.
 """
 
@@ -19,7 +20,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from grill_result import validate_result
 from grill_rules import (
     build_answers_list,
-    build_team,
     load_config,
     validate_answers,
     validate_cross_field,
@@ -36,19 +36,16 @@ def parse_args() -> argparse.Namespace:
 
 
 def build_grill_result(workflow_id: str, phase_id: str, answers: dict, triggers: list, config: dict) -> dict:
-    team, fallback = build_team(answers, triggers, config)
-    if fallback:
-        print("warning: no layer selected by the answers or triggers, keeping the full team", file=sys.stderr)
-
     return {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "workflowId": workflow_id,
         "phaseId": phase_id,
         "answers": build_answers_list(answers, config),
-        "team": team,
+        "artifacts": [],
         "errorCatalog": answers.get("endpoint_errors", []),
         "isolation": config["isolation"].strip(),
         "createdAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "revision": 1,
     }
 
 
@@ -71,7 +68,7 @@ def main() -> None:
 
     result = build_grill_result(args.workflowId, args.phaseId, answers, triggers, config)
 
-    contract_errors = validate_result(result)
+    contract_errors = validate_result(result, skip_paths=("root.artifacts",))
     if contract_errors:
         for error in contract_errors:
             print("contract violation: " + error, file=sys.stderr)
