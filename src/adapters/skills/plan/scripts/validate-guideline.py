@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Validate governed artifact guidelines against the planning layout."""
+"""Validate the guideline tree of a governed project.
+
+A kind is a directory, `.agent-runtime/guidelines/<layer>/<kind>/`, holding an entry file plus one
+file per concern (shape, rules, anti-patterns, test shape) and at least one example. The planner
+reads the entry first and then only the files it needs, so a missing or misplaced concern is a hard
+failure now rather than a surprise at plan time.
+
+Output is `path: line: message` or `path: message`; exit 1 when there is any violation, 0 when clean.
+"""
 
 from __future__ import annotations
 
@@ -8,38 +16,37 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Iterable, Optional, Sequence
+from typing import Iterable, List, Optional, Sequence, Set, Tuple
 
 ROOT = Path(__file__).resolve().parents[5]
-REQUIRED_SECTIONS = (
-    "When to use",
-    "Where it lives",
-    "Shape",
-    "Rules",
-    "Example",
-    "Anti-patterns",
-    "Test shape",
-)
-RULE_TOKEN = re.compile(r"(?<![A-Za-z0-9-])RULE-[A-Za-z0-9-]+")
+REQUIRED_FILES = ("guideline.md", "template.md", "rules.md", "anti-patterns.md", "test-shape.md")
+ENTRY_HEADINGS = ("## When to use", "## Where it lives", "## Contents")
+MAX_ENTRY_LINES = 40
+RULE_LINE = re.compile(r"^\s*-\s+(RULE-[A-Z0-9-]+-\d{2})\b")
+STATEMENT = re.compile(r"^\s*(?:return|if|for|switch|select|defer|go|panic)\b|:=")
 PATH_TOKEN = re.compile(
-    r"(?<![\w./-])((?:[\w.{}<>-]+/)+[\w.{}<>-]+\.(?:go|md|json|sql|ya?ml|tmpl))(?![\w.-])"
+    r"(?<![\w./-])((?:[\w.{}<>-]+/)+[\w.{}<>-]+\.(?:go|md|json|sql|ya?ml|tmpl))(?![w.-])"
 )
-HEADING = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t]*$", re.MULTILINE)
-SECTION = re.compile(r"^##[ \t]+(.+?)[ \t]*$", re.MULTILINE)
+PLACEHOLDERS = {
+    "{slug}": r"[a-z0-9]+(?:-[a-z0-9]+)*",
+    "{name_snake}": r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*",
+    "{name}": r"[A-Z][A-Za-z0-9]*",
+}
 
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("guidelines", nargs="*", help="Guideline files to check")
-    parser.add_argument(
-        "--target",
-        default=str(ROOT),
-        help="Governed project root (default: this repository root)",
-    )
+    parser.add_argument("guidelines", nargs="*", help="Kind directories to check (default: from planning.json)")
+    parser.add_argument("--target", default=str(ROOT), help="Governed project root (default: this repository)")
     return parser.parse_args(argv)
 
 
-def read_planning(target: Path) -> tuple[Optional[dict], list[str]]:
+def path_regex(pattern: str) -> "re.Pattern[str]":
+    parts = re.split(r"(\{slug\}|\{name_snake\}|\{name\})", pattern)
+    return re.compile("".join(PLACEHOLDERS.get(part, re.escape(part)) for part in parts))
+
+
+def read_planning(target: Path) -> Tuple[Optional[dict], List[str]]:
     path = target / ".agent-runtime" / "planning.json"
     if not path.is_file():
         return None, [f"{path}: missing planning.json"]
@@ -49,8 +56,8 @@ def read_planning(target: Path) -> tuple[Optional[dict], list[str]]:
         return None, [f"{path}: invalid planning.json: {error}"]
     if not isinstance(planning, dict) or not isinstance(planning.get("kinds"), list):
         return None, [f"{path}: planning.json must contain a kinds array"]
-    violations = []
-    seen = set()
+    violations: List[str] = []
+    seen: Set[str] = set()
     for index, entry in enumerate(planning["kinds"]):
         if not isinstance(entry, dict):
             violations.append(f"{path}: kinds[{index}] must be an object")
@@ -63,226 +70,146 @@ def read_planning(target: Path) -> tuple[Optional[dict], list[str]]:
         if kind in seen:
             violations.append(f"{path}: duplicate kind {kind}")
         seen.add(kind)
-        if entry["guideline"] != f"{kind}.md":
-            violations.append(f"{path}: kind {kind} must name {kind}.md as its guideline")
+        expected = f"{entry['layer']}/{kind}"
+        if entry["guideline"] != expected:
+            violations.append(
+                f"{path}: kind {kind} must name {expected!r} as its guideline, got {entry['guideline']!r}"
+            )
     return planning, violations
 
 
-def section_content(text: str) -> tuple[dict[str, str], list[str]]:
-    matches = list(SECTION.finditer(text))
-    sections = {}
-    duplicates = []
-    for index, match in enumerate(matches):
-        name = match.group(1).strip()
-        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-        if name in sections:
-            duplicates.append(name)
-        sections[name] = text[match.end():end]
-    return sections, duplicates
+def body_lines(text: str) -> List[str]:
+    """A template carries signatures, never statements.
 
-
-def first_heading(text: str) -> Optional[str]:
-    match = HEADING.search(text)
-    if match is None or len(match.group(1)) != 1:
-        return None
-    return match.group(2).strip()
-
-
-def fenced_blocks(content: str) -> list[tuple[str, str]]:
-    blocks = []
-    language = ""
-    code = []
-    active = False
-    for line in content.splitlines():
+    The whole file is scanned, fences included, because a body pasted outside a fence is still a body.
+    """
+    problems: List[str] = []
+    lines = [line for line in text.splitlines() if not line.strip().startswith("```")]
+    for index, line in enumerate(lines):
         stripped = line.strip()
-        if stripped.startswith("```"):
-            if active:
-                blocks.append((language, "\n".join(code)))
-                code = []
-                active = False
-            else:
-                language = stripped[3:].strip()
-                active = True
+        if not stripped or stripped.startswith(("#", "//", "/*", "*", "-", "|")):
             continue
-        if active:
-            code.append(line)
-    if active:
-        blocks.append((language, "\n".join(code)))
-    return blocks
+        if STATEMENT.search(stripped):
+            problems.append(stripped)
+            continue
+        if stripped.startswith("func "):
+            following = next((item.strip() for item in lines[index + 1:] if item.strip()), "")
+            signature = re.sub(r"\{[A-Za-z_][A-Za-z0-9_]*\}", "", stripped)
+            if "{" in signature or following == "{":
+                problems.append(stripped)
+    return problems
 
 
-def shape_body_lines(content: str) -> list[str]:
-    violations = []
-    for language, block in fenced_blocks(content):
-        if language and language not in {"go", "golang"}:
+def check_kind(directory: Path, kind: str, layouts: Sequence[str]) -> List[str]:
+    violations: List[str] = []
+    if not directory.is_dir():
+        return [f"{directory}: missing kind directory"]
+
+    for name in REQUIRED_FILES:
+        candidate = directory / name
+        if not candidate.is_file():
+            violations.append(f"{candidate}: missing required file")
+    if violations:
+        return violations
+
+    examples_dir = directory / "examples"
+    examples = [path for path in sorted(examples_dir.glob("*")) if path.is_file()] if examples_dir.is_dir() else []
+    if not examples:
+        violations.append(f"{examples_dir}: missing an example file")
+
+    entry_path = directory / "guideline.md"
+    entry = entry_path.read_text(encoding="utf-8")
+    lines = entry.splitlines()
+    if not lines or lines[0].strip() != f"# {kind}":
+        violations.append(f"{entry_path}:1: first heading must be '# {kind}'")
+    for heading in ENTRY_HEADINGS:
+        if heading not in entry:
+            violations.append(f"{entry_path}: missing {heading}")
+    if len(lines) > MAX_ENTRY_LINES:
+        violations.append(f"{entry_path}: entry must stay under {MAX_ENTRY_LINES} lines, has {len(lines)}")
+
+    listed = set(re.findall(r"`([^`]+)`", entry))
+    for sibling in list(REQUIRED_FILES[1:]) + [f"examples/{example.name}" for example in examples]:
+        if sibling not in listed:
+            violations.append(f"{entry_path}: {sibling} is not listed under Contents")
+    for item in sorted(listed):
+        if item in REQUIRED_FILES or item.startswith("examples/"):
+            if not (directory / item).is_file():
+                violations.append(f"{entry_path}: lists {item}, which does not exist")
+
+    template_path = directory / "template.md"
+    for body in body_lines(template_path.read_text(encoding="utf-8")):
+        violations.append(f"{template_path}: [GDL-BODY-01] template carries a body: {body[:70]}")
+
+    rules_path = directory / "rules.md"
+    prefix = f"RULE-{kind.upper()}-"
+    seen: Set[str] = set()
+    for number, line in enumerate(rules_path.read_text(encoding="utf-8").splitlines(), start=1):
+        match = RULE_LINE.match(line)
+        if match is None:
             continue
-        lines = block.splitlines()
-        for index, line in enumerate(lines):
-            stripped = line.strip()
-            if not stripped:
-                continue
-            if re.match(r"^func\b", stripped):
-                next_line = next((item.strip() for item in lines[index + 1:] if item.strip()), "")
-                signature = re.sub(r"\{[A-Za-z_][A-Za-z0-9_]*\}", "", stripped)
-                if "{" in signature or next_line == "{":
-                    violations.append(stripped)
+        rule_id = match.group(1)
+        if not rule_id.startswith(prefix) or re.fullmatch(r"\d{2}", rule_id[len(prefix):]) is None:
+            violations.append(f"{rules_path}:{number}: [GDL-RULE-01] malformed rule id {rule_id}; expected {prefix}NN")
+        if rule_id in seen:
+            violations.append(f"{rules_path}:{number}: [GDL-RULE-01] duplicate rule id {rule_id}")
+        seen.add(rule_id)
+    if not seen:
+        violations.append(f"{rules_path}: [GDL-RULE-01] no {prefix}NN rule found")
+
+    literals = {item for item in layouts if item}
+    patterns = [path_regex(item) for item in literals]
+    for document in sorted(directory.rglob("*.md")):
+        for number, line in enumerate(document.read_text(encoding="utf-8").splitlines(), start=1):
+            for mention in PATH_TOKEN.findall(line):
+                if not mention.startswith(("internal/", "cmd/", "pkg/")):
                     continue
-            if re.match(r"^(return|if|for|switch|select|defer|go|panic)\b", stripped):
-                violations.append(stripped)
-                continue
-            if ":=" in stripped:
-                violations.append(stripped)
+                if mention in literals or any(pattern.fullmatch(mention) for pattern in patterns):
+                    continue
+                violations.append(f"{document}:{number}: [GDL-PATH-01] path {mention} is not in the layout")
     return violations
 
 
-def expected_rule_prefix(kind: str) -> str:
-    return f"RULE-{kind.upper()}-"
-
-
-def rule_violations(text: str, kind: str) -> list[str]:
-    violations = []
-    seen = set()
-    prefix = expected_rule_prefix(kind)
-    tokens = RULE_TOKEN.findall(text)
-    if not tokens:
-        violations.append(f"missing a rule id with prefix {prefix}")
-    for token in tokens:
-        suffix = token[len(prefix):] if token.startswith(prefix) else ""
-        if not token.startswith(prefix) or re.fullmatch(r"\d{2}", suffix) is None:
-            violations.append(f"malformed rule id {token}; expected {prefix}NN")
-        if token in seen:
-            violations.append(f"duplicate rule id {token}")
-        seen.add(token)
-    return violations
-
-
-def path_regex(pattern: str) -> re.Pattern[str]:
-    placeholders = {
-        "{slug}": r"[a-z0-9]+(?:-[a-z0-9]+)*",
-        "{name_snake}": r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*",
-        "{name}": r"[A-Z][A-Za-z0-9]*",
-    }
-    parts = re.split(r"(\{slug\}|\{name_snake\}|\{name\})", pattern)
-    expression = []
-    for part in parts:
-        expression.append(placeholders.get(part, re.escape(part)))
-    return re.compile("".join(expression))
-
-
-def named_paths(text: str) -> set[str]:
-    return {match.group(1) for match in PATH_TOKEN.finditer(text)}
-
-
-def path_violations(text: str, planning: dict) -> list[str]:
-    paths = []
-    for entry in planning.get("kinds", []):
-        if isinstance(entry, dict) and isinstance(entry.get("path"), str):
-            paths.append(entry["path"])
-    layouts = planning.get("paths", [])
-    if isinstance(layouts, list):
-        for entry in layouts:
-            if isinstance(entry, dict) and isinstance(entry.get("path"), str):
-                paths.append(entry["path"])
-            elif isinstance(entry, str):
-                paths.append(entry)
-    patterns = [(path, path_regex(path)) for path in paths]
-    violations = []
-    for named in sorted(named_paths(text)):
-        if any(named == pattern or regex.fullmatch(named) for pattern, regex in patterns):
-            continue
-        violations.append(named)
-    return violations
-
-
-def validate_document(
-    path: Path,
-    text: str,
-    planning: Optional[dict],
-) -> list[str]:
-    kind = path.stem
-    violations = []
-    heading = first_heading(text)
-    if heading != kind:
-        violations.append(
-            f"[GDL-KIND-01] first heading is {heading!r}, want '# {kind}'"
-        )
-    sections, duplicates = section_content(text)
-    for name in REQUIRED_SECTIONS:
-        if name not in sections:
-            violations.append(f"[GDL-SECTION-01] missing ## {name}")
-    for name in sorted(set(duplicates)):
-        violations.append(f"[GDL-SECTION-01] duplicate ## {name}")
-    if "Shape" in sections:
-        for body in shape_body_lines(sections["Shape"]):
-            violations.append(f"[GDL-BODY-01] Shape contains a body: {body}")
-    for violation in rule_violations(text, kind):
-        violations.append(f"[GDL-RULE-01] {violation}")
-    if "Example" in sections:
-        examples = fenced_blocks(sections["Example"])
-        if len(examples) != 1:
-            violations.append(
-                f"[GDL-EXAMPLE-01] Example must contain exactly one fenced file, found {len(examples)}"
-            )
-        else:
-            language, code = examples[0]
-            if language != "go" or not code.lstrip().startswith("package "):
-                violations.append("[GDL-EXAMPLE-01] Example must be a complete Go file")
+def validate_target(target: Path, selected: Iterable[str] = ()) -> List[str]:
+    planning, violations = read_planning(target)
     if planning is None:
         return violations
-    kinds = {
-        entry.get("kind"): entry
-        for entry in planning.get("kinds", [])
-        if isinstance(entry, dict) and entry.get("kind")
-    }
-    if kind not in kinds:
-        violations.append(f"[GDL-KIND-01] kind {kind} is absent from planning.json")
-    else:
-        guideline = kinds[kind].get("guideline")
-        if guideline != path.name:
-            violations.append(
-                f"[GDL-KIND-01] planning.json maps {kind} to {guideline!r}, want {path.name!r}"
-            )
-    for named in path_violations(text, planning):
-        violations.append(
-            f"[GDL-PATH-01] path {named} does not match a kinds[].path pattern"
-        )
-    return violations
 
+    guidelines_root = target / ".agent-runtime" / "guidelines"
+    layouts: List[str] = []
+    for entry in planning.get("kinds", []):
+        if not isinstance(entry, dict):
+            continue
+        for key in ("path", "testPath"):
+            if isinstance(entry.get(key), str):
+                layouts.append(entry[key])
 
-def guideline_paths(target: Path, selected: Iterable[str]) -> list[Path]:
     chosen = list(selected)
     if chosen:
-        return [Path(item).resolve() for item in chosen]
-    return sorted((target / ".agent-runtime" / "guidelines").glob("*.md"))
-
-
-def validate_target(target: Path, selected: Iterable[str] = ()) -> list[str]:
-    planning, violations = read_planning(target)
-    paths = guideline_paths(target, selected)
-    if not paths:
-        violations.append(f"{target}: no guidelines found")
-    for path in paths:
-        try:
-            text = path.read_text(encoding="utf-8")
-        except OSError as error:
-            violations.append(f"{path}: cannot read guideline: {error}")
-            continue
-        for message in validate_document(path, text, planning):
-            violations.append(f"{path}: {message}")
-    if planning is not None:
+        directories = [Path(item).resolve() for item in chosen]
+        entries = [(directory.name, directory) for directory in directories]
+    else:
+        entries = []
         for entry in planning.get("kinds", []):
-            if not isinstance(entry, dict) or not entry.get("kind"):
+            if not isinstance(entry, dict) or not entry.get("guideline"):
                 continue
-            guideline = target / ".agent-runtime" / "guidelines" / f"{entry['kind']}.md"
-            if not guideline.is_file():
-                violations.append(f"{guideline}: missing guideline for kind {entry['kind']}")
+            entries.append((entry["kind"], guidelines_root / entry["guideline"]))
+
+    if not entries:
+        violations.append(f"{guidelines_root}: no kinds to check")
+    for kind, directory in entries:
+        violations.extend(check_kind(directory, kind, layouts))
+
+    known = {entry.get("guideline") for entry in planning.get("kinds", []) if isinstance(entry, dict)}
+    for directory in sorted(guidelines_root.glob("*/*")):
+        if directory.is_dir() and directory.relative_to(guidelines_root).as_posix() not in known:
+            violations.append(f"{directory}: directory does not match any kind in planning.json")
     return violations
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parse_args(argv)
-    target = Path(args.target).resolve()
-    violations = validate_target(target, args.guidelines)
+    violations = validate_target(Path(args.target).resolve(), args.guidelines)
     for violation in violations:
         print(violation)
     return 1 if violations else 0

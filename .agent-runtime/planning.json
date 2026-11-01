@@ -42,7 +42,7 @@
       "layer": "domain",
       "path": "internal/domain/{slug}/{slug}.go",
       "testPath": "internal/domain/{slug}/{slug}_test.go",
-      "guideline": "aggregate.md",
+      "guideline": "domain/aggregate",
       "description": "Immutable DDD aggregate root, its factory and domain errors"
     },
     {
@@ -50,7 +50,7 @@
       "layer": "application",
       "path": "internal/application/{slug}/command/{name_snake}_command_handler.go",
       "testPath": "internal/application/{slug}/command/{name_snake}_command_handler_test.go",
-      "guideline": "command-handler.md",
+      "guideline": "application/command-handler",
       "description": "Command use case, its result and application orchestration"
     },
     {
@@ -58,7 +58,7 @@
       "layer": "adapters",
       "path": "internal/adapters/http/handler/{slug}_http_handler.go",
       "testPath": "internal/adapters/http/{slug}_http_handler_test.go",
-      "guideline": "http-endpoint.md",
+      "guideline": "adapters/http-endpoint",
       "description": "Gin HTTP handler, request and response DTOs, error mapping and route registration"
     },
     {
@@ -66,7 +66,7 @@
       "layer": "domain",
       "path": "internal/domain/{slug}/{slug}_test.go",
       "testPath": "internal/domain/{slug}/{slug}_test.go",
-      "guideline": "domain-test.md",
+      "guideline": "domain/domain-test",
       "description": "Aggregate tests with fixed fixtures and no doubles"
     },
     {
@@ -74,7 +74,7 @@
       "layer": "application",
       "path": "internal/application/{slug}/command/{name_snake}_command_handler_test.go",
       "testPath": "internal/application/{slug}/command/{name_snake}_command_handler_test.go",
-      "guideline": "application-test.md",
+      "guideline": "application/application-test",
       "description": "Command handler tests with real aggregates and doubled ports"
     },
     {
@@ -82,7 +82,7 @@
       "layer": "adapters",
       "path": "internal/adapters/http/{slug}_http_handler_test.go",
       "testPath": "internal/adapters/http/{slug}_http_handler_test.go",
-      "guideline": "adapter-test.md",
+      "guideline": "adapters/adapter-test",
       "description": "Adapter integration tests with real adapters and isolated infrastructure"
     }
   ],

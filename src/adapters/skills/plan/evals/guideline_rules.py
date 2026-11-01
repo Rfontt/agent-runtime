@@ -1,211 +1,175 @@
-"""Rules for governed guidelines, the planning layout, and guideline seeding."""
+"""Rules for the guideline tree.
+
+A kind is a directory: entry file, template, rules, anti-patterns, test shape, examples. These rules
+prove the tree is complete, the entry stays small, the template carries no body, the rules are well
+formed, the paths exist in the layout, and seeding reproduces the tree without overwriting anything.
+"""
 
 from __future__ import annotations
 
 import json
 import shutil
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 from typing import Optional
 
-from evals.harness import expect, load_module
+from .harness import expect
 
-EVALS_DIR = Path(__file__).resolve().parent
-SKILL_ROOT = EVALS_DIR.parent
-RUNTIME_ROOT = SKILL_ROOT.parents[3]
-GUIDELINES_DIR = RUNTIME_ROOT / ".agent-runtime" / "guidelines"
-PLANNING_PATH = RUNTIME_ROOT / ".agent-runtime" / "planning.json"
-SETUP_PATH = RUNTIME_ROOT / ".agent-runtime" / "setup-guidelines"
-VALIDATOR_PATH = SKILL_ROOT / "scripts" / "validate-guideline.py"
-
-
-def validator():
-    return load_module("validate-guideline.py", SKILL_ROOT / "scripts")
+SKILL_ROOT = Path(__file__).resolve().parent.parent
+CATALOG = SKILL_ROOT.parent.parent.parent.parent / ".agent-runtime"
+GUIDELINES = CATALOG / "guidelines"
+PLANNING = CATALOG / "planning.json"
+SETUP = CATALOG / "setup-guidelines"
+VALIDATOR = SKILL_ROOT / "scripts" / "validate-guideline.py"
+REQUIRED = ("guideline.md", "template.md", "rules.md", "anti-patterns.md", "test-shape.md")
 
 
-def guideline_paths() -> list[Path]:
-    return sorted(GUIDELINES_DIR.glob("*.md"))
+def planning() -> dict:
+    return json.loads(PLANNING.read_text(encoding="utf-8"))
 
 
-def copy_catalog(target: Path) -> None:
-    destination = target / ".agent-runtime" / "guidelines"
-    destination.mkdir(parents=True)
-    for path in guideline_paths():
-        shutil.copy2(path, destination / path.name)
-    shutil.copy2(PLANNING_PATH, target / ".agent-runtime" / "planning.json")
+def kind_dirs() -> list[Path]:
+    return sorted(path for path in GUIDELINES.glob("*/*") if path.is_dir())
 
 
-def run_validator(target: Path) -> subprocess.CompletedProcess[str]:
+def copy_catalog(target: Path) -> Path:
+    (target / ".agent-runtime").mkdir(parents=True, exist_ok=True)
+    shutil.copytree(GUIDELINES, target / ".agent-runtime" / "guidelines")
+    shutil.copy2(PLANNING, target / ".agent-runtime" / "planning.json")
+    return target
+
+
+def run_validator(target: Path) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [sys.executable, str(VALIDATOR_PATH), "--target", str(target)],
+        ["python3", str(VALIDATOR), "--target", str(target)],
         capture_output=True,
         text=True,
         check=False,
     )
 
 
-def sections_present() -> Optional[str]:
-    module = validator()
+def tree_is_complete() -> Optional[str]:
     failures = []
-    for path in guideline_paths():
-        sections, _ = module.section_content(path.read_text(encoding="utf-8"))
-        missing = [name for name in module.REQUIRED_SECTIONS if name not in sections]
+    for directory in kind_dirs():
+        missing = [name for name in REQUIRED if not (directory / name).is_file()]
         if missing:
-            failures.append(f"{path.name}: missing {', '.join(missing)}")
+            failures.append(f"{directory.name}: missing {missing}")
+        examples = [path for path in (directory / "examples").glob("*") if path.is_file()]
+        if not examples:
+            failures.append(f"{directory.name}: no example")
     return expect(not failures, "; ".join(failures))
 
 
-def rule_ids_valid_and_unique() -> Optional[str]:
-    module = validator()
+def rule_ids_are_well_formed() -> Optional[str]:
     failures = []
-    for path in guideline_paths():
-        kind = path.stem
-        prefix = module.expected_rule_prefix(kind)
-        tokens = module.RULE_TOKEN.findall(path.read_text(encoding="utf-8"))
-        if not tokens:
-            failures.append(f"{path.name}: no rule ids")
-        seen = set()
-        for token in tokens:
-            suffix = token[len(prefix):] if token.startswith(prefix) else ""
-            if not token.startswith(prefix) or len(suffix) != 2 or not suffix.isdigit():
-                failures.append(f"{path.name}: malformed rule id {token}")
-            if token in seen:
-                failures.append(f"{path.name}: duplicate rule id {token}")
-            seen.add(token)
+    for directory in kind_dirs():
+        kind = directory.name
+        prefix = f"RULE-{kind.upper()}-"
+        text = (directory / "rules.md").read_text(encoding="utf-8")
+        ids = [line.split()[1] for line in text.splitlines() if line.strip().startswith("- RULE-")]
+        if not ids:
+            failures.append(f"{kind}: no rule")
+        if len(ids) != len(set(ids)):
+            failures.append(f"{kind}: duplicate rule id")
+        for rule_id in ids:
+            if not rule_id.startswith(prefix) or not rule_id[len(prefix):].isdigit():
+                failures.append(f"{kind}: {rule_id} is not {prefix}NN")
     return expect(not failures, "; ".join(failures))
 
 
-def body_fixture_rejected() -> Optional[str]:
+def template_body_is_rejected() -> Optional[str]:
     with tempfile.TemporaryDirectory() as directory:
-        target = Path(directory)
-        copy_catalog(target)
-        path = target / ".agent-runtime" / "guidelines" / "aggregate.md"
-        text = path.read_text(encoding="utf-8")
-        body = "func Broken() {\n\treturn\n}\n\n"
-        path.write_text(text.replace("```go\n", "```go\n" + body, 1), encoding="utf-8")
+        target = copy_catalog(Path(directory) / "project")
+        template = target / ".agent-runtime" / "guidelines" / "domain" / "aggregate" / "template.md"
+        template.write_text(template.read_text(encoding="utf-8") + "\n\tif err != nil {\n", encoding="utf-8")
         completed = run_validator(target)
         return expect(
             completed.returncode == 1 and "GDL-BODY-01" in completed.stdout,
-            f"returncode={completed.returncode}, stdout={completed.stdout.strip()}",
+            f"returncode={completed.returncode}, stdout={completed.stdout.strip()[:300]}",
         )
 
 
-def kinds_and_guidelines_mirror() -> Optional[str]:
-    try:
-        planning = json.loads(PLANNING_PATH.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        return f"cannot read planning.json: {error}"
-    entries = planning.get("kinds", [])
-    kinds = [entry.get("kind") for entry in entries if isinstance(entry, dict)]
-    expected = {f"{kind}.md" for kind in kinds if isinstance(kind, str)}
-    actual = {path.name for path in guideline_paths()}
-    failures = []
-    if len(kinds) != len(set(kinds)):
-        failures.append("planning.json has duplicate kinds")
-    if expected - actual:
-        failures.append(f"missing guidelines: {', '.join(sorted(expected - actual))}")
-    if actual - expected:
-        failures.append(f"orphan guidelines: {', '.join(sorted(actual - expected))}")
-    for entry in entries:
-        if not isinstance(entry, dict):
-            failures.append("planning.json has a non-object kind")
-            continue
-        if entry.get("guideline") != f"{entry.get('kind')}.md":
-            failures.append(f"{entry.get('kind')}: guideline does not match kind")
-    return expect(not failures, "; ".join(failures))
-
-
-def unknown_path_rejected() -> Optional[str]:
+def orphan_dir_is_rejected() -> Optional[str]:
     with tempfile.TemporaryDirectory() as directory:
-        target = Path(directory)
-        copy_catalog(target)
-        path = target / ".agent-runtime" / "guidelines" / "aggregate.md"
-        text = path.read_text(encoding="utf-8")
-        path.write_text(text + "\nLegacy location: internal/legacy/product.go\n", encoding="utf-8")
+        target = copy_catalog(Path(directory) / "project")
+        orphan = target / ".agent-runtime" / "guidelines" / "domain" / "invoice"
+        orphan.mkdir(parents=True)
+        (orphan / "guideline.md").write_text("# invoice\n", encoding="utf-8")
+        completed = run_validator(target)
+        return expect(
+            completed.returncode == 1 and "does not match any kind" in completed.stdout,
+            f"returncode={completed.returncode}, stdout={completed.stdout.strip()[:300]}",
+        )
+
+
+def unknown_path_is_rejected() -> Optional[str]:
+    with tempfile.TemporaryDirectory() as directory:
+        target = copy_catalog(Path(directory) / "project")
+        path = target / ".agent-runtime" / "guidelines" / "domain" / "aggregate" / "rules.md"
+        path.write_text(
+            path.read_text(encoding="utf-8") + "\n- RULE-AGGREGATE-99 Lives at `internal/legacy/product.go`.\n",
+            encoding="utf-8",
+        )
         completed = run_validator(target)
         return expect(
             completed.returncode == 1 and "GDL-PATH-01" in completed.stdout,
-            f"returncode={completed.returncode}, stdout={completed.stdout.strip()}",
+            f"returncode={completed.returncode}, stdout={completed.stdout.strip()[:300]}",
         )
 
 
-def snapshot(root: Path) -> dict[str, bytes]:
-    return {
-        str(path.relative_to(root)): path.read_bytes()
-        for path in sorted(root.rglob("*"))
-        if path.is_file()
-    }
+def entry_stays_small() -> Optional[str]:
+    with tempfile.TemporaryDirectory() as directory:
+        target = copy_catalog(Path(directory) / "project")
+        entry = target / ".agent-runtime" / "guidelines" / "domain" / "aggregate" / "guideline.md"
+        entry.write_text(entry.read_text(encoding="utf-8") + "".join(f"\nline {n}\n" for n in range(30)), encoding="utf-8")
+        completed = run_validator(target)
+        return expect(
+            completed.returncode == 1 and "under 40 lines" in completed.stdout,
+            f"returncode={completed.returncode}, stdout={completed.stdout.strip()[:300]}",
+        )
 
 
 def setup_is_idempotent() -> Optional[str]:
-    source_count = len(guideline_paths()) + 1
     with tempfile.TemporaryDirectory() as directory:
         target = Path(directory) / "project"
-        first = subprocess.run(
-            ["bash", str(SETUP_PATH), str(target)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        first = subprocess.run(["bash", str(SETUP), str(target)], capture_output=True, text=True, check=False)
         if first.returncode != 0:
             return f"first run failed: {first.stderr.strip()}"
-        before = snapshot(target)
-        second = subprocess.run(
-            ["bash", str(SETUP_PATH), str(target)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        after = snapshot(target)
-        second_created = [line for line in second.stdout.splitlines() if line.startswith("created ")]
-        first_created = [line for line in first.stdout.splitlines() if line.startswith("created ")]
-        return expect(
-            second.returncode == 0
-            and len(first_created) == source_count
-            and len(before) == source_count
-            and not second_created
-            and before == after,
-            "second run created files or the first run was incomplete",
-        )
+        before = sorted(str(path.relative_to(target)) for path in target.rglob("*") if path.is_file())
+        second = subprocess.run(["bash", str(SETUP), str(target)], capture_output=True, text=True, check=False)
+        after = sorted(str(path.relative_to(target)) for path in target.rglob("*") if path.is_file())
+        created = [line for line in second.stdout.splitlines() if line.startswith("created ")]
+        return expect(second.returncode == 0 and not created and before == after, "second run changed the target")
 
 
-def setup_places_files_correctly() -> Optional[str]:
+def setup_places_the_tree() -> Optional[str]:
     with tempfile.TemporaryDirectory() as directory:
         target = Path(directory) / "project"
-        completed = subprocess.run(
-            ["bash", str(SETUP_PATH), str(target)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        completed = subprocess.run(["bash", str(SETUP), str(target)], capture_output=True, text=True, check=False)
         if completed.returncode != 0:
             return f"setup failed: {completed.stderr.strip()}"
         runtime = target / ".agent-runtime"
-        expected = {path.name for path in guideline_paths()}
-        placed = {path.name for path in (runtime / "guidelines").glob("*.md")}
-        stray = sorted(path.name for path in runtime.glob("*.md"))
         failures = []
-        if placed != expected:
-            failures.append(f"guidelines directory has {sorted(placed)}, expected {sorted(expected)}")
-        if stray:
-            failures.append(f"guidelines left outside guidelines/: {stray}")
+        for entry in planning()["kinds"]:
+            directory_path = runtime / "guidelines" / entry["guideline"]
+            if not (directory_path / "guideline.md").is_file():
+                failures.append(f"{entry['kind']}: not seeded at {entry['guideline']}")
         if not (runtime / "planning.json").is_file():
             failures.append("planning.json is not at .agent-runtime/planning.json")
+        stray = sorted(path.name for path in (runtime / "guidelines").glob("*.md"))
+        if stray:
+            failures.append(f"files left at the guidelines root: {stray}")
         return expect(not failures, "; ".join(failures))
 
 
 RULES = (
-    ("GDL-01", "every guideline carries the seven required sections", sections_present),
-    ("GDL-02", "rule ids are well formed and unique per guideline", rule_ids_valid_and_unique),
-    ("GDL-03", "a guideline body under Shape is rejected", body_fixture_rejected),
-    ("GDL-04", "kinds and guideline files mirror each other", kinds_and_guidelines_mirror),
-    ("GDL-05", "a path absent from the planning layout is rejected", unknown_path_rejected),
-    ("GDL-06", "setup-guidelines creates nothing on a second run", setup_is_idempotent),
-    (
-        "GDL-07",
-        "setup-guidelines places guidelines under .agent-runtime/guidelines and the layout at its root",
-        setup_places_files_correctly,
-    ),
+    ("GDL-01", "every kind directory carries the five files and an example", tree_is_complete),
+    ("GDL-02", "rule ids are RULE-<KIND>-NN, unique per kind", rule_ids_are_well_formed),
+    ("GDL-03", "a template carrying a body is rejected", template_body_is_rejected),
+    ("GDL-04", "a kind directory absent from planning.json is rejected", orphan_dir_is_rejected),
+    ("GDL-05", "a path absent from the layout is rejected", unknown_path_is_rejected),
+    ("GDL-06", "the entry file stays under 40 lines", entry_stays_small),
+    ("GDL-07", "setup-guidelines creates nothing on a second run", setup_is_idempotent),
+    ("GDL-08", "setup-guidelines seeds the tree at .agent-runtime/guidelines/<layer>/<kind>", setup_places_the_tree),
 )

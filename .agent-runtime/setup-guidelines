@@ -15,23 +15,23 @@ TARGET_DIR="$TARGET_ROOT/.agent-runtime"
 
 mkdir -p "$TARGET_DIR/guidelines"
 
-for source in "$SCRIPT_DIR"/guidelines/*.md; do
-  [[ -f "$source" ]] || continue
-  destination="$TARGET_DIR/guidelines/$(basename "$source")"
+copy_missing() {
+  local source="$1"
+  local destination="$2"
   if [[ -e "$destination" ]]; then
     echo "skipped $destination"
-    continue
+    return 0
   fi
+  mkdir -p "$(dirname "$destination")"
   cp "$source" "$destination"
   echo "created $destination"
-done
+}
+
+while IFS= read -r source; do
+  relative="${source#"$SCRIPT_DIR"/}"
+  copy_missing "$source" "$TARGET_DIR/$relative"
+done < <(find "$SCRIPT_DIR/guidelines" -type f | sort)
 
 if [[ -f "$SCRIPT_DIR/planning.json" ]]; then
-  destination="$TARGET_DIR/planning.json"
-  if [[ -e "$destination" ]]; then
-    echo "skipped $destination"
-  else
-    cp "$SCRIPT_DIR/planning.json" "$destination"
-    echo "created $destination"
-  fi
+  copy_missing "$SCRIPT_DIR/planning.json" "$TARGET_DIR/planning.json"
 fi
