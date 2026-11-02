@@ -35,10 +35,10 @@ derived. Never decide the next step from the conversation.
 | `grill` | load `grill-me` and run it inline: questions, answers, `set-phase-result.py` |
 | `grill-gate` | `verify-phase.py`, then present the contract and wait |
 | `advance` | `advance-phase.py` — approve the last phase and create the next one |
-| `plan` | `dispatch-stage.py --stage plan` — headless planner, one process, report file |
+| `plan` | `dispatch-stage.py` — headless planner, one process, report file |
 | `plan-gate` | `verify-phase.py`, then present the design and wait |
-| `lanes` | `lane-open.py`, then `lane-collect.py` when the lanes report |
-| `implement-gate` | `verify-phase.py`, then present the per-layer diffs and the audit |
+| `lanes` | **not implemented yet** — the lane wave (one worktree and pane per layer) arrives next; until then this exits `3` |
+| `implement-gate` | `verify-phase.py` — exits `3` until the lane verifier lands |
 | `rework` | ask revise or redo, then `rework-phase.py` |
 | `done` | nothing to run; hand the PR over |
 
