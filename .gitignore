@@ -4,3 +4,8 @@ node_modules
 .agents/
 __pycache__/
 *.pyc
+
+# agent scratch files
+TASK.md
+REPORT.md
+.agent-runtime/dispatch/
