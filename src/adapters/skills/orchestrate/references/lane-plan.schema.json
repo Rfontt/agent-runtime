@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "lane-plan.schema.json",
+  "title": "lane-plan — one worktree, branch and pane per layer",
+  "description": "Derived from the approved PLANNING result: team[] gives the lanes and their waitsFor, tasks[] gives each lane its files and acceptance. Every path, branch and base is generated here; nothing in this file is authored by a model. Invariants the schema cannot express, all enforced by scripts/lane-plan.py: every waitsFor name is a lane in the same plan, the dependency graph is acyclic, merges respect waves, and no path appears in two lanes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "workflowId", "phaseId", "sourcePhaseId", "target", "waves", "lanes", "mergeOrder"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "workflowId": { "type": "string", "format": "uuid" },
+    "phaseId": { "type": "string", "format": "uuid", "description": "The PLANNING phase this lane plan reads." },
+    "sourcePhaseId": { "type": "string", "format": "uuid" },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "baseCommit"],
+      "properties": {
+        "root": { "type": "string", "minLength": 1 },
+        "baseCommit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" }
+      }
+    },
+    "waves": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Lane names grouped by the order they may open. A wave opens only when every lane of the previous wave is collected.",
+      "items": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+    },
+    "lanes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "layer", "agent", "skills", "waitsFor", "branch", "base", "path", "wave", "tasks", "brief"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "description": "The team[].agent value; it is also the branch suffix and the worktree folder." },
+          "layer": { "type": "string", "minLength": 1 },
+          "agent": { "type": "string", "minLength": 1 },
+          "skills": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "waitsFor": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "branch": { "type": "string", "minLength": 1 },
+          "base": {
+            "type": "string",
+            "minLength": 1,
+            "description": "For a first-wave lane the target's default branch; otherwise the branch of the lane it waits for."
+          },
+          "path": { "type": "string", "minLength": 1 },
+          "wave": { "type": "integer", "minimum": 1 },
+          "pane": { "type": "string", "minLength": 1, "description": "Optional. Two lanes that run one after the other may share a pane id; they never run concurrently." },
+          "tasks": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "integer", "minimum": 1 },
+            "description": "The tasks[].order values this lane executes, in order."
+          },
+          "brief": { "type": "string", "minLength": 1, "description": "Absolute path of the generated TASK.md inside the lane worktree." }
+        }
+      }
+    },
+    "mergeOrder": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Lane names in merge order: wave by wave, dependencies first."
+    }
+  }
+}

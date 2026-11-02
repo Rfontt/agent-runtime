@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "stage-state.schema.json",
+  "title": "stage-state — what the orchestrator does next",
+  "description": "Derived from workflow.find alone, never from memory. One state maps to exactly one action, so a crash between two actions is repaired by reading the workflow again. Fields that do not apply to an action are omitted, never null.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["action", "reason", "next"],
+  "properties": {
+    "action": {
+      "enum": ["start", "grill", "grill-gate", "advance", "plan", "plan-gate", "lanes", "implement-gate", "rework", "done"],
+      "description": "start: no workflow yet · grill: GRILLING in progress · grill-gate: GRILLING awaiting approval · advance: the last phase is concluded and the next one does not exist · plan: PLANNING in progress · plan-gate: PLANNING awaiting approval · lanes: IMPLEMENTING in progress · implement-gate: IMPLEMENTING awaiting approval · rework: the last phase was reproved · done: IMPLEMENTING is approved"
+    },
+    "workflowId": { "type": "string", "format": "uuid" },
+    "phaseId": { "type": "string", "format": "uuid" },
+    "phaseType": { "enum": ["GRILLING", "PLANNING", "IMPLEMENTING"] },
+    "state": { "enum": ["IN_PROGRESS", "AWAITING_APPROVAL", "APPROVED", "COMPLETED", "REPROVED"] },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "One sentence the orchestrator can show without re-reading the workflow, for example 'PLANNING is awaiting approval'."
+    },
+    "next": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["command", "args"],
+      "description": "The exact command line the orchestrator runs next, with its arguments already derived. The model never composes this.",
+      "properties": {
+        "command": { "type": "string", "minLength": 1 },
+        "args": { "type": "object" }
+      }
+    }
+  }
+}
