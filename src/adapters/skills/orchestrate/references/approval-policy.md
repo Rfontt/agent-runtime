@@ -9,26 +9,25 @@ Two planes, never merged:
 
 ## How the orchestrator decides
 
-The lane runs under codex's `PreToolUse` hook, and that hook is this policy. Codex sends the request as
-JSON (tool, input, cwd); `approval-hook.py` reads the lane's `lane-policy.json` from the worktree and answers:
+The lane is a `codex` TUI in its pane, started with `-s workspace-write -a on-request`: the sandbox is the
+containment, and codex asks when it wants to step outside it. herdr reports the ask as state `blocked`, and
+`lane-approve.py` reads the bottom buffer of that pane:
 
-| Request | Answer |
+| What the buffer shows | Answer |
 |---|---|
-| `Bash` whose command starts with an acceptance command or a safe read | allow (no output: codex's default) |
-| `Bash` with anything else | `{"decision": "block", "reason": "command outside the lane: …"}` |
-| `apply_patch` touching only the task's paths | allow |
-| `apply_patch` touching any other path | `block` + the reason |
-| any other tool (read, search) | no opinion — `{}` |
+| a command from the lane's acceptance, or a path the plan gave it | send `enter` on the dialog's default and log `allow` |
+| neither | notify the human and park the lane; never approve what it cannot read |
 
-The policy is derived from the approved plan task, never from a model judgement, and each decision appends a
-line to `approvals.jsonl`. A denied tool is `fail-closed`: codex receives the reason and retries, or the lane
-stalls, which is the signal that the plan and the work disagree.
+The dialog is a TUI surface, not a transcript: `pane read` returns the composer, so an ask it cannot
+recognise goes to the human instead of becoming a guess. Every decision appends a line to
+`approvals.jsonl` with the screen text it was based on.
 
-The lane still runs inside `-s workspace-write`, so the OS fence covers what the hook cannot see (writes
-outside the worktree, network). The hook is the *decision*; the sandbox is the *containment*.
+> The orchestrator never approves beyond what the plan already allowed, and the record says which evidence
+> justified each approval.
 
-> The orchestrator cannot approve anything the plan did not allow, and it never approves blindly: the request
-> arrives as structured data, not as a TUI dialog nobody can read.
+An optional upgrade that is **not installed**: codex's `PreToolUse` hook (`approval-hook.py` plus the lane
+policy) makes the same decision from structured tool input instead of a screen buffer. It needs one entry in
+`~/.codex/hooks.json`, so it stays off until the human wires it.
 
 ## Classes
 

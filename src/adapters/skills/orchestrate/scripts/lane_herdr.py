@@ -38,6 +38,25 @@ def prompt(pane: str, text: str) -> None:
     _run(["herdr", "pane", "run", pane, text])
 
 
+def agent_state(target: str) -> str:
+    """Return the lane agent's herdr state: idle, working, blocked or unknown."""
+    payload = _payload(_run(["herdr", "agent", "get", target]), "agent get")
+    agent = payload.get("agent") or {}
+    return str(agent.get("agent_status") or "unknown")
+
+
+def send_keys(target: str, key: str) -> None:
+    _run(["herdr", "agent", "send-keys", target, key])
+
+
+def read_pane(pane: str, lines: int = 40) -> str:
+    return _run(["herdr", "pane", "read", pane, "--source", "detection", "--lines", str(lines)])
+
+
+def start_agent(pane: str, name: str, args: List[str]) -> None:
+    _run(["herdr", "agent", "start", name, "--kind", "codex", "--pane", pane, "--"] + args)
+
+
 def notification(title: str, body: str) -> None:
     try:
         _run(["herdr", "notification", "show", title, "--body", body, "--sound", "request"])

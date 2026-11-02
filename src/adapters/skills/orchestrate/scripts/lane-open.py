@@ -22,8 +22,6 @@ import lane_policy
 import lane_state
 import mcp_client
 
-HARNESS = "codex exec -s workspace-write --dangerously-bypass-hook-trust -C . -o REPORT.md - < TASK.md"
-
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Open the lanes of an approved plan.")
@@ -85,9 +83,10 @@ def _open(root: str, plan: Dict[str, Any], lane: Dict[str, Any], state: Any) -> 
     task = _task(plan, lane)
     lane_policy.write(str(lane["path"]), lane_policy.build(plan, task, lane))
     Path(str(lane["brief"])).write_text(lane_brief.render(plan, task, lane), encoding="utf-8")
-    _run_script(str(lane["path"]), str(plan["phaseId"]))
     lane_herdr.trust_codex(str(lane["path"]))
-    lane_herdr.prompt(pane, "sh run-lane.sh")
+    lane_herdr.prompt(pane, "export GOCACHE=\"$PWD/.agent-runtime/dispatch/" + str(plan["phaseId"]) + "/.gocache\"")
+    lane_herdr.start_agent(pane, "lane-" + str(lane["name"]), ["-s", "workspace-write", "-a", "on-request"])
+    lane_herdr.prompt(pane, "Read TASK.md in this directory and execute it exactly as written.")
     state.opened(lane, pane)
 
 
@@ -99,17 +98,6 @@ def _task(plan: Dict[str, Any], lane: Dict[str, Any]) -> Dict[str, Any]:
 def _setup_skills(path: str) -> None:
     script = Path(mcp_client.REPO_ROOT) / ".agent-runtime" / "setup-skills"
     subprocess.run(["bash", str(script), path], check=True, capture_output=True, text=True)
-
-
-def _run_script(path: str, phase_id: str) -> None:
-    script = (
-        "#!/bin/sh\n"
-        "set -eu\n"
-        'cd "$(dirname "$0")"\n'
-        "export GOCACHE=\"$PWD/.agent-runtime/dispatch/" + phase_id + "/.gocache\"\n"
-        "exec " + HARNESS + "\n"
-    )
-    Path(path, "run-lane.sh").write_text(script, encoding="utf-8")
 
 
 def _planning(projection: Dict[str, Any]) -> Optional[Dict[str, Any]]:

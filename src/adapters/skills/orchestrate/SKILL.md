@@ -38,7 +38,7 @@ derived. Never decide the next step from the conversation.
 | `advance` | `advance-phase.py` — approve the last phase and create the next one |
 | `plan` | `dispatch-stage.py` — headless planner, one process, report file |
 | `plan-gate` | `verify-phase.py`, then present the design and wait |
-| `lanes` | `lane-open.py --slug <prefix>` (dry run) then `--execute` for the ready wave; `lane-collect.py` when a lane reports, and `--persist` when every lane is collected |
+| `lanes` | `lane-open.py --slug <prefix>` (dry run) then `--execute` for the ready wave; `lane-approve.py --lane <name>` answers a blocked lane's dialog or escalates it; `lane-collect.py` when a lane reports, `--persist` when every lane is collected |
 | `implement-gate` | `verify-phase.py`, then present the per-layer diffs and the audit |
 | `rework` | ask revise or redo, then `rework-phase.py` |
 | `done` | nothing to run; hand the PR over |
