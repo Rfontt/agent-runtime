@@ -91,6 +91,7 @@ def invariant_errors(
     errors.extend(guideline_errors(result, planning))
     errors.extend(role_errors(result, planning))
     errors.extend(layer_errors(result, planning))
+    errors.extend(team_kind_errors(result, planning))
     errors.extend(file_contract_errors(result))
     errors.extend(source_errors(result, source))
     errors.extend(files_read_errors(result))
@@ -418,6 +419,44 @@ def files_read_errors(result: dict) -> List[str]:
         "context.filesRead",
         "must not be empty when a task updates an existing file",
     )]
+
+
+def team_kind_errors(result: dict, planning: dict) -> List[str]:
+    kinds = _planning_kinds(planning)
+    team = result.get("team")
+    if not isinstance(team, list):
+        return []
+
+    errors: List[str] = []
+    for position, member in enumerate(team):
+        if not isinstance(member, dict):
+            continue
+        layer = member.get("layer")
+        declared = member.get("kinds")
+        if not isinstance(declared, list):
+            continue
+        if not declared:
+            errors.append(_fail(
+                "team[{position}].kinds".format(position=position),
+                "names no kind",
+            ))
+            continue
+        for kind_position, kind in enumerate(declared):
+            entry = kinds.get(kind) if isinstance(kind, str) else None
+            if not isinstance(entry, dict):
+                errors.append(_fail(
+                    "team[{position}].kinds[{kind}]".format(position=position, kind=kind_position),
+                    "unknown kind " + str(kind),
+                ))
+                continue
+            if isinstance(layer, str) and entry.get("layer") != layer:
+                errors.append(_fail(
+                    "team[{position}].kinds[{kind}]".format(position=position, kind=kind_position),
+                    "kind {kind} belongs to {owner}, not {layer}".format(
+                        kind=kind, owner=entry.get("layer"), layer=layer
+                    ),
+                ))
+    return errors
 
 
 def team_relation_errors(result: dict) -> List[str]:

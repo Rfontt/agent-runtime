@@ -149,6 +149,20 @@ def a_role_path_mismatch_names_the_actual_role() -> Optional[str]:
     )
 
 
+def an_unknown_team_kind_is_rejected() -> Optional[str]:
+    return _expected_error(
+        "plan-team-unknown-kind.json",
+        "team[2].kinds[2]: unknown kind unicorn",
+    )
+
+
+def a_team_kind_from_another_layer_is_rejected() -> Optional[str]:
+    return _expected_error(
+        "plan-team-kind-wrong-layer.json",
+        "team[0].kinds[1]: kind http-endpoint belongs to adapters, not domain",
+    )
+
+
 RULES = (
     ("CONTRACT-00", "the valid design passes the schema and all invariants", valid_design_passes),
     ("CONTRACT-01", "two chosen alternatives are rejected", two_chosen_alternatives_are_rejected),
@@ -162,4 +176,6 @@ RULES = (
     ("CONTRACT-09", "an anchor resolving more than once is rejected", an_ambiguous_anchor_is_rejected),
     ("CONTRACT-10", "an unknown file role is rejected with the role named", an_unknown_role_is_rejected),
     ("CONTRACT-11", "a role path mismatch names the role it matched", a_role_path_mismatch_names_the_actual_role),
+    ("CONTRACT-12", "a team member naming an unknown kind is rejected", an_unknown_team_kind_is_rejected),
+    ("CONTRACT-13", "a team member claiming a kind from another layer is rejected", a_team_kind_from_another_layer_is_rejected),
 )

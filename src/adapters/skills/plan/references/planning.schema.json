@@ -5,7 +5,7 @@
   "description": "The layout knowledge the planner reads: layers, the default team, and one entry per artifact kind. A kind is a CONCEPT, not a file: it declares a family of files, each with a role, because the governed project splits one concept across several files (an HTTP endpoint is a handler, a request DTO, a response DTO, an error mapper and a router entry). The planner may only create or update a path a role declares; the validator rejects anything else. It lives at .agent-runtime/planning.json inside the governed project, is seeded by setup-guidelines from the runtime defaults, and is the single source: the planner never hardcodes a path and never reads a per-project variant from anywhere else.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "layers", "layerSkills", "kinds", "mirrorSkip", "verification", "limits"],
+  "required": ["schemaVersion", "layers", "layerKinds", "kinds", "mirrorSkip", "verification", "limits"],
   "properties": {
     "schemaVersion": { "const": 1 },
     "layers": {
@@ -14,18 +14,19 @@
       "items": { "type": "string", "minLength": 1 },
       "description": "In order; a task may only carry one of these."
     },
-    "layerSkills": {
+    "layerKinds": {
       "type": "object",
       "minProperties": 1,
-      "description": "The default team per layer. Keyed by layer name; the planner emits team[] from it and may only name agents that appear here.",
+      "description": "The default team per layer, and the artifact kinds that layer owns. Keyed by layer name; the planner emits team[] from it and may only name agents that appear here. A member names catalog KINDS (`aggregate`, `domain-test`), never a skill: the kind resolves to its guideline, its rules and its checks, and the guideline gate enforces them, so there is nothing for a second, per-kind skill to say.",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["role", "skills", "waitsFor"],
+        "required": ["role", "kinds", "waitsFor"],
         "properties": {
           "role": { "type": "string", "minLength": 1 },
-          "skills": {
+          "kinds": {
             "type": "array",
+            "minItems": 1,
             "items": { "type": "string", "minLength": 1 }
           },
           "waitsFor": {

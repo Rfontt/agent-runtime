@@ -281,13 +281,15 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["agent", "layer", "skills", "waitsFor"],
+        "required": ["agent", "layer", "kinds", "waitsFor"],
         "properties": {
           "agent": { "type": "string", "minLength": 1 },
           "layer": { "type": "string", "minLength": 1 },
-          "skills": {
+          "kinds": {
             "type": "array",
-            "items": { "type": "string", "minLength": 1 }
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 },
+            "description": "The catalog kinds this member implements, each of which must exist in planning.json and belong to this member's layer. A kind resolves to its guideline, its rules and its checks; it is never a skill name, because the guideline gate already owns what a skill of that kind used to say."
           },
           "waitsFor": {
             "type": "array",
