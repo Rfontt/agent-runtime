@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Drives one workflow from prompt to PR — reads the workflow state, runs one stage at a time, verifies every stage's artifact from outside, fans IMPLEMENTING out into one lane per layer and stops at the human gates. Use when the user says "/orchestrate", "orquestra isso", "roda o workflow" or hands over a prompt to be taken from idea to pull request.
+description: Drives one workflow from prompt to PR — reads the workflow state, runs one stage at a time, verifies every stage's artifact from outside, fans IMPLEMENTING out into one lane per layer and stops at the human gates. Use for any feature request in a governed project (`.agent-runtime/planning.json` exists), and when the user says "$orchestrate", "/orchestrate", "orquestra isso" or "roda o workflow".
 ---
 
 # /orchestrate
@@ -13,7 +13,8 @@ commands; it never chooses the next phase and never writes a `result` by hand.
 
 - Node.js 24+ for the MCP server, `python3` for every script here (never `python`).
 - The skills are reachable at `.agents/skills/` (`setup-skills` creates the links).
-- `AGENT_RUNTIME_WORKSPACE` points at the governed project; the workflow file lives there, gitignored.
+- Run the scripts **from the governed project root**: `AGENT_RUNTIME_WORKSPACE` defaults to the current
+  directory, so the workflow lands in the project. Export it only when you run from somewhere else.
 - herdr is running when IMPLEMENTING starts: the lanes are panes, and a plain terminal cannot create them.
 
 ## Steps
@@ -60,9 +61,11 @@ gate. A stage that exits `2` or `3` is not retried with a different prompt: the 
 
 ## What to read
 
+Paths are relative to `.agents/skills/orchestrate/`.
+
 | File | When |
 |---|---|
-| `docs/orchestration/stage-contract.md` | dispatching: how a stage is invoked and what it must produce |
-| `docs/orchestration/approval-policy.md` | auditing a lane: R0/R1/R2 and the record |
+| `references/stage-contract.md` | dispatching: how a stage is invoked and what it must produce |
+| `references/approval-policy.md` | auditing a lane: R0/R1/R2 and the record |
 | `references/stage-state.schema.json` | reading the JSON from step 1 |
 | `references/lane-plan.schema.json` | reading what `lane-open.py` is about to create |
