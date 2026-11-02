@@ -38,8 +38,8 @@ derived. Never decide the next step from the conversation.
 | `advance` | `advance-phase.py` — approve the last phase and create the next one |
 | `plan` | `dispatch-stage.py` — headless planner, one process, report file |
 | `plan-gate` | `verify-phase.py`, then present the design and wait |
-| `lanes` | **not implemented yet** — the lane wave (one worktree and pane per layer) arrives next; until then this exits `3` |
-| `implement-gate` | `verify-phase.py` — exits `3` until the lane verifier lands |
+| `lanes` | `lane-open.py --slug <prefix>` (dry run) then `--execute` for the ready wave; `lane-collect.py` when a lane reports, and `--persist` when every lane is collected |
+| `implement-gate` | `verify-phase.py`, then present the per-layer diffs and the audit |
 | `rework` | ask revise or redo, then `rework-phase.py` |
 | `done` | nothing to run; hand the PR over |
 
@@ -72,8 +72,8 @@ Paths are relative to `.agents/skills/orchestrate/`.
 
 ## A missing capability ends the run; it never downgrades
 
-When an action names a script that exits `3` because its wave is not built yet — today that is `lanes` — the
-run is over. Report it and stop.
+When an action names a script that exits `3` because its wave is not built yet, the run is over. Report it
+and stop.
 
 **Never implement, edit or review the plan by hand.** The orchestrator dispatches; the lanes write code. An
 orchestrator that starts coding because a tool is missing is the exact failure this skill exists to prevent:

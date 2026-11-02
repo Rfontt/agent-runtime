@@ -42,6 +42,27 @@ def main(argv: Optional[List[str]] = None) -> int:
     if phase.get("result") is None:
         print("phase: AWAITING_APPROVAL without a result", file=sys.stderr)
         return 2
+    if phase_type == "IMPLEMENTING":
+        result = phase.get("result") or {}
+        steps = result.get("steps") or []
+        summary = result.get("summary") or {}
+        if not steps:
+            print("result: IMPLEMENTING without steps", file=sys.stderr)
+            return 2
+        unapplied = [str(step.get("order")) for step in steps if step.get("status") != "applied"]
+        if unapplied:
+            print("result: steps not applied: " + ", ".join(unapplied), file=sys.stderr)
+            return 2
+        if summary.get("steps") != len(steps) or summary.get("failed"):
+            print("result: summary disagrees with the steps", file=sys.stderr)
+            return 2
+        print(json.dumps({
+            "phaseId": phase.get("phaseId"),
+            "phaseType": phase_type,
+            "verifier": "implement",
+            "status": "ok",
+        }))
+        return 0
     if phase_type not in VERIFIERS:
         print("phase: no verifier for " + str(phase_type), file=sys.stderr)
         return 3
