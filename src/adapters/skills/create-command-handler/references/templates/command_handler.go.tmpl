@@ -1,0 +1,25 @@
+package command
+
+import (
+	"context"
+
+	"project/internal/domain/{aggregate}"
+)
+
+type {Action}{Aggregate}UseCase interface {
+	Handle(ctx context.Context, cmd {Action}{Aggregate}Command) (*{Action}{Aggregate}Result, error)
+}
+
+type {Action}{Aggregate}CommandHandler struct {
+	repo {aggregate}.{Aggregate}Repository
+}
+
+func New{Action}{Aggregate}CommandHandler(repo {aggregate}.{Aggregate}Repository) *{Action}{Aggregate}CommandHandler {
+	return &{Action}{Aggregate}CommandHandler{repo: repo}
+}
+
+func (h *{Action}{Aggregate}CommandHandler) Handle(ctx context.Context, cmd {Action}{Aggregate}Command) (*{Action}{Aggregate}Result, error) {
+	// TODO: implement use case logic
+
+	return &{Action}{Aggregate}Result{}, nil
+}
