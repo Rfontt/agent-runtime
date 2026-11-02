@@ -43,6 +43,7 @@ def prepare(projection: Dict[str, object], action: Dict[str, object], workflow_i
         "state": action.get("state"),
         "root": str(root),
         "baseCommit": base_commit,
+        "prompt": str(projection.get("prompt") or "").strip(),
         "grillResult": str(dispatch / "grill.result.json"),
         "brief": str(dispatch / "plan.brief.md"),
         "report": str(dispatch / "plan.report.md"),

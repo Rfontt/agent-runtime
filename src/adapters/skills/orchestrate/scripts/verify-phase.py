@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-import argparse, json, subprocess, sys, tempfile
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 from typing import List, Optional
 
@@ -12,6 +16,7 @@ from mcp_client import McpToolError, call_tool
 
 SKILLS = Path(".agents/skills")
 VERIFIERS = {"GRILLING": "grill", "PLANNING": "plan"}
+
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Verify an awaiting phase result.")
@@ -26,47 +31,84 @@ def main(argv: Optional[List[str]] = None) -> int:
             return 3
         print("mcp: " + str(error), file=sys.stderr)
         return 1
-    phases = projection.get("phases") or []
-    if args.phase:
-        phase = next((item for item in phases if item.get("phaseId") == args.phase), None)
-    else:
-        phase = phases[-1] if phases else None
+    phase = _phase(projection, args.phase)
     if phase is None:
         print("phase: not found: " + str(args.phase), file=sys.stderr)
         return 3
-    state = phase.get("state")
-    if state != "AWAITING_APPROVAL":
-        print("phase: " + str(state) + ", not awaiting approval", file=sys.stderr)
+    phase_type = phase.get("phaseType")
+    if phase.get("state") != "AWAITING_APPROVAL":
+        print("phase: " + str(phase.get("state")) + ", not awaiting approval", file=sys.stderr)
         return 3
-    result = phase.get("result")
-    if result is None:
+    if phase.get("result") is None:
         print("phase: AWAITING_APPROVAL without a result", file=sys.stderr)
         return 2
-    phase_type = phase.get("phaseType")
-    if phase_type == "IMPLEMENTING":
-        print("implement: no verifier yet", file=sys.stderr)
-        return 3
     if phase_type not in VERIFIERS:
-        print("phase: unknown phase type: " + str(phase_type), file=sys.stderr)
+        print("phase: no verifier for " + str(phase_type), file=sys.stderr)
         return 3
     with tempfile.TemporaryDirectory(prefix="verify-phase-") as directory:
-        path = Path(directory) / "result.json"; path.write_text(json.dumps(result), encoding="utf-8")
-        completed = subprocess.run(_command(phase, args.workflow, str(path)), cwd=str(Path.cwd()), capture_output=True, text=True)
+        path = Path(directory) / "result.json"
+        path.write_text(json.dumps(phase["result"]), encoding="utf-8")
+        source = _source(projection, Path(directory))
+        completed = subprocess.run(
+            _command(phase, args.workflow, path, source), cwd=str(Path.cwd()),
+            capture_output=True, text=True,
+        )
     if completed.stderr:
         sys.stderr.write(completed.stderr)
     if completed.returncode:
         if completed.stdout:
             sys.stderr.write(completed.stdout)
         return completed.returncode
-    print(json.dumps({"phaseId": phase.get("phaseId"), "phaseType": phase_type, "verifier": VERIFIERS[phase_type], "status": "ok"}))
+    print(json.dumps({
+        "phaseId": phase.get("phaseId"),
+        "phaseType": phase_type,
+        "verifier": VERIFIERS[str(phase_type)],
+        "source": str(source is not None).lower(),
+        "status": "ok",
+    }))
     return 0
 
-def _command(phase: dict, workflow: str, path: str) -> List[str]:
+
+def _phase(projection: dict, wanted: Optional[str]) -> Optional[dict]:
+    phases = projection.get("phases") or []
+    if wanted:
+        return next((item for item in phases if item.get("phaseId") == wanted), None)
+    return phases[-1] if phases else None
+
+
+def _source(projection: dict, directory: Path) -> Optional[Path]:
+    grilling = next(
+        (item for item in projection.get("phases") or [] if item.get("phaseType") == "GRILLING"),
+        None,
+    )
+    if not grilling or grilling.get("result") is None:
+        return None
+    path = directory / "source.json"
+    path.write_text(json.dumps(grilling["result"]), encoding="utf-8")
+    return path
+
+
+def _command(phase: dict, workflow: str, path: Path, source: Optional[Path]) -> List[str]:
     if phase.get("phaseType") == "GRILLING":
-        return [sys.executable, str(SKILLS / "grill-me/scripts/validate-result.py"), "--file", path]
+        return [
+            sys.executable,
+            str(SKILLS / "grill-me/scripts/validate-result.py"),
+            "--file", str(path),
+            "--workflow", workflow,
+            "--phase", str(phase.get("phaseId")),
+        ]
     target = (phase.get("result") or {}).get("target") or {}
     root = target.get("root") if isinstance(target, dict) else ""
-    return [sys.executable, str(SKILLS / "plan/scripts/validate-plan.py"), path, str(phase.get("phaseId")), workflow, "--target", root if isinstance(root, str) else ""]
+    command = [
+        sys.executable,
+        str(SKILLS / "plan/scripts/validate-plan.py"),
+        str(path), str(phase.get("phaseId")), workflow,
+        "--target", root if isinstance(root, str) else "",
+    ]
+    if source is not None:
+        command += ["--source", str(source)]
+    return command
+
 
 if __name__ == "__main__":
     sys.exit(main())
