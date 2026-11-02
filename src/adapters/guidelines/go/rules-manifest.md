@@ -1,0 +1,84 @@
+# Go guideline rule manifest
+
+`deterministic` rules are gated by executable checks. `judgment` rules stay with the agent and are never gated. A check cites the catalog id in `source`; this table inventories every catalog row without changing the existing `rules.md` files.
+
+| id | kind | layer | class | technique | check module | fixture |
+|---|---|---|---|---|---|---|
+| RULE-AGGREGATE-01 | aggregate | domain | deterministic | file tree + package/type declaration scan | `domain/aggregate/checks/checks.py` | `domain/aggregate/checks/fixtures/rule-aggregate-01` |
+| RULE-AGGREGATE-02 | aggregate | domain | deterministic | declaration scan resolves the ID alias to `domain.AggregateID` | `domain/aggregate/checks/checks.py` | `domain/aggregate/checks/fixtures/rule-aggregate-02` |
+| RULE-AGGREGATE-03 | aggregate | domain | deterministic | function signature scan for factory name, first ID parameter and return tuple | `domain/aggregate/checks/checks.py` | `domain/aggregate/checks/fixtures/rule-aggregate-03` |
+| RULE-AGGREGATE-04 | aggregate | domain | judgment | Judgment: completeness of every invariant inside the factory needs a human or model verdict. | — | — |
+| RULE-AGGREGATE-05 | aggregate | domain | deterministic | method declaration scan for exported `Set*` setters | `domain/aggregate/checks/checks.py` | `domain/aggregate/checks/fixtures/rule-aggregate-05` |
+| RULE-AGGREGATE-06 | aggregate | domain | judgment | Judgment: whether every invalid path returns a typed error and never a partial aggregate needs data-flow intent. | — | — |
+| RULE-AGGREGATE-07 | aggregate | domain | deterministic | declaration/method scan for `Error() string` on every domain error type | `domain/aggregate/checks/checks.py` | `domain/aggregate/checks/fixtures/rule-aggregate-07` |
+| RULE-AGGREGATE-08 | aggregate | domain | deterministic | import scan on aggregate source for clocks, logging, HTTP, database and adapter packages | `domain/aggregate/checks/checks.py` | `domain/aggregate/checks/fixtures/rule-aggregate-08` |
+| RULE-AGGREGATE-09 | aggregate | domain | deterministic | receiver + receiver-field assignment scan | `domain/aggregate/checks/checks.py` | `domain/aggregate/checks/fixtures/rule-aggregate-09` |
+| RULE-AGGREGATE-10 | aggregate | domain | deterministic | file tree + error declaration count/placement scan | `domain/aggregate/checks/checks.py` | `domain/aggregate/checks/fixtures/rule-aggregate-10` |
+| RULE-AGGREGATE-11 | aggregate | domain | deterministic | interface path + context-first method parameter scan | `domain/aggregate/checks/checks.py` | `domain/aggregate/checks/fixtures/rule-aggregate-11` |
+| RULE-AGGREGATE-12 | aggregate | domain | deterministic | file tree + event declaration/method scan | `domain/aggregate/checks/checks.py` | `domain/aggregate/checks/fixtures/rule-aggregate-12` |
+| RULE-DOMAIN-TEST-01 | domain-test | domain | deterministic | file tree + package declaration scan | `domain/domain-test/checks/checks.py` | `domain/domain-test/checks/fixtures/rule-domain-test-01` |
+| RULE-DOMAIN-TEST-02 | domain-test | domain | deterministic | identifier declaration scan for mock/fake/stub/spy | `domain/domain-test/checks/checks.py` | `domain/domain-test/checks/fixtures/rule-domain-test-02` |
+| RULE-DOMAIN-TEST-03 | domain-test | domain | judgment | Judgment: deciding whether a behaviour has two or more cases and whether order matters is semantic. | — | — |
+| RULE-DOMAIN-TEST-04 | domain-test | domain | judgment | Judgment: whether a message names the function and inputs cannot be inferred reliably from formatting. | — | — |
+| RULE-DOMAIN-TEST-05 | domain-test | domain | judgment | Judgment: choosing `Fatalf` depends on whether later checks remain meaningful. | — | — |
+| RULE-DOMAIN-TEST-06 | domain-test | domain | deterministic | regex scan for `err.Error()` comparisons | `domain/domain-test/checks/checks.py` | `domain/domain-test/checks/fixtures/rule-domain-test-06` |
+| RULE-DOMAIN-TEST-07 | domain-test | domain | judgment | Judgment: complete-struct-once and no-assertion-library intent require reading the test. | — | — |
+| RULE-DOMAIN-TEST-08 | domain-test | domain | deterministic | regex scan for generated UUIDs and builder placement in the fixtures file | `domain/domain-test/checks/checks.py` | `domain/domain-test/checks/fixtures/rule-domain-test-08` |
+| RULE-DOMAIN-TEST-09 | domain-test | domain | deterministic | fixture-builder body scan for branching, loops and domain constructors | `domain/domain-test/checks/checks.py` | `domain/domain-test/checks/fixtures/rule-domain-test-09` |
+| RULE-DOMAIN-TEST-10 | domain-test | domain | deterministic | regex scan for switch, range loops and expected values derived from results | `domain/domain-test/checks/checks.py` | `domain/domain-test/checks/fixtures/rule-domain-test-10` |
+| RULE-DOMAIN-TEST-11 | domain-test | domain | judgment | Judgment: proving unrelated state did not change requires understanding the aggregate snapshot. | — | — |
+| RULE-DOMAIN-TEST-12 | domain-test | domain | judgment | Judgment: editing production code to satisfy a test is a process action, not a source-tree fact. | — | — |
+| RULE-DOMAIN-TEST-13 | domain-test | domain | judgment | Judgment: wall-clock intent and generated-UUID expectations need data-flow intent beyond imports. | — | — |
+| RULE-COMMAND-HANDLER-01 | command-handler | application | deterministic | file tree + command declaration/name scan | `application/command-handler/checks/checks.py` | `application/command-handler/checks/fixtures/rule-command-handler-01` |
+| RULE-COMMAND-HANDLER-02 | command-handler | application | deterministic | struct field and method declaration scan | `application/command-handler/checks/checks.py` | `application/command-handler/checks/fixtures/rule-command-handler-02` |
+| RULE-COMMAND-HANDLER-03 | command-handler | application | deterministic | handler-file declaration scan | `application/command-handler/checks/checks.py` | `application/command-handler/checks/fixtures/rule-command-handler-03` |
+| RULE-COMMAND-HANDLER-04 | command-handler | application | deterministic | interface method signature scan | `application/command-handler/checks/checks.py` | `application/command-handler/checks/fixtures/rule-command-handler-04` |
+| RULE-COMMAND-HANDLER-05 | command-handler | application | deterministic | `Handle` signature and port call-site context argument scan | `application/command-handler/checks/checks.py` | `application/command-handler/checks/fixtures/rule-command-handler-05` |
+| RULE-COMMAND-HANDLER-06 | command-handler | application | deterministic | handler field type + interface declaration scan | `application/command-handler/checks/checks.py` | `application/command-handler/checks/fixtures/rule-command-handler-06` |
+| RULE-COMMAND-HANDLER-07 | command-handler | application | deterministic | constructor declaration + handler composite-literal scan | `application/command-handler/checks/checks.py` | `application/command-handler/checks/fixtures/rule-command-handler-07` |
+| RULE-COMMAND-HANDLER-08 | command-handler | application | judgment | Judgment: whether the handler delegates business rules belongs to a human or model review. | — | — |
+| RULE-COMMAND-HANDLER-09 | command-handler | application | judgment | Judgment: detecting swallowed or mis-translated errors needs semantic data-flow analysis. | — | — |
+| RULE-COMMAND-HANDLER-10 | command-handler | application | deterministic | return-statement scan in `Handle` | `application/command-handler/checks/checks.py` | `application/command-handler/checks/fixtures/rule-command-handler-10` |
+| RULE-COMMAND-HANDLER-11 | command-handler | application | deterministic | sentinel declaration + file path scan | `application/command-handler/checks/checks.py` | `application/command-handler/checks/fixtures/rule-command-handler-11` |
+| RULE-APPLICATION-TEST-01 | application-test | application | deterministic | file tree + package declaration scan | `application/application-test/checks/checks.py` | `application/application-test/checks/fixtures/rule-application-test-01` |
+| RULE-APPLICATION-TEST-02 | application-test | application | judgment | Judgment: identifying the real aggregate versus a substitute requires understanding test intent. | — | — |
+| RULE-APPLICATION-TEST-03 | application-test | application | judgment | Judgment: the hand-written-fake preference and allowed doubles depend on the dependency under test. | — | — |
+| RULE-APPLICATION-TEST-04 | application-test | application | deterministic | call-site scan for `context.Background()` on every handler invocation | `application/application-test/checks/checks.py` | `application/application-test/checks/fixtures/rule-application-test-04` |
+| RULE-APPLICATION-TEST-05 | application-test | application | judgment | Judgment: knowing every handler branch and that it has one named `t.Run` case is semantic. | — | — |
+| RULE-APPLICATION-TEST-06 | application-test | application | judgment | Judgment: whether the deterministic fields, error and side effect are all asserted needs review. | — | — |
+| RULE-APPLICATION-TEST-07 | application-test | application | deterministic | regex scan for `err.Error()` comparisons | `application/application-test/checks/checks.py` | `application/application-test/checks/fixtures/rule-application-test-07` |
+| RULE-APPLICATION-TEST-08 | application-test | application | judgment | Judgment: distinguishing a re-tested invariant from an application error assertion is semantic. | — | — |
+| RULE-APPLICATION-TEST-09 | application-test | application | deterministic | import scan for database, HTTP and client packages | `application/application-test/checks/checks.py` | `application/application-test/checks/fixtures/rule-application-test-09` |
+| RULE-APPLICATION-TEST-10 | application-test | application | deterministic | fixture-builder return type + file path scan | `application/application-test/checks/checks.py` | `application/application-test/checks/fixtures/rule-application-test-10` |
+| RULE-APPLICATION-TEST-11 | application-test | application | deterministic | expected-value initializer scan for command/result/generated inputs | `application/application-test/checks/checks.py` | `application/application-test/checks/fixtures/rule-application-test-11` |
+| RULE-APPLICATION-TEST-12 | application-test | application | deterministic | regex scan for switch, range loops and derived expected values | `application/application-test/checks/checks.py` | `application/application-test/checks/fixtures/rule-application-test-12` |
+| RULE-APPLICATION-TEST-13 | application-test | application | judgment | Judgment: private helper calls and unrelated port ordering require reading the assertion intent. | — | — |
+| RULE-APPLICATION-TEST-14 | application-test | application | judgment | Judgment: production-code edits and real network/filesystem/clock use need intent beyond static imports. | — | — |
+| RULE-HTTP-ENDPOINT-01 | http-endpoint | adapters | deterministic | file tree + package declaration scan | `adapters/http/http-endpoint/checks/checks.py` | `adapters/http/http-endpoint/checks/fixtures/rule-http-endpoint-01` |
+| RULE-HTTP-ENDPOINT-02 | http-endpoint | adapters | deterministic | handler field type + constructor declaration scan | `adapters/http/http-endpoint/checks/checks.py` | `adapters/http/http-endpoint/checks/fixtures/rule-http-endpoint-02` |
+| RULE-HTTP-ENDPOINT-03 | http-endpoint | adapters | judgment | Judgment: whether the handler decides anything requires understanding the transport/use-case boundary. | — | — |
+| RULE-HTTP-ENDPOINT-04 | http-endpoint | adapters | deterministic | import + handler field scan for database, filesystem, repository and client access | `adapters/http/http-endpoint/checks/checks.py` | `adapters/http/http-endpoint/checks/fixtures/rule-http-endpoint-04` |
+| RULE-HTTP-ENDPOINT-05 | http-endpoint | adapters | deterministic | request struct JSON tag + binding tag scan | `adapters/http/http-endpoint/checks/checks.py` | `adapters/http/http-endpoint/checks/fixtures/rule-http-endpoint-05` |
+| RULE-HTTP-ENDPOINT-06 | http-endpoint | adapters | deterministic | response struct tag + constructor declaration scan | `adapters/http/http-endpoint/checks/checks.py` | `adapters/http/http-endpoint/checks/fixtures/rule-http-endpoint-06` |
+| RULE-HTTP-ENDPOINT-07 | http-endpoint | adapters | deterministic | handler body scan for binding failure, request context and error envelope | `adapters/http/http-endpoint/checks/checks.py` | `adapters/http/http-endpoint/checks/fixtures/rule-http-endpoint-07` |
+| RULE-HTTP-ENDPOINT-08 | http-endpoint | adapters | deterministic | helper declaration/reference + file path scan | `adapters/http/http-endpoint/checks/checks.py` | `adapters/http/http-endpoint/checks/fixtures/rule-http-endpoint-08` |
+| RULE-HTTP-ENDPOINT-09 | http-endpoint | adapters | deterministic | `mapError` branch/error-code/default scan | `adapters/http/http-endpoint/checks/checks.py` | `adapters/http/http-endpoint/checks/fixtures/rule-http-endpoint-09` |
+| RULE-HTTP-ENDPOINT-10 | http-endpoint | adapters | judgment | Judgment: additivity against the previous route table is a history question, not a tree scan. | — | — |
+| RULE-HTTP-ENDPOINT-11 | http-endpoint | adapters | judgment | Judgment: the documented success status and response completeness require reading the endpoint contract. | — | — |
+| RULE-HTTP-ENDPOINT-12 | http-endpoint | adapters | judgment | Judgment: route path/method stability and additive registration depend on the prior contract. | — | — |
+| RULE-HTTP-ENDPOINT-TEST-01 | http-endpoint-test | adapters | deterministic | file tree + package declaration scan | `adapters/http/http-endpoint-test/checks/checks.py` | `adapters/http/http-endpoint-test/checks/fixtures/rule-http-endpoint-test-01` |
+| RULE-HTTP-ENDPOINT-TEST-02 | http-endpoint-test | adapters | judgment | Judgment: exercising the real adapter and choosing inner doubles requires understanding the seam. | — | — |
+| RULE-HTTP-ENDPOINT-TEST-03 | http-endpoint-test | adapters | judgment | Judgment: mocking the adapter or standard library versus using `httptest.Server` is semantic. | — | — |
+| RULE-HTTP-ENDPOINT-TEST-04 | http-endpoint-test | adapters | deterministic | I/O argument scan for absolute paths plus `t.TempDir()` cleanup scan | `adapters/http/http-endpoint-test/checks/checks.py` | `adapters/http/http-endpoint-test/checks/fixtures/rule-http-endpoint-test-04` |
+| RULE-HTTP-ENDPOINT-TEST-05 | http-endpoint-test | adapters | deterministic | I/O path literal scan against `testdata` and write detection | `adapters/http/http-endpoint-test/checks/checks.py` | `adapters/http/http-endpoint-test/checks/fixtures/rule-http-endpoint-test-05` |
+| RULE-HTTP-ENDPOINT-TEST-06 | http-endpoint-test | adapters | judgment | Judgment: identifying the core persistence assertion and its complete aggregate comparison is semantic. | — | — |
+| RULE-HTTP-ENDPOINT-TEST-07 | http-endpoint-test | adapters | deterministic | `TestMain`, recorder, `ServeHTTP` and Content-Type scan | `adapters/http/http-endpoint-test/checks/checks.py` | `adapters/http/http-endpoint-test/checks/fixtures/rule-http-endpoint-test-07` |
+| RULE-HTTP-ENDPOINT-TEST-08 | http-endpoint-test | adapters | deterministic | DTO decoding + forbidden `recorder.Result()` deep-compare scan | `adapters/http/http-endpoint-test/checks/checks.py` | `adapters/http/http-endpoint-test/checks/fixtures/rule-http-endpoint-test-08` |
+| RULE-HTTP-ENDPOINT-TEST-09 | http-endpoint-test | adapters | judgment | Judgment: knowing every error-mapping branch and its expected envelope requires the endpoint contract. | — | — |
+| RULE-HTTP-ENDPOINT-TEST-10 | http-endpoint-test | adapters | judgment | Judgment: `-race`, test order and absolute-path behavior require execution rather than source inspection. | — | — |
+| RULE-HTTP-ENDPOINT-TEST-11 | http-endpoint-test | adapters | deterministic | regex scan for switch, range loops and derived expected values | `adapters/http/http-endpoint-test/checks/checks.py` | `adapters/http/http-endpoint-test/checks/fixtures/rule-http-endpoint-test-11` |
+| RULE-HTTP-ENDPOINT-TEST-12 | http-endpoint-test | adapters | judgment | Judgment: SQL text or exact-byte assertions versus a subsequent adapter read need review. | — | — |
+| RULE-HTTP-ENDPOINT-TEST-13 | http-endpoint-test | adapters | judgment | Judgment: passing alone and with `-count=2` requires running the suite twice. | — | — |
+| RULE-HTTP-ENDPOINT-TEST-14 | http-endpoint-test | adapters | judgment | Judgment: changing production code to satisfy a test is a process action. | — | — |
+| RULE-HTTP-ENDPOINT-TEST-15 | http-endpoint-test | adapters | deterministic | fixture-builder and raw-payload placement scan | `adapters/http/http-endpoint-test/checks/checks.py` | `adapters/http/http-endpoint-test/checks/fixtures/rule-http-endpoint-test-15` |
+
