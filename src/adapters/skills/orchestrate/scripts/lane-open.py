@@ -18,7 +18,6 @@ from uuid import UUID
 import lane_brief
 import lane_herdr
 import lane_plan
-import lane_policy
 import lane_state
 import mcp_client
 
@@ -81,7 +80,6 @@ def _open(root: str, plan: Dict[str, Any], lane: Dict[str, Any], state: Any) -> 
     pane = lane_herdr.create_worktree(root, lane)
     _setup_skills(str(lane["path"]))
     task = _task(plan, lane)
-    lane_policy.write(str(lane["path"]), lane_policy.build(plan, task, lane))
     Path(str(lane["brief"])).write_text(lane_brief.render(plan, task, lane), encoding="utf-8")
     lane_herdr.trust_codex(str(lane["path"]))
     lane_herdr.prompt(pane, "export GOCACHE=\"$PWD/.agent-runtime/dispatch/" + str(plan["phaseId"]) + "/.gocache\"")

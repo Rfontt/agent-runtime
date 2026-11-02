@@ -15,16 +15,11 @@ SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from . import lane_plan_rules, lane_policy_rules, skill_rules, stage_state_rules
+from . import lane_plan_rules, skill_rules, stage_state_rules
 from .harness import Rule, run
 
 __all__ = ["Rule", "rules", "run"]
 
 
 def rules() -> Tuple[Rule, ...]:
-    return (
-        tuple(stage_state_rules.RULES)
-        + tuple(lane_plan_rules.RULES)
-        + tuple(lane_policy_rules.RULES)
-        + tuple(skill_rules.RULES)
-    )
+    return tuple(stage_state_rules.RULES) + tuple(lane_plan_rules.RULES) + tuple(skill_rules.RULES)
