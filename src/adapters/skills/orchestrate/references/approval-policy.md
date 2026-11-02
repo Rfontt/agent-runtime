@@ -7,13 +7,28 @@ Two planes, never merged:
 | Contract gate | is this grill contract / this design / this diff acceptable | Rita (GRILLING, PLANNING, final) |
 | Operational | did this lane stay inside what the plan allowed | the orchestrator, alone |
 
-## Why an audit and not a fence
+## How the orchestrator decides
 
-The orchestrator runs without a sandbox, and so does every lane. There is no dialog to intercept, so the
-policy is applied **after** the lane stops and **before** the gate opens.
+The lane runs under codex's `PreToolUse` hook, and that hook is this policy. Codex sends the request as
+JSON (tool, input, cwd); `approval-hook.py` reads the lane's `lane-policy.json` from the worktree and answers:
 
-> The orchestrator cannot stop a lane mid-action. It detects the deviation, refuses the gate and parks the
-> lane. Anything that must never happen needs a sandbox; that is a different plan.
+| Request | Answer |
+|---|---|
+| `Bash` whose command starts with an acceptance command or a safe read | allow (no output: codex's default) |
+| `Bash` with anything else | `{"decision": "block", "reason": "command outside the lane: …"}` |
+| `apply_patch` touching only the task's paths | allow |
+| `apply_patch` touching any other path | `block` + the reason |
+| any other tool (read, search) | no opinion — `{}` |
+
+The policy is derived from the approved plan task, never from a model judgement, and each decision appends a
+line to `approvals.jsonl`. A denied tool is `fail-closed`: codex receives the reason and retries, or the lane
+stalls, which is the signal that the plan and the work disagree.
+
+The lane still runs inside `-s workspace-write`, so the OS fence covers what the hook cannot see (writes
+outside the worktree, network). The hook is the *decision*; the sandbox is the *containment*.
+
+> The orchestrator cannot approve anything the plan did not allow, and it never approves blindly: the request
+> arrives as structured data, not as a TUI dialog nobody can read.
 
 ## Classes
 

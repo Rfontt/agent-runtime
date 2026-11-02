@@ -18,10 +18,11 @@ from uuid import UUID
 import lane_brief
 import lane_herdr
 import lane_plan
+import lane_policy
 import lane_state
 import mcp_client
 
-HARNESS = "codex exec --dangerously-bypass-approvals-and-sandbox -C . -o REPORT.md - < TASK.md"
+HARNESS = "codex exec -s workspace-write --dangerously-bypass-hook-trust -C . -o REPORT.md - < TASK.md"
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -81,8 +82,10 @@ def main(argv: Optional[List[str]] = None) -> int:
 def _open(root: str, plan: Dict[str, Any], lane: Dict[str, Any], state: Any) -> None:
     pane = lane_herdr.create_worktree(root, lane)
     _setup_skills(str(lane["path"]))
-    Path(str(lane["brief"])).write_text(lane_brief.render(plan, _task(plan, lane), lane), encoding="utf-8")
-    _run_script(str(lane["path"]))
+    task = _task(plan, lane)
+    lane_policy.write(str(lane["path"]), lane_policy.build(plan, task, lane))
+    Path(str(lane["brief"])).write_text(lane_brief.render(plan, task, lane), encoding="utf-8")
+    _run_script(str(lane["path"]), str(plan["phaseId"]))
     lane_herdr.trust_codex(str(lane["path"]))
     lane_herdr.prompt(pane, "sh run-lane.sh")
     state.opened(lane, pane)
@@ -98,8 +101,14 @@ def _setup_skills(path: str) -> None:
     subprocess.run(["bash", str(script), path], check=True, capture_output=True, text=True)
 
 
-def _run_script(path: str) -> None:
-    script = "#!/bin/sh\nset -eu\ncd \"$(dirname \"$0\")\"\nexec " + HARNESS + "\n"
+def _run_script(path: str, phase_id: str) -> None:
+    script = (
+        "#!/bin/sh\n"
+        "set -eu\n"
+        'cd "$(dirname "$0")"\n'
+        "export GOCACHE=\"$PWD/.agent-runtime/dispatch/" + phase_id + "/.gocache\"\n"
+        "exec " + HARNESS + "\n"
+    )
     Path(path, "run-lane.sh").write_text(script, encoding="utf-8")
 
 
