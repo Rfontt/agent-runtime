@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dispatch_diagnostics
 import shlex
 import subprocess
 import sys
@@ -68,6 +69,7 @@ def run(harness: str, context: Dict[str, object], timeout: float) -> int:
         return 1
     if completed.returncode != 0:
         print("harness: exit " + str(completed.returncode), file=sys.stderr)
+        dispatch_diagnostics.record(context, completed.stderr or "", completed.stdout or "")
         return 1
     if not report.is_file():
         print("report: not found: " + str(report), file=sys.stderr)
