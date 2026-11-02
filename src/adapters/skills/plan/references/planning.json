@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "layers": [
+    "domain",
+    "application",
+    "adapters"
+  ],
+  "layerSkills": {
+    "domain": {
+      "role": "domain implementer",
+      "skills": [
+        "create-aggregate",
+        "test-domain"
+      ],
+      "waitsFor": []
+    },
+    "application": {
+      "role": "application implementer",
+      "skills": [
+        "create-command-handler",
+        "test-application"
+      ],
+      "waitsFor": [
+        "domain"
+      ]
+    },
+    "adapters": {
+      "role": "adapter implementer",
+      "skills": [
+        "http-create-endpoint",
+        "test-adapter"
+      ],
+      "waitsFor": [
+        "domain",
+        "application"
+      ]
+    }
+  },
+  "kinds": [
+    {
+      "kind": "aggregate",
+      "layer": "domain",
+      "files": [
+        {
+          "role": "aggregate",
+          "path": "internal/domain/{slug}/{slug}.go",
+          "testPath": "internal/domain/{slug}/{slug}_test.go"
+        },
+        {
+          "role": "exceptions",
+          "path": "internal/domain/{slug}/{slug}_exceptions.go",
+          "optional": true
+        },
+        {
+          "role": "domain-event",
+          "path": "internal/domain/{slug}/{slug}_domain_event.go",
+          "optional": true
+        },
+        {
+          "role": "repository-port",
+          "path": "internal/domain/{slug}/{slug}_repository.go",
+          "optional": true
+        }
+      ],
+      "guideline": "go/domain/aggregate",
+      "description": "Domain aggregate root and its invariants."
+    },
+    {
+      "kind": "domain-test",
+      "layer": "domain",
+      "files": [
+        {
+          "role": "test",
+          "path": "internal/domain/{slug}/{slug}_test.go"
+        }
+      ],
+      "guideline": "go/domain/domain-test",
+      "description": "Table-driven tests for a domain aggregate."
+    },
+    {
+      "kind": "command-handler",
+      "layer": "application",
+      "files": [
+        {
+          "role": "command",
+          "path": "internal/application/{slug}/command/create_{slug}_command.go"
+        },
+        {
+          "role": "handler",
+          "path": "internal/application/{slug}/command/create_{slug}_command_handler.go",
+          "testPath": "internal/application/{slug}/command/create_{slug}_command_handler_test.go"
+        },
+        {
+          "role": "errors",
+          "path": "internal/application/{slug}/command/errors.go",
+          "optional": true
+        }
+      ],
+      "guideline": "go/application/command-handler",
+      "description": "Write-side use case with its command and result."
+    },
+    {
+      "kind": "application-test",
+      "layer": "application",
+      "files": [
+        {
+          "role": "test",
+          "path": "internal/application/{slug}/command/create_{slug}_command_handler_test.go"
+        }
+      ],
+      "guideline": "go/application/application-test",
+      "description": "Behaviour tests for an application command handler."
+    },
+    {
+      "kind": "http-endpoint",
+      "layer": "adapters",
+      "files": [
+        {
+          "role": "handler",
+          "path": "internal/adapters/http/handler/{slug}_http_handler.go",
+          "testPath": "internal/adapters/http/{slug}_http_handler_test.go"
+        },
+        {
+          "role": "request",
+          "path": "internal/adapters/http/request/create_{slug}_request.go"
+        },
+        {
+          "role": "response",
+          "path": "internal/adapters/http/response/create_{slug}_response.go"
+        },
+        {
+          "role": "error-handler",
+          "path": "internal/adapters/http/handler/error_handler.go",
+          "optional": true
+        },
+        {
+          "role": "router",
+          "path": "internal/adapters/http/router.go",
+          "optional": true
+        }
+      ],
+      "guideline": "go/adapters/http/http-endpoint",
+      "description": "HTTP adapter that translates transport into a command."
+    },
+    {
+      "kind": "http-endpoint-test",
+      "layer": "adapters",
+      "files": [
+        {
+          "role": "test",
+          "path": "internal/adapters/http/{slug}_http_handler_test.go"
+        }
+      ],
+      "guideline": "go/adapters/http/http-endpoint-test",
+      "description": "HTTP adapter tests with real adapters and isolated infrastructure"
+    }
+  ],
+  "mirrorSkip": [
+    ".git",
+    "node_modules",
+    ".agent-runtime"
+  ],
+  "verification": {
+    "format": [
+      "gofmt",
+      "-w",
+      "."
+    ],
+    "build": [
+      "go",
+      "build",
+      "./..."
+    ],
+    "test": [
+      "go",
+      "test",
+      "./..."
+    ]
+  },
+  "limits": {
+    "filesRead": 20,
+    "alternatives": 2
+  }
+}
