@@ -2,10 +2,10 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "stage-state.schema.json",
   "title": "stage-state — what the orchestrator does next",
-  "description": "Derived from workflow.find alone, never from memory. One state maps to exactly one action, so a crash between two actions is repaired by reading the workflow again. Fields that do not apply to an action are omitted, never null.",
+  "description": "Derived from workflow.find alone, never from memory. One state maps to exactly one action, so a crash between two actions is repaired by reading the workflow again. Fields that do not apply to an action are omitted, never null. next is required for every action except done, which has nothing left to run.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["action", "reason", "next"],
+  "required": ["action", "reason"],
   "properties": {
     "action": {
       "enum": ["start", "grill", "grill-gate", "advance", "plan", "plan-gate", "lanes", "implement-gate", "rework", "done"],
