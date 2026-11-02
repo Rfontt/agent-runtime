@@ -32,12 +32,12 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "layer", "agent", "skills", "waitsFor", "branch", "base", "path", "wave", "tasks", "brief"],
+        "required": ["name", "layer", "agent", "kinds", "waitsFor", "branch", "base", "path", "wave", "tasks", "brief"],
         "properties": {
           "name": { "type": "string", "minLength": 1, "description": "The team[].agent value; it is also the branch suffix and the worktree folder." },
           "layer": { "type": "string", "minLength": 1 },
           "agent": { "type": "string", "minLength": 1 },
-          "skills": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "kinds": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "The catalog kinds this lane implements, copied from team[].kinds. A kind resolves to its guideline; it is never a skill name." },
           "waitsFor": { "type": "array", "items": { "type": "string", "minLength": 1 } },
           "branch": { "type": "string", "minLength": 1 },
           "base": {
