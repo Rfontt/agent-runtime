@@ -18,9 +18,26 @@ containment, and codex asks when it wants to step outside it. herdr reports the 
 | a command from the lane's acceptance, or a path the plan gave it | send `enter` on the dialog's default and log `allow` |
 | neither | notify the human and park the lane; never approve what it cannot read |
 
-The dialog is a TUI surface, not a transcript: `pane read` returns the composer, so an ask it cannot
-recognise goes to the human instead of becoming a guess. Every decision appends a line to
-`approvals.jsonl` with the screen text it was based on.
+The dialog is readable. `pane read --source detection` shows it in full:
+
+```
+Would you like to run the following command?
+
+  Reason: Do you want to allow creating this probe file outside the workspace?
+
+  $ touch /Users/…/herdr-probe.txt
+
+› 1. Yes, proceed (y)
+  2. Yes, and don't ask again for commands that start with `touch /Users/…` (p)
+  3. No, and tell Codex what to do differently (esc)
+
+  Press enter to confirm or esc to cancel
+```
+
+`lane-approve.py` takes the `$ …` line, matches it against the lane's policy and sends `enter`, which
+confirms the highlighted default (`1. Yes, proceed`). `visible` and `recent` show only the composer;
+`detection` is the source that carries the dialog. Every decision appends a line to `approvals.jsonl` with
+the command it approved.
 
 > The orchestrator never approves beyond what the plan already allowed, and the record says which evidence
 > justified each approval.

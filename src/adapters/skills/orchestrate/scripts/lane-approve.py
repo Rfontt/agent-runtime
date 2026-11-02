@@ -65,19 +65,34 @@ def main(argv: Optional[list] = None) -> int:
 
 
 def _answer(plan: Dict[str, Any], lane: Dict[str, Any], pane: str, path: str) -> int:
-    screen = lane_herdr.read_pane(pane)
+    screen = lane_herdr.read_pane(pane, 30)
+    command = _command_on_screen(screen)
     policy = lane_policy.read(path)
-    allowed = [command for command in policy.get("commands") or [] if command in screen]
-    allowed += [item for item in (policy.get("paths") or []) + (policy.get("tests") or []) if item in screen]
-    if not allowed:
-        lane_herdr.notification("lane blocked: " + lane["name"], "needs a human in " + pane)
-        _log(path, policy, lane["name"], "park", "dialog not recognised: " + _tail(screen))
-        print("lane: blocked, escalated to the human in " + pane, file=sys.stderr)
-        return 3
-    lane_herdr.send_keys(pane, "enter")
-    _log(path, policy, lane["name"], "allow", "approved on: " + ", ".join(allowed[:3]))
-    print(json.dumps({"lane": lane["name"], "decision": "allow", "on": allowed[:3]}))
-    return 0
+    if command and _allowed(policy, command):
+        lane_herdr.send_keys(pane, "enter")
+        _log(path, policy, lane["name"], "allow", "approved: " + command[:160])
+        print(json.dumps({"lane": lane["name"], "decision": "allow", "command": command}))
+        return 0
+    lane_herdr.notification("lane blocked: " + lane["name"], "needs a human in " + pane)
+    _log(path, policy, lane["name"], "park", "not approved: " + (command or _tail(screen)))
+    print("lane: blocked, escalated to the human in " + pane, file=sys.stderr)
+    return 3
+
+
+def _command_on_screen(screen: str) -> str:
+    for line in screen.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("$ "):
+            return stripped[2:].strip()
+    return ""
+
+
+def _allowed(policy: Dict[str, Any], command: str) -> bool:
+    if lane_policy.allowed_command(policy, command):
+        return True
+    paths = list(policy.get("paths") or []) + list(policy.get("tests") or [])
+    mentioned = [item for item in paths if item in command]
+    return bool(mentioned)
 
 
 def _log(path: str, policy: Dict[str, Any], lane: str, verdict: str, reason: str) -> None:
