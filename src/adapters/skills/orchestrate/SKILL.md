@@ -69,3 +69,14 @@ Paths are relative to `.agents/skills/orchestrate/`.
 | `references/approval-policy.md` | auditing a lane: R0/R1/R2 and the record |
 | `references/stage-state.schema.json` | reading the JSON from step 1 |
 | `references/lane-plan.schema.json` | reading what `lane-open.py` is about to create |
+
+## A missing capability ends the run; it never downgrades
+
+When an action names a script that exits `3` because its wave is not built yet — today that is `lanes` — the
+run is over. Report it and stop.
+
+**Never implement, edit or review the plan by hand.** The orchestrator dispatches; the lanes write code. An
+orchestrator that starts coding because a tool is missing is the exact failure this skill exists to prevent:
+it skips the layer isolation, the worktree, the branch and the audit, and it leaves a diff nobody gated.
+
+If a stage is missing, the answer is "this revision cannot implement yet", not "I will do it myself".

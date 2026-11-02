@@ -12,7 +12,8 @@ import sys
 
 def main() -> int:
     print(
-        "lanes: not implemented yet — the lane wave (worktree, branch and pane per layer) ships next",
+        "lanes: not implemented yet — the lane wave (worktree, branch and pane per layer) ships next. "
+        "The run ends here: do not implement the plan by hand.",
         file=sys.stderr,
     )
     return 3
