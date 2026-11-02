@@ -5,20 +5,20 @@
     "application",
     "adapters"
   ],
-  "layerSkills": {
+  "layerKinds": {
     "domain": {
       "role": "domain specialist - aggregate roots, domain events, value objects, repository ports",
-      "skills": [
-        "create-aggregate",
-        "test-domain"
+      "kinds": [
+        "aggregate",
+        "domain-test"
       ],
       "waitsFor": []
     },
     "application": {
       "role": "application specialist - command/query/event handlers",
-      "skills": [
-        "create-command-handler",
-        "test-application"
+      "kinds": [
+        "command-handler",
+        "application-test"
       ],
       "waitsFor": [
         "domain"
@@ -26,10 +26,9 @@
     },
     "adapters": {
       "role": "adapter specialist - HTTP endpoints, downstream clients",
-      "skills": [
-        "http-create-endpoint",
-        "test-adapter",
-        "test-go-advanced"
+      "kinds": [
+        "http-endpoint",
+        "http-endpoint-test"
       ],
       "waitsFor": [
         "domain"

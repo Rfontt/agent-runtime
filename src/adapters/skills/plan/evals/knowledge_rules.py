@@ -25,8 +25,10 @@ def _planning() -> dict:
     return {
         "schemaVersion": 1,
         "layers": list(LAYERS),
-        "layerSkills": {
-            layer: {"role": layer, "skills": [], "waitsFor": []} for layer in LAYERS
+        "layerKinds": {
+            "domain": {"role": "domain", "kinds": ["aggregate", "policy"], "waitsFor": []},
+            "application": {"role": "application", "kinds": ["command-handler"], "waitsFor": ["domain"]},
+            "adapters": {"role": "adapters", "kinds": ["http-endpoint"], "waitsFor": ["domain"]},
         },
         "kinds": [
             {

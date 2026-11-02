@@ -181,19 +181,19 @@
     {
       "agent": "domain",
       "layer": "domain",
-      "skills": ["create-aggregate", "test-domain"],
+      "kinds": ["aggregate", "domain-test"],
       "waitsFor": []
     },
     {
       "agent": "application",
       "layer": "application",
-      "skills": ["create-command-handler", "test-application"],
+      "kinds": ["command-handler", "application-test"],
       "waitsFor": ["domain"]
     },
     {
       "agent": "adapters",
       "layer": "adapters",
-      "skills": ["http-create-endpoint", "test-adapter"],
+      "kinds": ["http-endpoint", "http-endpoint-test"],
       "waitsFor": ["domain", "application"]
     }
   ],
