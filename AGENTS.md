@@ -9,6 +9,10 @@ DDD + Hexagonal architecture for orchestrating AI coding workflows — the decid
 - **Typecheck:** `npm run typecheck`
 - **Tests:** `npm test` (vitest)
 - **Gate:** `npm run typecheck && npm test` — `npm run ci` is not wired yet (`.dependency-cruiser.cjs` is missing)
+- **Layer gate (the projects we govern, not this repo):** `guideline-validation:<layer>` —
+  `python3 .agents/skills/guideline/scripts/run.py --target <root> --layer <layer>` runs the layer's
+  structure/design validations, its catalog rule checks, golangci-lint boundaries and its catalog eval,
+  and prints one `{results, passed, failed, total}` contract.
 
 ## Architecture
 
@@ -16,6 +20,11 @@ DDD + Hexagonal architecture for orchestrating AI coding workflows — the decid
 src/domain/            Business rules (pure, zero I/O)
 src/application/       Use cases, split by aggregate: <aggregate>/command/ and <aggregate>/query/
 src/adapters/
+  guidelines/go/       The governed catalog: <layer>/[<adapter>/]<kind>/ — entry, rules, anti-patterns,
+                       test shape, templates, examples, executable checks and evals. Seeded into a
+                       governed project by .agent-runtime/setup-guidelines
+  skills/              grill-me, guideline, plan — SKILL.md + scripts/ + references/ + evals/.
+                       Seeded as symlinks by .agent-runtime/setup-skills
   mcp/                 Protocol (mcp-server.ts), catalog (McpTools.ts)
   mcp/tools/           Tool, ToolResult, ToolCall, ToolHandlers, ToolDispatch + one folder per aggregate + schemas/
   repository/          File repositories, serialization, workflowFile helpers
@@ -40,7 +49,7 @@ test/                  Vitest — fixtures, layer isolation, no logic in tests
 |-------|------|
 | Domain invariants, phase lifecycle, error codes | `docs/business-logic/business-logic.md` |
 | Testing conventions (fixtures, fast-check, layer isolation) | `docs/tests/rules.md` |
-| Go domain tests (aggregates, value objects, policies) | `src/adapters/skills/test-domain/SKILL.md` |
-| Go application tests (command, query, event handlers, sagas) | `src/adapters/skills/test-application/SKILL.md` |
-| Go adapter tests (repositories, HTTP, MCP, consumers, clients) | `src/adapters/skills/test-adapter/SKILL.md` |
-| Go fuzz, benchmarks, examples, coverage | `src/adapters/skills/test-go-advanced/SKILL.md` |
+| Governed catalog — kinds, the 77 rules and which are checkable | `src/adapters/guidelines/go/rules-manifest.md` |
+| Governing a project: seeding, plan contract, layer gate | `src/adapters/skills/guideline/SKILL.md` |
+| Design stage: contract → design, stops at the human gate | `src/adapters/skills/plan/SKILL.md` |
+| Requirements stage: triggers, questions, approval gate | `src/adapters/skills/grill-me/SKILL.md` |
