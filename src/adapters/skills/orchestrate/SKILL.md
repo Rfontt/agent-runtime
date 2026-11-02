@@ -43,6 +43,16 @@ derived. Never decide the next step from the conversation.
 | `rework` | ask revise or redo, then `rework-phase.py` |
 | `done` | nothing to run; hand the PR over |
 
+### The lane wave
+
+- A lane never commits, so `lane-open.py` carries the base lane's working tree into the next worktree. Do not
+  skip that step: without it the next wave starts from the untouched base and re-invents what the previous
+  wave already wrote.
+- The first wave branches from the branch you are on. Pass `--base-branch` only to override that.
+- Each `herdr`, `dispatch-stage` and `lane-open` command triggers one approval dialog in your own pane the
+  first time it runs. Answer `p` (do not ask again) for your own tooling prefixes; anything else is the
+  human's call.
+
 ### 3. Never write state except through a script
 
 `phase.setResult`, `phase.approve`, `phase.advance` and `phase.rework` are called by

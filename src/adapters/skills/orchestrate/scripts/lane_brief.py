@@ -66,10 +66,18 @@ def render(plan: Dict[str, object], task: Dict[str, object], lane: Dict[str, obj
         "",
         "## report",
         "",
-        "Write `lane-{name}.json` in `.agent-runtime/dispatch/{phase}/` with the status, the files".format(
+        "Write `lane-{name}.json` in `.agent-runtime/dispatch/{phase}/` with exactly these fields:".format(
             name=lane["name"], phase=plan["phaseId"]
         ),
-        "touched and one entry per acceptance command, plus `REPORT.md` with the same evidence pasted.",
+        "",
+        "```json",
+        '{"status": "applied", "files": ["internal/domain/account/account.go"], '
+        '"commands": ["go test ./internal/domain/account/..."], "tests": "passed", "out_of_scope": []}',
+        "```",
+        "",
+        "`commands` lists every acceptance command you ran, verbatim and complete — the audit compares it with",
+        "the acceptance above, and an empty list reads as nothing was run. `tests` is `passed` or `failed`.",
+        "Copy the same evidence into `REPORT.md`.",
         "",
     ])
     return "\n".join(lines)
