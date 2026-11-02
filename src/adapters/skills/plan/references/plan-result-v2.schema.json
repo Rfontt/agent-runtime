@@ -1,0 +1,332 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "plan-result-v2.schema.json",
+  "title": "PLANNING phase result v2 — the design",
+  "description": "The design a planner agent authors for an approved GRILLING contract. It states WHAT changes and the CONTRACT of each change; it never carries code bodies, which are authored in IMPLEMENTING. Field names are camelCase on purpose: this contract is new, so it follows the runtime's TypeScript surface instead of the snake_case of the retired v1. Cross-field invariants the schema cannot express, all enforced by scripts/validate-plan.py: (1) alternatives holds at most 2 entries and exactly one is chosen; (2) every affected[].path is under target.root or is created by a task; (3) every files[].kind and every decisions[].guideline resolves to a guideline under .agent-runtime/guidelines/<language>, and every files[].role exists in that kind's files[] family with a matching path; (4) every tasks[].layer agrees with the decision that placed that component; (5) an update file carries at least one op whose anchor resolves exactly once, while a create file carries a contract and never a body; (6) team, errorCatalog and isolation equal the source grill result except the fields named in corrections; (7) context.filesRead is non-empty whenever a task updates an existing file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "workflowId",
+    "phaseId",
+    "sourcePhaseId",
+    "target",
+    "context",
+    "affected",
+    "alternatives",
+    "decisions",
+    "tasks",
+    "team",
+    "isolation",
+    "errorCatalog",
+    "corrections",
+    "createdAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2,
+      "description": "Consumers read the plan only when this is 2."
+    },
+    "workflowId": { "type": "string", "format": "uuid" },
+    "phaseId": { "type": "string", "format": "uuid" },
+    "sourcePhaseId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The APPROVED GRILLING phase this design reads."
+    },
+    "target": { "$ref": "#/definitions/target" },
+    "context": { "$ref": "#/definitions/context" },
+    "affected": { "$ref": "#/definitions/affected" },
+    "alternatives": { "$ref": "#/definitions/alternatives" },
+    "decisions": { "$ref": "#/definitions/decisions" },
+    "tasks": { "$ref": "#/definitions/tasks" },
+    "team": { "$ref": "#/definitions/team" },
+    "isolation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Re-emitted from the source grill result: what may cross an agent boundary."
+    },
+    "errorCatalog": { "$ref": "#/definitions/errorCatalog" },
+    "corrections": { "$ref": "#/definitions/corrections" },
+    "createdAt": { "type": "string", "format": "date-time" }
+  },
+  "definitions": {
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "baseCommit"],
+      "properties": {
+        "root": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Absolute path of the governed project."
+        },
+        "baseCommit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$",
+          "description": "git rev-parse HEAD when the design was authored; implement refuses a moved target."
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mapVersion", "filesRead", "guidelinesUsed"],
+      "description": "Proof of the research. Read-only by construction: the planner cannot claim a file it did not open.",
+      "properties": {
+        "mapVersion": { "type": "integer", "minimum": 1 },
+        "filesRead": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "why"],
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "why": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "guidelinesUsed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "path"],
+            "properties": {
+              "kind": { "type": "string", "minLength": 1 },
+              "path": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "affected": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Stage 2's first deliverable: the components the change touches and the layer each one belongs to.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["component", "layer", "path", "change", "why"],
+        "properties": {
+          "component": { "type": "string", "minLength": 1 },
+          "layer": { "type": "string", "minLength": 1 },
+          "path": { "type": "string", "minLength": 1 },
+          "change": { "type": "string", "minLength": 1 },
+          "why": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "alternatives": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "description": "At most two options, each with its tradeoff and its cost. The human gate picks one; exactly one carries chosen: true.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["option", "tradeoff", "cost", "chosen"],
+        "properties": {
+          "option": { "type": "string", "minLength": 1 },
+          "tradeoff": { "type": "string", "minLength": 1 },
+          "cost": { "type": "string", "minLength": 1 },
+          "chosen": { "type": "boolean" }
+        }
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The placement and shape decisions, each anchored to the guideline it follows.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["decision", "rationale", "guideline"],
+        "properties": {
+          "decision": { "type": "string", "minLength": 1 },
+          "rationale": { "type": "string", "minLength": 1 },
+          "guideline": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A kind under .agent-runtime/guidelines/<language>; a decision citing an absent guideline is a rejection."
+          }
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "description": "What IMPLEMENTING executes, in order. A task carries contracts and test specs, never code bodies.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["order", "layer", "agent", "goal", "acceptance", "files", "tests"],
+        "properties": {
+          "order": { "type": "integer", "minimum": 1 },
+          "layer": { "type": "string", "minLength": 1 },
+          "agent": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Must be one of the agents in team[]."
+          },
+          "goal": { "type": "string", "minLength": 1 },
+          "acceptance": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 },
+            "description": "Shell commands run in target.root. Prose is not a criterion."
+          },
+          "files": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/definitions/taskFile" }
+          },
+          "tests": {
+            "type": "array",
+            "items": { "$ref": "#/definitions/taskTest" }
+          }
+        }
+      }
+    },
+    "taskFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "action", "kind", "role", "guideline", "contract"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "action": { "enum": ["create", "update"] },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A kind from .agent-runtime/planning.json."
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The role this file plays inside its kind (handler, request, router, test…). It must exist in that kind's files[] family, and the path must match that role's pattern."
+        },
+        "guideline": { "type": "string", "minLength": 1 },
+        "contract": { "$ref": "#/definitions/contract" }
+      }
+    },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The shape of the change. Bodies are forbidden: their presence is a rejection, because code is authored in IMPLEMENTING.",
+      "properties": {
+        "fields": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "For create: the fields the file declares. For update: the fields added."
+        },
+        "signatures": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Every exported function, method or interface method, with its full signature."
+        },
+        "ops": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/op" },
+          "description": "Required for action: update — how the existing file changes."
+        }
+      }
+    },
+    "op": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "payload", "scope", "anchor"],
+      "properties": {
+        "op": {
+          "enum": [
+            "add_interface_method",
+            "add_struct_field",
+            "add_route",
+            "add_di_registration",
+            "add_import",
+            "replace_symbol_body"
+          ]
+        },
+        "payload": { "type": "object" },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The declaration that owns the edit; must resolve exactly once in the file."
+        },
+        "anchor": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Literal text searched in the file; must resolve exactly once. Ambiguous is a rejection."
+        }
+      }
+    },
+    "taskTest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "kind", "spec"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "minLength": 1 },
+        "spec": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "The behaviours to prove, one sentence each. Never code."
+        }
+      }
+    },
+    "team": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["agent", "layer", "skills", "waitsFor"],
+        "properties": {
+          "agent": { "type": "string", "minLength": 1 },
+          "layer": { "type": "string", "minLength": 1 },
+          "skills": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "waitsFor": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "description": "Agents that must finish first; empty means the first wave."
+          }
+        }
+      }
+    },
+    "errorCatalog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error", "status", "message"],
+        "properties": {
+          "error": { "type": "string", "minLength": 1 },
+          "status": { "type": "integer", "minimum": 100, "maximum": 599 },
+          "message": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "corrections": {
+      "type": "array",
+      "description": "The only legal way to deviate from the source grill result. One entry per field, with from and to.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["field", "from", "to", "reason"],
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": ["isolation", "errorCatalog", "team"]
+          },
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

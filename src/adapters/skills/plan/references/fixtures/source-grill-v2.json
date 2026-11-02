@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "workflowId": "11111111-1111-4111-8111-111111111111",
+  "phaseId": "22222222-2222-4222-8222-222222222222",
+  "answers": [
+    {
+      "question_id": "change_kind",
+      "question": "Does the change create something new or modify something that exists?",
+      "answer": "new"
+    },
+    {
+      "question_id": "endpoint_errors",
+      "question": "Which domain errors can this endpoint return, and with which status?",
+      "answer": [
+        {"error": "PRODUCT_NOT_FOUND", "status": 404, "message": "Product not found"},
+        {"error": "PRODUCT_ALREADY_EXISTS", "status": 409, "message": "Product already exists"}
+      ]
+    }
+  ],
+  "artifacts": [
+    {"kind": "aggregate", "name": "Product", "slug": "product"},
+    {"kind": "command", "name": "CreateProduct", "slug": "create-product"},
+    {
+      "kind": "http_endpoint",
+      "name": "CreateProductEndpoint",
+      "slug": "products",
+      "route": "/products",
+      "method": "POST"
+    }
+  ],
+  "errorCatalog": [
+    {"error": "PRODUCT_NOT_FOUND", "status": 404, "message": "Product not found"},
+    {"error": "PRODUCT_ALREADY_EXISTS", "status": 409, "message": "Product already exists"}
+  ],
+  "isolation": "Each agent runs as an ISOLATED subagent; the only context handed to a later phase is the CONTRACT.",
+  "createdAt": "2026-10-31T12:00:00Z",
+  "revision": 1
+}
