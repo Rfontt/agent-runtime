@@ -1,10 +1,10 @@
 """Open the lanes of an approved plan: worktree, brief, pane and dispatch.
 
 A lane opens only when every lane it waits for has been collected, so the wave order is
-a property of the repository rather than of the caller. A lane built on another lane
-inherits that lane's working tree, because a lane never commits: without the carry-over
-the next wave would start from the untouched base and re-invent what the previous wave
-already wrote. Without `--execute` it prints what it would do and touches nothing.
+a property of the repository rather than of the caller. A lane that waits for another one
+starts from that lane's branch, and the branch carries one commit per collected lane, so
+the worktree inherits accepted code instead of re-inventing it. Without `--execute` it
+prints what it would do and touches nothing.
 """
 
 from __future__ import annotations
@@ -80,7 +80,6 @@ def main(argv: Optional[List[str]] = None) -> int:
 
 def _open(root: str, plan: Dict[str, Any], lane: Dict[str, Any], state: Any) -> None:
     pane = lane_herdr.create_worktree(root, lane)
-    _carry(lane)
     _setup_skills(str(lane["path"]))
     task = _task(plan, lane)
     Path(str(lane["brief"])).write_text(lane_brief.render(plan, task, lane), encoding="utf-8")
@@ -89,22 +88,6 @@ def _open(root: str, plan: Dict[str, Any], lane: Dict[str, Any], state: Any) -> 
     lane_herdr.start_agent(pane, "lane-" + str(lane["name"]), ["-s", "workspace-write", "-a", "on-request"])
     lane_herdr.prompt(pane, "Read TASK.md in this directory and execute it exactly as written.")
     state.opened(lane, pane)
-
-
-def _carry(lane: Dict[str, Any]) -> None:
-    parent = str(lane.get("basePath") or "")
-    if not parent or not Path(parent).is_dir():
-        return
-    patch = _git(parent, "diff", "HEAD")
-    if patch.strip():
-        subprocess.run(["git", "-C", str(lane["path"]), "apply", "-"], input=patch, text=True, check=True, capture_output=True)
-    for name in _git(parent, "ls-files", "--others", "--exclude-standard").splitlines():
-        source = Path(parent, name)
-        if not source.is_file():
-            continue
-        target = Path(str(lane["path"]), name)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(source.read_bytes())
 
 
 def _git(path: str, *args: str) -> str:

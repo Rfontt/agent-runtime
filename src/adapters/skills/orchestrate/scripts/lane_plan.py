@@ -48,7 +48,6 @@ def build(plan: Dict[str, Any], slug: str, root: str, worktrees: str, base_branc
         lane["wave"] = waves[str(lane["name"])]
         if lane["base"] is None:
             lane["base"] = _base(lane, lanes)
-            lane["basePath"] = _base_path(str(lane["base"]), lanes)
     ordered = sorted(lanes, key=lambda item: (item["wave"], item["name"]))
     return {
         "schemaVersion": 1,
@@ -90,10 +89,6 @@ def _base(lane: Dict[str, object], lanes: List[Dict[str, object]]) -> str:
     by_name = {item["name"]: item for item in lanes}
     deepest = max(lane["waitsFor"], key=lambda dep: by_name[dep]["wave"])
     return str(by_name[deepest]["branch"])
-
-
-def _base_path(branch: str, lanes: List[Dict[str, object]]) -> str:
-    return str(next(item for item in lanes if item["branch"] == branch)["path"])
 
 
 def _directory(slug: str) -> str:

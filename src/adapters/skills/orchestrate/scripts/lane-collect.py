@@ -1,8 +1,9 @@
-"""Collect finished lanes: re-run their acceptance, audit the diff, persist one result.
+"""Collect finished lanes: re-run their acceptance, audit the diff, commit and persist.
 
 The lane's own report is not evidence. Every acceptance command runs here, from outside,
 in the lane worktree; a lane is collected only when all of them pass and the audit accepts
-what it touched.
+what it touched. A collected lane is committed on its own branch, which is what makes the
+next wave's worktree inherit it.
 """
 
 from __future__ import annotations
@@ -93,9 +94,25 @@ def _collect(root: str, plan: Dict[str, Any], lane: Dict[str, Any], state: Any) 
     entry["status"] = "applied" if audit["verdict"] == "accept" else "failed"
     entry["audit"] = audit
     if entry["status"] == "applied":
+        entry["commit"] = _commit(path, lane, entry["files"], task)
         state.collected(lane["name"])
         marker.unlink(missing_ok=True)
     return entry
+
+
+def _commit(path: str, lane: Dict[str, Any], files: List[str], task: Dict[str, Any]) -> str:
+    if not files:
+        return ""
+    _git(path, "add", "-A", "--", *files)
+    message = "{0}: {1}".format(lane.get("layer") or lane["layer"], task.get("goal") or "").strip()[:160]
+    _git(path, "commit", "-m", message)
+    return _git(path, "rev-parse", "HEAD").strip()
+
+
+def _git(path: str, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-C", path] + list(args), check=True, capture_output=True, text=True
+    ).stdout
 
 
 def _persist(plan: Dict[str, Any], implementing: Dict[str, Any], state: Any, workflow: str) -> int:

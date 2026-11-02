@@ -45,9 +45,9 @@ derived. Never decide the next step from the conversation.
 
 ### The lane wave
 
-- A lane never commits, so `lane-open.py` carries the base lane's working tree into the next worktree. Do not
-  skip that step: without it the next wave starts from the untouched base and re-invents what the previous
-  wave already wrote.
+- A lane never commits, so `lane-collect.py` commits its work on the lane's own branch as soon as the
+  acceptance passes and the audit accepts. The next wave's worktree then starts from that branch with the
+  accepted code in it — never re-open a lane on top of a branch that has no commit.
 - The first wave branches from the branch you are on. Pass `--base-branch` only to override that.
 - Each `herdr`, `dispatch-stage` and `lane-open` command triggers one approval dialog in your own pane the
   first time it runs. Answer `p` (do not ask again) for your own tooling prefixes; anything else is the
