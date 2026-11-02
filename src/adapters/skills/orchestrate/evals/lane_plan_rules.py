@@ -97,6 +97,20 @@ def a_lane_without_a_task_is_rejected() -> Optional[str]:
     return expect(raises(LanePlanError, lambda: _built(plan)), "a lane with no task was accepted")
 
 
+def the_worktree_path_does_not_nest_a_branch() -> Optional[str]:
+    lanes = {lane["name"]: lane for lane in _built(_chain())["lanes"]}
+    path = str(lanes["domain"]["path"])
+    return expect(path == "/tmp/project-wt/feat-withdraw/domain", "worktree path: " + path)
+
+
+def a_dependent_lane_names_the_worktree_it_inherits() -> Optional[str]:
+    lanes = {lane["name"]: lane for lane in _built(_chain())["lanes"]}
+    return expect(
+        lanes["application"].get("basePath") == lanes["domain"]["path"],
+        "application basePath: " + str(lanes["application"].get("basePath")),
+    )
+
+
 RULES = (
     ("LANE-01", "three dependent lanes land in three waves", three_lanes_in_three_waves),
     ("LANE-02", "the first wave starts from the target branch", the_first_wave_starts_from_the_target_branch),
@@ -107,4 +121,6 @@ RULES = (
     ("LANE-07", "an unknown dependency is rejected", an_unknown_dependency_is_rejected),
     ("LANE-08", "a dependency cycle is rejected", a_cycle_is_rejected),
     ("LANE-09", "a lane without a task is rejected", a_lane_without_a_task_is_rejected),
+    ("LANE-10", "the worktree path does not nest a branch", the_worktree_path_does_not_nest_a_branch),
+    ("LANE-11", "a dependent lane names the worktree it inherits", a_dependent_lane_names_the_worktree_it_inherits),
 )
