@@ -14,6 +14,7 @@ PROHIBITIONS = [
     "no `git add -A`",
     "no write outside `{root}`",
     "no code bodies — this stage authors a design",
+    "no build cache inside the project: point GOCACHE at a temporary directory",
 ]
 
 

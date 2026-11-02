@@ -65,6 +65,10 @@ never fix the term by guessing, re-run step 1.
 Present the questions to the user in the order they are printed and collect one answer
 per `question_id`.
 
+Never author an answer the user did not give. If a question goes unanswered, ask it
+again — an inferred answer makes the gate approve a contract nobody decided, and every
+later stage inherits the fiction.
+
 Structured answers (`endpoint_errors`) follow the `note` of the question:
 
 - **New aggregate with endpoint** — ask the user which domain errors the endpoint

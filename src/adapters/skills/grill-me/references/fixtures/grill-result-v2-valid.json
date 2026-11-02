@@ -39,8 +39,8 @@
   ],
   "artifacts": [
     { "kind": "aggregate", "name": "Product", "slug": "product" },
-    { "kind": "command", "name": "CreateProduct", "slug": "create-product" },
-    { "kind": "http_endpoint", "name": "ProductsApi", "slug": "products-api", "route": "/products", "method": "POST" }
+    { "kind": "command", "name": "CreateProduct", "slug": "create_product" },
+    { "kind": "http_endpoint", "name": "ProductsApi", "slug": "products_api", "route": "/products", "method": "POST" }
   ],
   "errorCatalog": [
     {"error": "PRODUCT_NOT_FOUND", "status": 404, "message": "Product not found"},

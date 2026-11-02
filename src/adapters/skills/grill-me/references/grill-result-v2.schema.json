@@ -59,7 +59,7 @@
         "properties": {
           "kind": { "type": "string", "enum": ["aggregate", "command", "query", "event", "http_endpoint", "migration"] },
           "name": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]+$" },
-          "slug": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "slug": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
           "route": { "type": "string", "pattern": "^/" },
           "method": { "type": "string", "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] }
         }
