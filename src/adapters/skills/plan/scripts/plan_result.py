@@ -278,6 +278,12 @@ def role_errors(result: dict, planning: dict) -> List[str]:
             if not isinstance(pattern, str) or not pattern:
                 continue
             normalised = _normalise_for_match(path)
+            if not re.match(r"^[a-z0-9][a-z0-9_]*(\.[a-z0-9]+)?$", posixpath.basename(path)):
+                errors.append(_fail(
+                    "tasks[{task}].files[{file}].path".format(task=task_position, file=file_position),
+                    "filename is not portable: {path} (no hyphens, no spaces)".format(path=path),
+                ))
+                continue
             if _matches_role_path(pattern, normalised):
                 continue
 
@@ -724,7 +730,7 @@ def _normalise_for_match(path: str) -> str:
 
 def _matches_role_path(pattern: str, path: str) -> bool:
     placeholders = {
-        "slug": r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*",
+        "slug": r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*",
         "name": r"[A-Z][A-Za-z0-9]*",
         "name_snake": r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*",
     }

@@ -24,11 +24,11 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def pascal_to_kebab(name: str) -> str:
+def pascal_to_snake(name: str) -> str:
     result = []
     for char in name:
         if char.isupper() and result:
-            result.append("-")
+            result.append("_")
         result.append(char.lower())
     return "".join(result)
 
@@ -56,7 +56,7 @@ def validate_artifacts(artifacts) -> list:
             errors.append("{label}.name must be PascalCase".format(label=label))
             continue
 
-        expected_slug = pascal_to_kebab(name)
+        expected_slug = pascal_to_snake(name)
         if not isinstance(slug, str) or slug != expected_slug:
             errors.append(
                 "{label}.slug must be {expected} (derived from name), got {actual}".format(

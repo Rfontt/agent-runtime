@@ -19,7 +19,7 @@
   ],
   "artifacts": [
     {"kind": "aggregate", "name": "Product", "slug": "product"},
-    {"kind": "command", "name": "CreateProduct", "slug": "create-product"},
+    {"kind": "command", "name": "CreateProduct", "slug": "create_product"},
     {
       "kind": "http_endpoint",
       "name": "CreateProductEndpoint",

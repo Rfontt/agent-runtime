@@ -8,4 +8,5 @@ __pycache__/
 # agent scratch files
 TASK.md
 REPORT.md
+run-lane.sh
 .agent-runtime/dispatch/
