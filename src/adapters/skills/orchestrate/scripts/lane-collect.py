@@ -2,8 +2,9 @@
 
 The lane's own report is not evidence. Every acceptance command runs here, from outside,
 in the lane worktree; a lane is collected only when all of them pass and the audit accepts
-what it touched. A collected lane is committed on its own branch, which is what makes the
-next wave's worktree inherit it.
+what it touched. The changed set is read after acceptance, because acceptance writes files
+too. A collected lane is committed on its own branch, which is what makes the next wave's
+worktree inherit it.
 """
 
 from __future__ import annotations
@@ -76,8 +77,9 @@ def _collect(root: str, plan: Dict[str, Any], lane: Dict[str, Any], state: Any) 
     task = next(item for item in plan["tasks"] if item["order"] == order)
     path = str(lane["path"])
     marker = Path(root, ".agent-runtime", "dispatch", str(plan["phaseId"]), "lane-{0}.json".format(lane["name"]))
-    entry: Dict[str, Any] = {"order": order, "agent": lane["name"], "files": _changed(path), "acceptance": []}
+    entry: Dict[str, Any] = {"order": order, "agent": lane["name"], "files": [], "acceptance": []}
     if not Path(marker).is_file():
+        entry["files"] = _changed(path)
         entry["status"] = "failed"
         entry["reason"] = "lane-{0}.json missing".format(lane["name"])
         return entry
@@ -85,16 +87,23 @@ def _collect(root: str, plan: Dict[str, Any], lane: Dict[str, Any], state: Any) 
         completed = subprocess.run(command, shell=True, cwd=path, capture_output=True, text=True)
         entry["acceptance"].append({"command": command, "status": "passed" if completed.returncode == 0 else "failed"})
         if completed.returncode != 0:
+            entry["files"] = _changed(path)
             entry["status"] = "failed"
             entry["reason"] = "acceptance failed: " + command + " :: " + (completed.stderr or completed.stdout)[-400:]
             return entry
+    entry["files"] = _changed(path)
     expected = [item["path"] for item in task["files"]]
     audit = lane_audit.record(entry["files"], expected)
     _append(Path(root, ".agent-runtime", "dispatch", str(plan["phaseId"]), "approvals.jsonl"), lane["name"], audit)
     entry["status"] = "applied" if audit["verdict"] == "accept" else "failed"
     entry["audit"] = audit
     if entry["status"] == "applied":
-        entry["commit"] = _commit(path, lane, entry["files"], task)
+        try:
+            entry["commit"] = _commit(path, lane, entry["files"], task)
+        except subprocess.CalledProcessError as error:
+            entry["status"] = "failed"
+            entry["reason"] = "commit failed: " + (error.stderr or error.stdout or "")[-400:]
+            return entry
         state.collected(lane["name"])
         marker.unlink(missing_ok=True)
     return entry
@@ -104,7 +113,7 @@ def _commit(path: str, lane: Dict[str, Any], files: List[str], task: Dict[str, A
     if not files:
         return ""
     _git(path, "add", "-A", "--", *files)
-    message = "{0}: {1}".format(lane.get("layer") or lane["layer"], task.get("goal") or "").strip()[:160]
+    message = "{0}: {1}".format(lane["layer"], task.get("goal") or "").strip()[:160]
     _git(path, "commit", "-m", message)
     return _git(path, "rev-parse", "HEAD").strip()
 
