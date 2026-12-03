@@ -37,14 +37,16 @@ jobs:
         run: |
           python3 scripts/review_pr.py \
             --base "origin/${{ github.base_ref }}" \
-            --head "${{ github.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}" \
             --model "${{ env.REVIEW_MODEL }}" \
             --rules rules/ts-tests-rules.json \
             --out-dir .ts-tests-review
 
-      - name: Comment review report on Pull Request
+      - name: Post inline review threads on Pull Request
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh pr comment "${{ github.event.pull_request.number }}" \
-            --body-file .ts-tests-review/report.md
+          gh api \
+            --method POST \
+            "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/reviews" \
+            --input .ts-tests-review/pr-review.json

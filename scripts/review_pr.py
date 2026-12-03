@@ -156,6 +156,51 @@ def render_markdown(findings: list[dict[str, Any]], files_reviewed: int, model: 
     return "\n".join(lines)
 
 
+def build_pr_review_payload(
+    findings: list[dict[str, Any]],
+    files_reviewed: int,
+    model: str,
+    commit_id: str,
+) -> dict[str, Any]:
+    """Build GitHub Pull Request Review payload with inline line threads."""
+    if not findings:
+        return {
+            "commit_id": commit_id,
+            "event": "COMMENT",
+            "body": (
+                f"## TS Unit Tests Review (`{model}`)\n\n"
+                f"Nenhuma violação encontrada nos **{files_reviewed}** arquivo(s) de teste alterados."
+            ),
+            "comments": [],
+        }
+
+    majors = sum(1 for f in findings if f["severity"] == "major")
+    minors = len(findings) - majors
+    comments = [
+        {
+            "path": f["file"],
+            "line": f["line"],
+            "side": "RIGHT",
+            "body": (
+                f"**[`{f['rule_id']}` · {f['severity']}]** {f['message']}\n\n"
+                f"**Evidência:** `{f['evidence']}`\n"
+                f"**Sugestão:** {f['suggestion']}"
+            ),
+        }
+        for f in findings
+    ]
+    return {
+        "commit_id": commit_id,
+        "event": "COMMENT",
+        "body": (
+            f"## TS Unit Tests Review (`{model}`)\n\n"
+            f"Encontradas **{len(findings)}** violações em **{files_reviewed}** arquivo(s) "
+            f"(`{majors}` major, `{minors}` minor) — veja as threads inline abaixo."
+        ),
+        "comments": comments,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", required=True, help="Base git ref/SHA (e.g. origin/main)")
@@ -169,7 +214,8 @@ def main() -> None:
     rules_data = json.loads(args.rules.read_text(encoding="utf-8"))
     valid_rule_ids = {r["id"] for r in rules_data["rules"]}
 
-    added_by_file = parse_added_lines(args.base, args.head)
+    head_sha = subprocess.check_output(["git", "rev-parse", args.head], text=True).strip()
+    added_by_file = parse_added_lines(args.base, head_sha)
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
     all_findings: list[dict[str, Any]] = []
@@ -198,6 +244,11 @@ def main() -> None:
     )
     report = render_markdown(all_findings, len(added_by_file), args.model)
     (args.out_dir / "report.md").write_text(report, encoding="utf-8")
+
+    pr_review = build_pr_review_payload(all_findings, len(added_by_file), args.model, head_sha)
+    (args.out_dir / "pr-review.json").write_text(
+        json.dumps(pr_review, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     print(report)
 
 
