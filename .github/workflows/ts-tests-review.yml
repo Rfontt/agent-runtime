@@ -39,7 +39,6 @@ jobs:
             --base "origin/${{ github.base_ref }}" \
             --head "${{ github.event.pull_request.head.sha }}" \
             --model "${{ env.REVIEW_MODEL }}" \
-            --rules rules/ts-tests-rules.json \
             --out-dir .ts-tests-review
 
       - name: Post inline review threads on Pull Request

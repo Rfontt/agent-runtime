@@ -29,6 +29,7 @@ SYSTEM_PROMPT = (
 )
 
 HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
+RULE_ID_RE = re.compile(r"^UT-TS-\d{3}$")
 
 
 def parse_added_lines(base_ref: str, head_ref: str) -> dict[str, dict[int, str]]:
@@ -91,7 +92,6 @@ def validate_findings(
     raw_findings: list[dict[str, Any]],
     file_path: str,
     added_lines: dict[int, str],
-    valid_rule_ids: set[str],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     accepted: list[dict[str, Any]] = []
     rejected: list[dict[str, Any]] = []
@@ -100,8 +100,8 @@ def validate_findings(
         rule_id = f.get("rule_id")
         line = f.get("line")
         evidence = f.get("evidence", "")
-        if rule_id not in valid_rule_ids:
-            rejected.append({"reason": f"unknown rule_id {rule_id}", "finding": f})
+        if not isinstance(rule_id, str) or not RULE_ID_RE.match(rule_id):
+            rejected.append({"reason": f"invalid rule_id format {rule_id}", "finding": f})
             continue
         if not isinstance(line, int) or line not in added_lines:
             rejected.append({"reason": f"line {line} is not an added line", "finding": f})
@@ -206,13 +206,9 @@ def main() -> None:
     parser.add_argument("--base", required=True, help="Base git ref/SHA (e.g. origin/main)")
     parser.add_argument("--head", default="HEAD", help="Head git ref/SHA")
     parser.add_argument("--model", required=True, help="Ollama model name (e.g. hf.co/user/repo:Q4_K_M)")
-    parser.add_argument("--rules", type=Path, required=True, help="Path to ts-tests-rules.json")
     parser.add_argument("--ollama-url", default="http://localhost:11434")
     parser.add_argument("--out-dir", type=Path, default=Path(".ts-tests-review"))
     args = parser.parse_args()
-
-    rules_data = json.loads(args.rules.read_text(encoding="utf-8"))
-    valid_rule_ids = {r["id"] for r in rules_data["rules"]}
 
     head_sha = subprocess.check_output(["git", "rev-parse", args.head], text=True).strip()
     added_by_file = parse_added_lines(args.base, head_sha)
@@ -227,7 +223,7 @@ def main() -> None:
         )
         result = call_ollama(args.model, prompt, args.ollama_url)
         accepted, rejected = validate_findings(
-            result.get("findings", []), file_path, lines_map, valid_rule_ids
+            result.get("findings", []), file_path, lines_map
         )
         all_findings.extend(accepted)
         all_rejected.extend(rejected)
