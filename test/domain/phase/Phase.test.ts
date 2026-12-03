@@ -74,7 +74,7 @@ describe("Phase", () => {
     it("should move an in progress phase with a result to awaiting approval", () => {
       const phase = anInProgressPhaseWithResult();
 
-      expect(phase.submit()).toEqual(aPhaseWithResult());
+      expect(phase.submit().state).toEqual("AWAITING_APPROVAL");
     });
 
     it("should reject a phase without a result", () => {

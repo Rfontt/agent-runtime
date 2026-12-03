@@ -1,0 +1,51 @@
+name: TS Unit Tests AI Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "test/**/*.ts"
+      - "src/**/*.ts"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review-unit-tests:
+    runs-on: ubuntu-latest
+    env:
+      # Troque pelo seu repositório GGUF publicado no Hugging Face pelo Colab:
+      REVIEW_MODEL: hf.co/rfontt/ts-tests-reviewer-3b:Q4_K_M
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Ollama
+        run: curl -fsSL https://ollama.com/install.sh | sh
+
+      - name: Start Ollama and pull fine-tuned GGUF model
+        run: |
+          ollama serve > /tmp/ollama.log 2>&1 &
+          sleep 3
+          ollama pull "${{ env.REVIEW_MODEL }}"
+
+      - name: Run unit-test review on added test lines
+        run: |
+          python3 scripts/review_pr.py \
+            --base "origin/${{ github.base_ref }}" \
+            --head "${{ github.event.pull_request.head.sha }}" \
+            --model "${{ env.REVIEW_MODEL }}" \
+            --out-dir .ts-tests-review
+
+      - name: Post inline review threads on Pull Request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api \
+            --method POST \
+            "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/reviews" \
+            --input .ts-tests-review/pr-review.json
